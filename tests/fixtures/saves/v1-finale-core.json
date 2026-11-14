@@ -1,0 +1,191 @@
+{
+ "meta": {
+  "slot": "slot1",
+  "savedAt": 1794677432362,
+  "label": "Cantor's Deep — Day 2 • Scientist",
+  "scene": "finale",
+  "playtimeSec": 6,
+  "version": 1
+ },
+ "state": {
+  "version": 1,
+  "playtimeSec": 6.9999999999999805,
+  "player": {
+   "name": "Avery",
+   "appearance": {
+    "skin": 1,
+    "hairStyle": "short",
+    "hairColor": "#3b2a20"
+   },
+   "role": "scientist",
+   "health": 100,
+   "outfit": "suit",
+   "helmet": true,
+   "suit": {
+    "issued": true,
+    "color": "#6fe6ff",
+    "mods": []
+   },
+   "skillRanks": {}
+  },
+  "robot": {
+   "name": "Petri",
+   "role": "scientist",
+   "level": 4,
+   "xp": 0,
+   "integrity": 100,
+   "integrityMax": 100,
+   "energy": 65.26666666666664,
+   "energyMax": 100,
+   "upgrades": []
+  },
+  "partner": {
+   "assigned": true,
+   "name": "Juno Reyes",
+   "role": "military",
+   "robotName": "Brick"
+  },
+  "ship": {
+   "name": "Galactic Cruiser Series 3",
+   "hull": 30,
+   "hullMax": 30,
+   "fuel": 8,
+   "scrap": 40,
+   "reactor": 8,
+   "systems": {
+    "shields": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "engines": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "weapons": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "sensors": {
+     "level": 1,
+     "power": 1,
+     "damage": 0
+    },
+    "bay": {
+     "level": 1,
+     "power": 1,
+     "damage": 0
+    }
+   },
+   "weapons": [
+    "pulse_laser"
+   ],
+   "mods": [],
+   "crew": []
+  },
+  "inventory": {
+   "radio_half": 1,
+   "ration": 1
+  },
+  "story": {
+   "phase": 3,
+   "chapter": "finale",
+   "flags": {
+    "earth_grad": true,
+    "earth_family": true,
+    "earth_plan": true,
+    "phoenix_done": true,
+    "suit_issued": true,
+    "alarm": true,
+    "seated": true,
+    "briefed": true,
+    "cora_met": true,
+    "first_sleep": true,
+    "halcyon_landed": true,
+    "relay_halcyon": true,
+    "triangulated": true,
+    "warden_ark_defeated": true,
+    "finale_reached": true,
+    "finale_warden_heard": true
+   },
+   "objective": "Speak with the {c:magenta}Warden{/c} • or return to the ship by the beacon",
+   "objectiveTarget": {
+    "scene": "finale",
+    "x": 18,
+    "z": 13.799999999999999
+   },
+   "log": [
+    {
+     "day": 2,
+     "kind": "story",
+     "text": "Landed on Cantor's Deep, the source of the Hush."
+    }
+   ],
+   "ending": null,
+   "roleObjective": {
+    "progress": 0,
+    "goal": 5,
+    "done": false
+   },
+   "choirFragments": 3,
+   "lighthousesRestored": [
+    2,
+    3,
+    4
+   ]
+  },
+  "galaxy": {
+   "seed": 1369569809,
+   "current": 499,
+   "visited": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    499
+   ],
+   "restored": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "scanned": [
+    0,
+    1
+   ],
+   "navLocked": false,
+   "assigned": null
+  },
+  "location": {
+   "scene": "finale",
+   "spawn": "core",
+   "worldIndex": 499,
+   "x": 18,
+   "z": 16.5
+  },
+  "clock": {
+   "day": 2,
+   "minutes": 420
+  },
+  "stats": {
+   "enemiesDisabled": 0,
+   "robotsRebooted": 0,
+   "robotsSalvaged": 0,
+   "jumps": 0,
+   "worldsVisited": 1,
+   "relaysRestored": 4,
+   "evacuations": 0
+  },
+  "ext": {
+   "finale.gates": {},
+   "ship.commsHeard": [
+    "sx_0a"
+   ],
+   "finale.stage": 4
+  }
+ }
+}

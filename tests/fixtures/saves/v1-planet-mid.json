@@ -1,0 +1,188 @@
+{
+ "meta": {
+  "slot": "slot1",
+  "savedAt": 1794677431055,
+  "label": "Halcyon — Day 1 • Engineer",
+  "scene": "planet",
+  "playtimeSec": 3,
+  "version": 1
+ },
+ "state": {
+  "version": 1,
+  "playtimeSec": 3.899999999999991,
+  "player": {
+   "name": "Avery",
+   "appearance": {
+    "skin": 1,
+    "hairStyle": "short",
+    "hairColor": "#3b2a20"
+   },
+   "role": "engineer",
+   "health": 70,
+   "outfit": "suit",
+   "helmet": true,
+   "suit": {
+    "issued": true,
+    "color": "#ff8a3d",
+    "mods": []
+   },
+   "skillRanks": {}
+  },
+  "robot": {
+   "name": "Rivet",
+   "role": "engineer",
+   "level": 1,
+   "xp": 0,
+   "integrity": 100,
+   "integrityMax": 100,
+   "energy": 100,
+   "energyMax": 100,
+   "upgrades": []
+  },
+  "partner": {
+   "assigned": true,
+   "name": "Juno Reyes",
+   "role": "scout",
+   "robotName": "Zip"
+  },
+  "ship": {
+   "name": "Galactic Cruiser Series 3",
+   "hull": 30,
+   "hullMax": 30,
+   "fuel": 8,
+   "scrap": 40,
+   "reactor": 8,
+   "systems": {
+    "shields": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "engines": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "weapons": {
+     "level": 2,
+     "power": 2,
+     "damage": 0
+    },
+    "sensors": {
+     "level": 1,
+     "power": 1,
+     "damage": 0
+    },
+    "bay": {
+     "level": 1,
+     "power": 1,
+     "damage": 0
+    }
+   },
+   "weapons": [
+    "pulse_laser"
+   ],
+   "mods": [],
+   "crew": [
+    {
+     "id": "crew_t1",
+     "name": "Crawler K12",
+     "sprite": "crew_crawler",
+     "station": "engines",
+     "skill": 2,
+     "hp": 10
+    }
+   ]
+  },
+  "inventory": {
+   "radio_half": 1
+  },
+  "story": {
+   "phase": 2,
+   "chapter": "ship",
+   "flags": {
+    "earth_grad": true,
+    "earth_family": true,
+    "earth_plan": true,
+    "phoenix_done": true,
+    "suit_issued": true,
+    "alarm": true,
+    "seated": true,
+    "briefed": true,
+    "relay_halcyon": true
+   },
+   "objective": "Restore the {c:cyan}Shimen relay{/c}",
+   "objectiveTarget": {
+    "scene": "planet",
+    "x": 6.5,
+    "z": 41.5
+   },
+   "log": [],
+   "ending": null,
+   "roleObjective": {
+    "progress": 0,
+    "goal": 6,
+    "done": false
+   },
+   "choirFragments": 0,
+   "lighthousesRestored": []
+  },
+  "galaxy": {
+   "seed": 1369569809,
+   "current": 23,
+   "visited": [
+    0,
+    23
+   ],
+   "restored": [
+    1
+   ],
+   "scanned": [
+    0,
+    1
+   ],
+   "navLocked": false,
+   "assigned": null
+  },
+  "location": {
+   "scene": "planet",
+   "spawn": "landing",
+   "worldIndex": 23,
+   "x": 18,
+   "z": 42.4
+  },
+  "clock": {
+   "day": 1,
+   "minutes": 1080
+  },
+  "stats": {
+   "enemiesDisabled": 0,
+   "robotsRebooted": 0,
+   "robotsSalvaged": 0,
+   "jumps": 0,
+   "worldsVisited": 0,
+   "relaysRestored": 1,
+   "evacuations": 0
+  },
+  "ext": {
+   "ship.roomsSeen": [
+    "corridor"
+   ],
+   "ship.commsHeard": [
+    "sx_0a"
+   ],
+   "planet.w23": {
+    "gates": {
+     "gate_0": "patch"
+    },
+    "taken": [],
+    "landings": 1
+   },
+   "planet.ledger": {
+    "world": 23,
+    "items": {},
+    "scrap": 0
+   }
+  }
+ }
+}

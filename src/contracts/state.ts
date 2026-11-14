@@ -2,8 +2,10 @@
 // Feature agents may store extra data under story.flags or the `ext` bag; ask the integrator to promote fields.
 
 import type { HairStyle, SkinTone } from './art';
+import type { StatusId } from './battle';
 
-export const SAVE_VERSION = 1;
+/** v2 (2026-11-14): turn-based engagements — battle fields on robot and crew, squad, Signal Index (docs/BATTLES.md). */
+export const SAVE_VERSION = 2;
 
 export type Role = 'engineer' | 'scout' | 'scientist' | 'military';
 export const ROLES: readonly Role[] = ['engineer', 'scout', 'scientist', 'military'];
@@ -47,6 +49,17 @@ export interface CrewMember {
   /** 1..3 — manning bonus strength. */
   skill: number;
   hp: number;
+  // ── v2 battle fields (a crew robot is a full RobotUnit, see src/contracts/battle.ts; uid = id) ──
+  species?: string;
+  level?: number;
+  xp?: number;
+  integrity?: number;
+  energy?: number;
+  moves?: string[];
+  status?: StatusId | null;
+  upgrades?: string[];
+  quirks?: Record<string, number>;
+  rebootedOn?: number;
 }
 
 export interface LogEntry {
@@ -80,6 +93,13 @@ export interface GameState {
     energy: number;
     energyMax: number;
     upgrades: string[];
+    // ── v2 battle fields: the named robot is the squad lead (uid 'lead') ──
+    /** Species id, e.g. 'companion_engineer' (set when the role is chosen). */
+    species?: string;
+    /** Known moves (max 4). */
+    moves?: string[];
+    status?: StatusId | null;
+    quirks?: Record<string, number>;
   };
   partner: {
     assigned: boolean;
@@ -137,6 +157,10 @@ export interface GameState {
     relaysRestored: number;
     evacuations: number;
   };
+  /** Active squad: up to 2 crew ids that fight beside the named robot (the lead). */
+  squad: string[];
+  /** Signal Index: species ids seen in engagements and rebooted into the crew. */
+  index: { seen: string[]; rebooted: string[] };
   /** Free-form extension bag for feature modules (namespaced keys, JSON only). */
   ext: Record<string, unknown>;
 }
@@ -167,6 +191,9 @@ export function newGameState(): GameState {
       energy: 100,
       energyMax: 100,
       upgrades: [],
+      species: '',
+      moves: [],
+      status: null,
     },
     partner: { assigned: false, name: 'Juno Reyes', role: null, robotName: '' },
     ship: {
@@ -220,6 +247,8 @@ export function newGameState(): GameState {
       relaysRestored: 0,
       evacuations: 0,
     },
+    squad: [],
+    index: { seen: [], rebooted: [] },
     ext: {},
   };
 }
