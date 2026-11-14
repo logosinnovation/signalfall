@@ -19,13 +19,14 @@ import { install as installEnemies } from './enemies/index';
 import { install as installShips } from './ships/index';
 import { install as installFx } from './fx/index';
 import { install as installExtra } from './extra/index';
+import { install as installBattle } from './battle/index';
 
 export * from './lib/index';
 
 const INSTALLERS: readonly (() => void)[] = [
   installEnv, installRobots, installCharacters, installPortraits,
   installIcons, installLogo, installProps, installSky,
-  installBiomes, installEnemies, installShips, installFx, installExtra,
+  installBiomes, installEnemies, installShips, installFx, installExtra, installBattle,
 ];
 
 let installed = false;

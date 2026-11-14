@@ -30,6 +30,7 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'quantum', name: 'Quantum Coil', kind: 'component', icon: 'i_quantum', desc: 'Rare. Reactor and top-tier upgrades.', value: 40, rarity: 3 },
   { id: 'ration', name: 'Ration', kind: 'consumable', icon: 'i_ration', desc: 'Restores 15 health.', value: 5, rarity: 1 },
   { id: 'medkit', name: 'Medkit', kind: 'consumable', icon: 'i_medkit', desc: 'Restores 35 health.', value: 15, rarity: 2 },
+  { id: 'reset_chip', name: 'Reset Chip', kind: 'consumable', icon: 'i_reset_chip', desc: 'Engagement item. Clears a Shorted or Jammed robot.', value: 9, rarity: 1 },
   { id: 'sample', name: 'Sample', kind: 'good', icon: 'i_sample', desc: 'Biological or mineral sample. Research and trade.', value: 6, rarity: 1 },
   { id: 'datashard', name: 'Data Shard', kind: 'good', icon: 'i_datashard', desc: 'Recovered logs. Lore, and Command pays for them.', value: 12, rarity: 2 },
   { id: 'fuel_cell', name: 'Fuel Cell', kind: 'good', icon: 'i_fuel', desc: 'One jump of fuel. Added to the ship on pickup.', value: 10, rarity: 1 },

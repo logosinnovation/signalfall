@@ -137,7 +137,8 @@ The controller also registers `window.__game.combat` with `snapshot()`, `spawn(i
 - **HUD feedback:** health bars show when an enemy is damaged, revealed or analyzed. A `!` shows during a wind-up.
 - **Camera shake** uses `camera.shake`, which the engine scales by the shake setting.
 
-## Gates (`gates.ts`, `gatelogic.ts`)
+## Gates (moved to `src/systems/gates`: `sequences.ts`, `logic.ts`; re-exported from this module unchanged)
+- The gate module works without this controller; see `src/systems/gates/README.md`. `hazardTick` here delegates to `src/systems/gates/tick.ts` and adds the downed state.
 - `canSolve(gate | type, role, partnerRole, robotLevel) → { own?, assist? }`. Robot abilities need `unlockLevel <= robotLevel`. Military only owns storm from level 3 (Shield Bubble).
 - `performGateSolution(scene, gate, abilityId, doer): Co`. Run it with `scene.cutscene(...)`. Every pair in `GATE_SOLUTIONS`, plus the other `solves` entries, has its own sequence:
 

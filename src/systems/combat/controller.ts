@@ -18,8 +18,7 @@ import {
 } from './defs';
 import { Enemy } from './enemies';
 import { Fx } from './fx';
-import { abilityOwner, canSolve, constructScrap, hazardDrain, sequenceFor, type GateSequence } from './gatelogic';
-import { performGateSolution } from './gates';
+import { canSolve, constructScrap, gateDoer, GATE_VERB, hazardTick, payGateScrap, runGateSolution, sequenceFor } from '../gates';
 import { drawCombatHUD } from './hud';
 import { dist } from './steer';
 import type { CombatController, CombatOptions, EnemyCtx, EnemyHandle, ShotOpts, SpawnOpts, Target } from './types';
@@ -78,16 +77,6 @@ interface ManagedGate {
   solved: boolean;
   it: Interactable | null;
 }
-
-/** Verb labels for gate prompts by visual sequence. */
-const GATE_VERB: Record<GateSequence, string> = {
-  bridge: 'Build a bridge', pontoon: 'Build a pontoon', platform: 'Build a platform', windbreak: 'Build a windbreak',
-  fortify: 'Raise a shield wall', zip: 'Tether across', freeze: 'Freeze the water', cool: 'Cool the lava',
-  calm: 'Calm the storm', foam: 'Foam bridge', catalyst: 'Dissolve the rubble', battery: 'Rig a bio-battery',
-  blast: 'Demolish', topple: 'Topple the pylon', dismantle: 'Dismantle (slow)', vent: 'Crawl through the vent',
-  hack: 'Hack the door', track: 'Follow the tracks', breach: 'Breach charge', recon: 'Recon flight',
-  light: 'Scanner light', patch: 'Patch the power', bubble: 'Shield bubble',
-};
 
 const CREW_CODES = ['K', 'V', 'T', 'Q', 'R', 'M', 'S', 'D', 'N', 'L'];
 
@@ -656,20 +645,12 @@ export class Combat implements CombatController, EnemyCtx, AllyCtx {
   }
 
   hazardTick(zone: Hazard, dt = 1 / 60): number {
-    if (this.downed || !this.scene.controlActive) return 0;
-    const d = hazardDrain(this.state, zone, dt);
+    if (this.downed) return 0;
+    // the drain, flash and particles live in src/systems/gates (planets call it without this controller)
+    const d = hazardTick(this.scene, this.player, this.state, zone, dt, { float: (x, y, z, t, c) => this.fx.float(x, y, z, t, c) });
     if (d <= 0) return 0;
     const st = this.state;
-    st.player.health = Math.max(0, st.player.health - d);
     const p = this.player;
-    p.data.hazardAcc = ((p.data.hazardAcc as number | undefined) ?? 0) + d;
-    if ((p.data.hazardAcc as number) >= 1) {
-      p.data.hazardAcc = 0;
-      const col = zone === 'heat' ? '#ff8a3d' : zone === 'cold' ? '#c8f8ff' : zone === 'toxic' ? '#a6e07a' : '#ffe2a8';
-      p.flash(col, 0.15);
-      this.fx.float(p.x, p.y + 1.6, p.z, '1', col);
-      this.scene.particles.burst(zone === 'cold' ? 'snow' : zone === 'heat' ? 'embers' : 'sparkles', p.x, p.y + 0.6, p.z, 3, { radius: 0.3, color: col });
-    }
     if (st.player.health <= 0 && !this.downed) {
       this.downed = true;
       this.playerCtl?.stop();
@@ -1883,37 +1864,23 @@ export class Combat implements CombatController, EnemyCtx, AllyCtx {
   }
 
   private runGate(g: ManagedGate, abilityId: string, assist: boolean): void {
-    const owner = abilityOwner(abilityId);
-    const doer = assist
-      ? owner === 'robot' ? this.opts.partnerRobot ?? this.robot : this.opts.partner ?? this.player
-      : owner === 'robot' ? this.robot : this.player;
+    const party = { player: this.player, robot: this.robot, partner: this.opts.partner, partnerRobot: this.opts.partnerRobot };
+    const doer = gateDoer(party, abilityId, assist);
     if (assist) this.scene.ui.toast(`${this.partnerName}: "I've got this one."`, `i_role_${this.partnerRole}`);
-    if (abilityId === 'construct') {
-      // building costs scrap (GDD 4.3); with less than 3 the robot scrapes the parts together (never a soft-lock)
-      const st = this.state;
-      if (st.ship.scrap >= 3) {
-        st.ship.scrap -= 3;
-        this.scene.ui.toast('Construct: −3 scrap', 'i_scrap');
-      } else this.scene.ui.toast('Low on scrap: built from salvage', 'i_scrap');
-    }
+    // building costs scrap (GDD 4.3); with less than 3 the robot scrapes the parts together (never a soft-lock)
+    if (abilityId === 'construct') this.scene.ui.toast(payGateScrap(this.state, 3).text, 'i_scrap');
     this.gateRunning = true;
     g.solved = true;
     if (g.it) this.scene.removeInteractable(g.it.id);
     g.it = null;
     // the driven robots must not fight the cutscene's walkTo
-    const restore: { a: Actor; c: boolean }[] = [];
-    for (const a of [this.opts.partner, this.opts.partnerRobot, this.fighting ? this.robot : undefined]) if (a) restore.push({ a, c: a.controlled });
-    const self = this;
-    function* run(): Co {
-      try {
-        yield* performGateSolution(self.scene, g.site, abilityId, doer);
-      } finally {
-        self.gateRunning = false;
-        for (const r of restore) if (!r.a.removed) r.a.controlled = r.c;
-        self.emit('combat:gate', { id: g.site.id, type: g.site.type, ability: abilityId, assist });
-      }
-    }
-    this.scene.cutscene(run(), `gate:${g.site.id}`);
+    runGateSolution(this.scene, g.site, abilityId, doer, {
+      hold: [this.opts.partner, this.opts.partnerRobot, this.fighting ? this.robot : undefined],
+      onDone: () => {
+        this.gateRunning = false;
+        this.emit('combat:gate', { id: g.site.id, type: g.site.type, ability: abilityId, assist });
+      },
+    });
   }
 
   // ───────────────────────── misc ─────────────────────────

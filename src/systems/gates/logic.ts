@@ -1,9 +1,9 @@
-// Gate logic (pure): who can solve which gate, which visual sequence plays for each ability × gate type, and the
+// Gate logic (pure, moved from src/systems/combat): who can solve which gate, which visual sequence plays for each ability × gate type, and the
 // hazard drain rule. Imports contracts only so Node checks can load it.
 
 import { ABILITIES, GATE_SOLUTIONS, type GateSite, type GateType, type Hazard } from '../../contracts/gameplay';
 import type { GameState, Role } from '../../contracts/state';
-import { HAZARD_DRAIN, HAZARD_MOD, SCIENTIST_HAZARD_MUL } from './defs';
+import { HAZARD_DRAIN, HAZARD_MOD, SCIENTIST_HAZARD_MUL } from './hazards';
 
 /** Visual sequence ids used by performGateSolution. */
 export type GateSequence =

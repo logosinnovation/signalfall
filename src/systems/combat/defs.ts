@@ -1,7 +1,7 @@
 // Combat data: enemy definitions (one per ENEMY_IDS entry), Multi-Tool tuning, ability slot layouts per role,
 // suit mods and hazard rates. Pure data — imports contracts only (safe to load in Node tools/tests).
 
-import { ABILITIES, ENEMY_IDS, type AbilityDef, type EnemyDef, type EnemyId, type Hazard } from '../../contracts/gameplay';
+import { ABILITIES, ENEMY_IDS, type AbilityDef, type EnemyDef, type EnemyId } from '../../contracts/gameplay';
 import type { Role } from '../../contracts/state';
 
 /** AI archetype keys (one per enemy id; distinct behaviour each). */
@@ -194,22 +194,8 @@ export function ability(id: string): AbilityDef | undefined {
 }
 
 // ───────────────────────────── Suit and hazards ─────────────────────────────
-/** Suit mod id that protects against each hazard (state.player.suit.mods). */
-export const HAZARD_MOD: Readonly<Record<Exclude<Hazard, 'none'>, string>> = {
-  heat: 'thermal',
-  cold: 'insulation',
-  toxic: 'rebreather',
-  radiation: 'radshield',
-};
+// Hazard rates live with the gates module (src/systems/gates/hazards.ts); re-exported here unchanged.
+export { HAZARD_MOD, HAZARD_DRAIN, SCIENTIST_HAZARD_MUL } from '../gates/hazards';
 /** Suit mod that cuts incoming damage by 20% (GDD 5.7 Armor Weave). */
 export const ARMOR_MOD = 'armor';
 export const ARMOR_MUL = 0.8;
-/** Health drained per second inside an unprotected hazard zone. */
-export const HAZARD_DRAIN: Readonly<Record<Exclude<Hazard, 'none'>, number>> = {
-  heat: 2.4,
-  cold: 1.8,
-  toxic: 2.0,
-  radiation: 2.8,
-};
-/** Scientist passive: hazard drain −50%. */
-export const SCIENTIST_HAZARD_MUL = 0.5;

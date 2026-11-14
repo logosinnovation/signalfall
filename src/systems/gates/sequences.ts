@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type { SfxId } from '../../contracts/audio';
 import type { GateSite } from '../../contracts/gameplay';
 import { ease, fadeIn, fadeOut, fxRandom, tween, walkTo, type Actor, type Co, type FootMat, type PropDef, type TileKind, type WorldScene } from '../../engine';
-import { sequenceFor, type GateSequence } from './gatelogic';
+import { sequenceFor, type GateSequence } from './logic';
 
 // ───────────────────────────── blockers registry ─────────────────────────────
 interface BlockerEntry {
@@ -40,7 +40,7 @@ function takeBlockers(scene: WorldScene, gateId: string): THREE.Object3D[] {
   try {
     e.cleanup?.();
   } catch (err) {
-    console.warn('[combat] gate blocker cleanup threw', err);
+    console.warn('[gates] gate blocker cleanup threw', err);
   }
   return e.objects;
 }
@@ -182,7 +182,7 @@ function sfx(c: Ctx, id: SfxId, volume = 0.8, pitch = 1): void {
   try {
     c.scene.audio.sfx(id, { volume, pitch });
   } catch (e) {
-    console.warn('[combat] sfx failed', e);
+    console.warn('[gates] sfx failed', e);
   }
 }
 
@@ -303,7 +303,7 @@ function patch(c: Ctx): void {
   try {
     c.scene.engine.events.emit('gate:opened', { id: c.gate.id, type: c.gate.type, ability: c.ability, doer: c.doer.id });
   } catch (e) {
-    console.warn('[combat] gate:opened listener threw', e);
+    console.warn('[gates] gate:opened listener threw', e);
   }
 }
 
@@ -1027,7 +1027,7 @@ function* seqBubble(c: Ctx): Co {
 }
 
 function* seqGeneric(c: Ctx): Co {
-  warnOnce(`seq:${c.ability}:${c.gate.type}`, `[combat] no gate sequence for ability "${c.ability}" on a ${c.gate.type} gate; using a generic effect`);
+  warnOnce(`seq:${c.ability}:${c.gate.type}`, `[gates] no gate sequence for ability "${c.ability}" on a ${c.gate.type} gate; using a generic effect`);
   burst(c, 'sparkles', c.mid.x, c.deck + 0.6, c.mid.z, 20, 0.9);
   sfx(c, 'system_repaired', 0.8);
   yield* pause(c, 0.4);
@@ -1104,7 +1104,7 @@ export function applySolvedGate(scene: WorldScene, gate: GateSite, abilityId: st
   try {
     for (let i = 0, r = co.next(); !r.done && i < 10000; i++) r = co.next();
   } catch (e) {
-    console.warn('[combat] applySolvedGate failed; patching anyway', e);
+    console.warn('[gates] applySolvedGate failed; patching anyway', e);
   }
   if (!c.patched) patch(c);
 }

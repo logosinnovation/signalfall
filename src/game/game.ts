@@ -8,6 +8,7 @@ import type { Engine, SaveSlot } from '../engine';
 import { newGameState, ROLE_LABEL, SAVE_VERSION, type GameState, type LogEntry, type Role } from '../contracts/state';
 import { ITEMS, ROBOT_XP_TABLE, type ItemDef } from '../contracts/gameplay';
 import type { JingleId } from '../contracts/audio';
+import { migrate } from './migrate';
 
 let E: Engine | null = null;
 const S: GameState = newGameState();
@@ -291,7 +292,7 @@ export function load(slot: SaveSlot): boolean {
   if (!E) return false;
   const f = E.save.read<GameState>(slot);
   if (!f || !isObj(f.state)) return false;
-  const merged = mergeDeep(newGameState() as unknown as Record<string, unknown>, f.state as unknown as Record<string, unknown>) as unknown as GameState;
+  const merged = mergeDeep(newGameState() as unknown as Record<string, unknown>, migrate(f.state as unknown as Record<string, unknown>)) as unknown as GameState;
   merged.version = SAVE_VERSION;
   replaceState(merged);
   emitChange();
