@@ -2,7 +2,7 @@
 // Juno + their robot once assigned. Also the helmet controller driven by atmosphere regions.
 
 import { FollowerController, type Actor, type Engine, type WorldScene } from '../engine';
-import { slotBeside } from '../systems/combat/allies';
+import { slotBeside } from './formation';
 import type { Dir4 } from '../contracts/art';
 import { ROLE_COLOR } from '../contracts/state';
 import { emitChange, gs, sfxSafe } from './game';

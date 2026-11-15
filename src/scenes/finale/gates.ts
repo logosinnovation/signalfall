@@ -7,7 +7,7 @@ import { ABILITIES, GATE_LABEL, type GateSite } from '../../contracts/gameplay';
 import {
   addGateBlockers, applySolvedGate, canSolve, constructScrap, gateDoer, payGateScrap, performGateSolution, pickGateSolution, sequenceFor,
 } from '../../systems/gates';
-import { ROBOT_SLOTS, PLAYER_SKILLS } from '../../systems/combat/defs';
+import { ROBOT_SLOTS, PLAYER_SKILLS } from '../../systems/gates';
 import { addRobotXp, gs, log } from '../../game';
 import { setFinaleStage, solvedGates } from './state';
 import * as Acts from './acts';

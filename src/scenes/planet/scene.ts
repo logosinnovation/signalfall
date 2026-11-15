@@ -13,7 +13,7 @@ import { SECTOR_NAMES } from '../../contracts/gameplay';
 import {
   addGateBlockers, applySolvedGate, canSolve, constructScrap, gateDoer, hazardTick, payGateScrap, performGateSolution, pickGateSolution, sequenceFor,
 } from '../../systems/gates';
-import { ROBOT_SLOTS, PLAYER_SKILLS } from '../../systems/combat/defs';
+import { ROBOT_SLOTS, PLAYER_SKILLS } from '../../systems/gates';
 import { getStoryline, LIGHTHOUSES, WORLD } from '../../systems/galaxy';
 import type { Storyline } from '../../systems/galaxy';
 import { regionAt, type PlanetLayout, type PlanetPoi } from '../../systems/planetgen';

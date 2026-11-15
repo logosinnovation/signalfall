@@ -12,3 +12,4 @@ export { pickGateSolution, gateDoer, payGateScrap } from './choose';
 export { runGateSolution } from './solve';
 export type { GateParty, GateChoice } from './choose';
 export type { RunGateOpts } from './solve';
+export { ROBOT_SLOTS, PLAYER_SKILLS, PLAYER_GATE_SKILLS } from './slots';
