@@ -10,6 +10,7 @@ import {
 import { fit } from '../kit';
 import { currentMusic, restoreMusic, trackMusic } from './audio';
 import { drawBanner } from './banner';
+import { drawCaptain } from './captain';
 import { Runner } from './co';
 import { mainFlow } from './flow';
 import { FxLayer } from './fxplay';
@@ -152,6 +153,7 @@ export class EngagementModal implements Modal {
       v.hudAlpha = this.hudAlpha;
       drawEnemyPanel(ui, v);
       drawPlayerPanel(ui, v);
+      drawCaptain(ui, v, this.engine, this.hudAlpha);
       this.drawStrip(ui);
       this.menu.draw(ui, v, this.awaiting);
     }

@@ -16,8 +16,10 @@ import {
   BAD, Floaters, GOLD, GOOD, ListView, clip, drawPortrait, drawSprite, fit, keyHint, labelBar, para, safeIcon, sectionTitle,
   unclip, type Rect, type Row,
 } from './kit';
+import { squadPage } from './squad';
+import { indexPage } from './sindex';
 
-type PageId = 'resume' | 'status' | 'robot' | 'inventory' | 'crew' | 'log' | 'settings' | 'save' | 'load' | 'quit';
+export type PageId = 'resume' | 'status' | 'robot' | 'squad' | 'index' | 'inventory' | 'crew' | 'log' | 'settings' | 'save' | 'load' | 'quit';
 
 interface Card {
   icon?: string;
@@ -33,7 +35,7 @@ interface Card {
   footColor?: string;
 }
 
-interface Page {
+export interface Page {
   id: PageId;
   label: string;
   icon: () => string;
@@ -45,6 +47,14 @@ interface Page {
   action?(row: Row | null): string | null;
   listW?: number;
   dim?(): boolean;
+  /** Right on a plain row moves the selection this many rows (fast scrolling). */
+  jump?: number;
+}
+
+/** What a page module (squad.ts, sindex.ts) gets from the menu. */
+export interface PageHost {
+  say(text: string, color?: string): void;
+  confirm(text: string, onYes: () => void, yes?: string): void;
 }
 
 const QUALITIES = ['low', 'medium', 'high'] as const;
@@ -73,7 +83,6 @@ const KIND_TAG: Record<string, string> = { consumable: 'SUPPLY', component: 'COM
 
 const SCENES_ALLOWED: readonly string[] = [...GAMEPLAY_SCENES, 'travel', 'shipcombat'];
 
-let combatAggro = false;
 let active: PauseMenu | null = null;
 
 function fmtTime(sec: number): string {
@@ -94,7 +103,6 @@ function sceneObj(engine: Engine): { inCutscene?: boolean } | null {
 function saveBlocker(engine: Engine): string | null {
   const id = engine.scenes.id;
   if (!GAMEPLAY_SCENES.includes(id)) return 'Saving is not available here.';
-  if (combatAggro) return 'You cannot save during combat.';
   if (engine.ui.has('engagement')) return 'You cannot save during an engagement.';
   if (sceneObj(engine)?.inCutscene) return 'You cannot save during a cutscene.';
   return null;
@@ -194,7 +202,7 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
       const st = s.stats;
       const items: [string, number][] = [
         ['Jumps', st.jumps], ['Worlds visited', st.worldsVisited], ['Relays restored', st.relaysRestored],
-        ['Robots rebooted', st.robotsRebooted], ['Machines disabled', st.enemiesDisabled], ['Signals lost', st.evacuations],
+        ['Robots rebooted', st.robotsRebooted], ['Robots defeated', st.enemiesDisabled], ['Signals lost', st.evacuations],
       ];
       const colW = Math.floor((r.w - 8) / 2);
       items.forEach(([k, v], i) => {
@@ -716,7 +724,7 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
     },
   };
 
-  return [resume, status, robot, inventory, crew, log, settings, saveP, loadP, quit];
+  return [resume, status, robot, squadPage(engine, menu), indexPage(engine), inventory, crew, log, settings, saveP, loadP, quit];
 }
 
 // ───────────────────────────── shard reader ─────────────────────────────
@@ -856,6 +864,12 @@ class PauseMenu implements Modal {
     this.engine.ui.push(c);
   }
 
+  /** Switch to a page by id (debug). */
+  goTo(id: PageId): void {
+    const i = this.pages.findIndex((p) => p.id === id);
+    if (i >= 0 && i !== this.pageIdx) this.setPage(i, false);
+  }
+
   options(): string[] {
     return this.pages.map((p) => p.label);
   }
@@ -949,7 +963,8 @@ class PauseMenu implements Modal {
         }
       } else if (inp.pressed('cancel')) this.requestClose();
     } else {
-      if (inp.pressed('cancel') || ev.edge === 'left' || p.rightPressed) {
+      if (ev.edge === 'right' && cur.jump) this.list.jump(ui, cur.jump);
+      else if (inp.pressed('cancel') || ev.edge === 'left' || p.rightPressed) {
         this.focus = 'nav';
         ui.sfx('ui_cancel');
       }
@@ -986,7 +1001,9 @@ class PauseMenu implements Modal {
     ui.icon('i_scrap', rx - sw2 - 15, py + 5);
     ui.rect(px + 8, py + 23, pw - 16, 1, ac, 0.45);
     // nav
-    const nx = px + 8, ny = py + 29, nw = 104, rowH = 17;
+    // narrow screens: icon-only nav, and the list stacks above the detail
+    const slim = pw < 440;
+    const nx = px + 8, ny = py + 29, nw = slim ? 22 : 104, rowH = 17;
     this.navRects = [];
     this.pages.forEach((pg, i) => {
       const y = ny + i * rowH + (i === this.pages.length - 1 ? 4 : 0);
@@ -1000,12 +1017,12 @@ class PauseMenu implements Modal {
       } else if (hov) ui.rect(r.x, r.y, r.w, r.h, '#ffffff', 0.07);
       const dim = pg.dim?.();
       safeIcon(ui, pg.icon(), r.x + 6, r.y + 2, 1, dim ? 0.45 : 1);
-      ui.text(pg.label, r.x + 24, r.y + 4, { color: dim ? COLORS.muted : sel ? '#ffffff' : i === this.pages.length - 1 ? '#ff9ea1' : COLORS.text });
+      if (!slim) ui.text(pg.label, r.x + 24, r.y + 4, { color: dim ? COLORS.muted : sel ? '#ffffff' : i === this.pages.length - 1 ? '#ff9ea1' : COLORS.text });
       if (sel && this.focus === 'nav') ui.cursor(r.x + 5, r.y + 4, ac);
     });
-    ui.rect(px + 118, py + 29, 1, ph - 29 - 22, ac, 0.3);
+    ui.rect(nx + nw + 6, py + 29, 1, ph - 29 - 22, ac, 0.3);
     // content
-    const cx = px + 124, cy = py + 29, cw = pw - 132, ch = ph - 29 - 22;
+    const cx = nx + nw + 12, cy = py + 29, cw = px + pw - 8 - cx, ch = ph - 29 - 22;
     this.contentRect = { x: cx, y: cy, w: cw, h: ch };
     const page = this.page;
     const slide = Math.round((1 - Math.min(1, this.pageT / 0.12)) * 8);
@@ -1015,7 +1032,12 @@ class PauseMenu implements Modal {
     if (page.header) hh = page.header(ui, { x: cx, y: cy, w: cw, h: ch });
     const body: Rect = { x: cx, y: cy + hh, w: cw, h: ch - hh };
     const list = this.list;
-    if (list.rows.length || page.id !== 'resume') {
+    if (slim && (list.rows.length || page.id !== 'resume')) {
+      const lh = Math.max(56, Math.floor(body.h * 0.4));
+      list.draw(ui, { x: body.x, y: body.y, w: cw, h: lh }, this.focus === 'content', ac);
+      ui.rect(body.x, body.y + lh + 2, cw, 1, ac, 0.2);
+      page.detail(ui, { x: body.x, y: body.y + lh + 6, w: cw, h: body.h - lh - 6 }, list.selected);
+    } else if (list.rows.length || page.id !== 'resume') {
       const lw = Math.min(cw - 100, page.listW ?? Math.max(150, Math.min(210, Math.floor(cw * 0.46))));
       list.draw(ui, { x: body.x, y: body.y, w: lw, h: body.h }, this.focus === 'content', ac);
       ui.rect(body.x + lw + 3, body.y, 1, body.h, ac, 0.2);
@@ -1062,11 +1084,7 @@ function openBlocker(engine: Engine): string | null {
 }
 
 export function installPause(engine: Engine): void {
-  engine.events.on('combat:aggro', (ev: unknown) => {
-    combatAggro = !!(ev as { aggro?: boolean } | null)?.aggro;
-  });
   engine.events.on('scene:enter', () => {
-    combatAggro = false;
     active = null;
   });
   engine.run(
@@ -1093,6 +1111,7 @@ export function installPause(engine: Engine): void {
     },
     page: (id: PageId) => {
       const m = open(engine, id);
+      m?.goTo(id);
       return m?.pageId ?? null;
     },
     isOpen: () => !!active && !active.closed,

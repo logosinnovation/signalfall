@@ -2,6 +2,7 @@
 // The Quiet's mist, lanes, the Lattice of restored relays, world icons, markers and labels. Drawn on the UI canvas
 // at virtual resolution every frame (cheap: one lane path, ~500 small drawImage calls at most, culled).
 
+import { squadLevel, THREAT_COLOR, threatTag, worldThreat } from './threat';
 import type { UI } from '@/engine';
 import type { WorldInfo } from '../../contracts/gameplay';
 import type { GameState } from '../../contracts/state';
@@ -541,6 +542,7 @@ export class MapView {
       if (lv !== 'galaxy' && (m.targets.has(w.index) || st === 'restored')) want(w.index);
       if (lv === 'region' && st !== 'dark') want(w.index);
     }
+    const sqLv = squadLevel(state);
     for (const i of shown) {
       const w = g[i]!;
       const p = this.toScreen(w.x, w.y);
@@ -551,6 +553,13 @@ export class MapView {
       const col = hot ? '#ffe2a8' : i === state.galaxy.current ? '#c8f8ff' : st === 'restored' ? '#ffd27a' : st === 'dark' ? '#7a849c' : '#d6dde9';
       const d = this.iconSize(w);
       ui.text(name, Math.round(p.x), Math.round(p.y + d / 2 + 3), { font: 'small', align: 'center', color: col, shadow: true, alpha: hot ? 1 : 0.9 });
+      if (st !== 'dark' && i !== 0) {
+        // threat tag: a colored pip before the name (comfortable / risky / deadly against the squad's level)
+        const tc = THREAT_COLOR[threatTag(sqLv, worldThreat(w).band)];
+        const nx = Math.round(p.x - ui.measure(name, 'small') / 2 - 6);
+        ui.rect(nx - 1, Math.round(p.y + d / 2 + 3), 5, 5, '#05060b', 0.7);
+        ui.rect(nx, Math.round(p.y + d / 2 + 4), 3, 3, tc, 1);
+      }
       const kind = m.targets.get(i);
       if (kind && lv !== 'galaxy') {
         const tag = kind === 'relay' ? 'RELAY 1' : '1';

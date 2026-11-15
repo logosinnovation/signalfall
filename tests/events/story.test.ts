@@ -364,7 +364,7 @@ section('hints');
       const partnerSolution = GATE_SOLUTIONS[g][PARTNER_ROLE[r]];
       ok(own !== undefined || partnerSolution !== undefined, `${r}/gate_${g}: someone can solve it`);
     }
-    for (const ctx of ['combat', 'low_health', 'low_integrity', 'relay', 'tuning', 'reboot_defense', 'role_objective'] as const) {
+    for (const ctx of ['engage', 'field', 'low_health', 'low_integrity', 'relay', 'tuning', 'guardian', 'reboot', 'role_objective'] as const) {
       ok(HINTS[r][ctx].length >= 1, `${r}/${ctx} present`);
     }
   }
@@ -373,11 +373,11 @@ section('hints');
   ok(/Understand the Hush/.test(HINTS.scientist.role_objective.join(' ')), 'scientist objective hint');
   ok(/Secure the Frontier/.test(HINTS.military.role_objective.join(' ')), 'military objective hint');
   ok(/Weather|Experiment/.test(HINTS.scientist.gate_hazard.join(' ') + HINTS.scientist.gate_chasm.join(' ')), 'scientist hints name robot abilities');
-  eq(getHint('scout', 'combat', 0), HINTS.scout.combat[0]!, 'getHint returns the first variant');
-  eq(getHint('scout', 'combat', 1), HINTS.scout.combat[1]!, 'getHint picks variants');
-  eq(getHint('scout', 'combat', 5), HINTS.scout.combat[1]!, 'getHint wraps');
-  eq(getHint('scout', 'combat', -1), HINTS.scout.combat[1]!, 'getHint wraps negatives');
-  ok(getHint(null, 'combat').length > 0, 'getHint with no role never throws');
+  eq(getHint('scout', 'engage', 0), HINTS.scout.engage[0]!, 'getHint returns the first variant');
+  eq(getHint('scout', 'engage', 1), HINTS.scout.engage[1]!, 'getHint picks variants');
+  eq(getHint('scout', 'engage', 5), HINTS.scout.engage[1]!, 'getHint wraps');
+  eq(getHint('scout', 'engage', -1), HINTS.scout.engage[1]!, 'getHint wraps negatives');
+  ok(getHint(null, 'engage').length > 0, 'getHint with no role never throws');
   ok(getHint('scout', 'nonsense' as never).length > 0, 'getHint with an unknown context never throws');
 }
 
@@ -388,7 +388,7 @@ section('banter');
   ok(all.length >= 30, `at least 30 banter lines (have ${all.length})`);
   for (const r of ROLES) {
     ok(BANTER[r].length >= 9, `${r}: at least 9 lines`);
-    for (const ctx of ['idle', 'combat_start', 'combat_win', 'hurt', 'gate', 'relay', 'ship', 'low_health', 'reboot', 'hushed', 'night'] as const) {
+    for (const ctx of ['idle', 'engage', 'engage_win', 'hurt', 'gate', 'relay', 'ship', 'low_health', 'reboot', 'hushed', 'night'] as const) {
       ok(BANTER[r].some((b) => b.ctx === ctx && b.s === 'partner'), `${r}: Juno has a ${ctx} line`);
     }
     ok(BANTER[r].some((b) => b.s === 'partner_robot'), `${r}: Juno's robot has lines`);

@@ -3,10 +3,10 @@
 // the setups, so the sprite on the map is the robot you fight. Packs of one spawn group become 1–3-enemy engagements.
 // Tested by tests/slice/encounters.test.ts.
 
-import type { EngagementSetup, RobotUnit } from '../../contracts/battle';
+import type { EngagementSetup, RobotUnit, StatusId } from '../../contracts/battle';
 import type { WorldInfo } from '../../contracts/gameplay';
 import type { EnemySpawn } from '../../systems/planetgen/types';
-import { createUnit, encountersFor, species } from '../../systems/battle';
+import { createUnit, encountersFor, species, statsOf } from '../../systems/battle';
 import { hashSeed } from '../../systems/battle/rng';
 
 /** Seconds a unit ignores you after you Withdraw from it. */
@@ -139,22 +139,52 @@ export interface EngageCtx {
   controlActive: boolean;
   /** No engagement before this time (grace after a cutscene/engagement ends). */
   graceUntil: number;
+  /** The player is cloaked / warded (a field ability): touching starts nothing. */
+  hidden?: boolean;
 }
 
 export interface UnitState {
   gone: boolean;
   /** Withdraw: ignores you until this time. */
   ignoreUntil: number;
+  /** Field ability hold (stasis, tether, barricade...): frozen in place and not engageable until this time. */
+  heldUntil?: number;
+  /** Field ability first strike(s) landed before contact: applied to the lead enemy when the engagement starts. */
+  strike?: FirstStrike | null;
+}
+
+export interface FirstStrike {
+  /** Integrity lost (fraction of max, summed over strikes, capped at 0.3). */
+  dmg: number;
+  status?: StatusId;
 }
 
 /** True when touching this unit may start an engagement now. */
 export function canEngage(u: UnitState, ctx: EngageCtx): boolean {
-  return !u.gone && ctx.controlActive && ctx.now >= ctx.graceUntil && ctx.now >= u.ignoreUntil;
+  return !u.gone && ctx.controlActive && !ctx.hidden && ctx.now >= ctx.graceUntil && ctx.now >= u.ignoreUntil && ctx.now >= (u.heldUntil ?? 0);
 }
 
 /** After an engagement: what happens to the unit on the map. */
 export function afterOutcome(u: UnitState, outcome: 'win' | 'lose' | 'withdrew', now: number): UnitState {
   if (outcome === 'win') return { gone: true, ignoreUntil: u.ignoreUntil };
   if (outcome === 'withdrew') return { gone: false, ignoreUntil: now + WITHDRAW_IGNORE };
-  return { ...u };
+  return { ...u, strike: null };
+}
+
+/** Add a field strike to a unit's pending first strike (damage stacks to 30%; the first status sticks). */
+export function addStrike(prev: FirstStrike | null | undefined, dmg: number, status?: StatusId): FirstStrike {
+  return { dmg: Math.min(0.3, (prev?.dmg ?? 0) + dmg), status: prev?.status ?? status };
+}
+
+/** The engagement with a first strike applied to its lead enemy (a copy; the setup and seed are otherwise unchanged). */
+export function withFirstStrike(setup: EngagementSetup, fs: FirstStrike | null | undefined): EngagementSetup {
+  if (!fs || (!fs.dmg && !fs.status) || !setup.enemies.length) return setup;
+  const lead = { ...setup.enemies[0]! };
+  const max = statsOf(lead).integrity;
+  lead.integrity = Math.max(1, Math.min(lead.integrity, max) - Math.round(max * fs.dmg));
+  if (fs.status && !lead.status) lead.status = fs.status;
+  const st = lead.status === fs.status && fs.status ? fs.status[0]!.toUpperCase() + fs.status.slice(1) : '';
+  const what = fs.dmg && st ? `starts dented and ${st}` : fs.dmg ? 'starts dented' : st ? `starts ${st}` : 'is caught off guard';
+  const intro = `First strike! ${species(lead.species).name} ${what}.`;
+  return { ...setup, enemies: [lead, ...setup.enemies.slice(1)], intro: setup.intro ? `${intro} ${setup.intro}` : intro };
 }

@@ -5,8 +5,12 @@ import { getGalaxy } from '../../src/systems/galaxy';
 import { species } from '../../src/systems/battle';
 import { layoutFor, registerLayouts, worldInfo } from '../../src/scenes/planet/layouts';
 import {
-  afterOutcome, canEngage, packLimit, packsOf, planEncounters, WITHDRAW_IGNORE,
+  addStrike, afterOutcome, canEngage, packLimit, packsOf, planEncounters, withFirstStrike, WITHDRAW_IGNORE,
 } from '../../src/scenes/planet/encounters';
+import { FIELD_USES } from '../../src/game/field';
+import { ABILITIES } from '../../src/contracts/gameplay';
+import { PLAYER_SKILLS, ROBOT_SLOTS } from '../../src/systems/gates';
+import { statsOf } from '../../src/systems/battle';
 import { done, eq, ok, section } from '../battle/harness';
 
 registerLayouts();
@@ -65,6 +69,33 @@ ok(!afterOutcome({ gone: false, ignoreUntil: 0 }, 'lose', 1).gone, 'a loss keeps
 const h = worldInfo(1), hl = layoutFor(1, 'scout');
 const l1 = planEncounters(h, hl.enemies, opts(1, true, hl.landing)), l2 = planEncounters(h, hl.enemies, opts(2, true, hl.landing));
 eq(l1.length, l2.length, 'respawn: every unit is back on the next landing');
+
+section('field abilities');
+for (const role of ROLES) {
+  for (const id of [...ROBOT_SLOTS[role], ...PLAYER_SKILLS[role]]) {
+    const f = FIELD_USES[id];
+    ok(!!f && f.text.length > 10 && f.cd > 0, `${role}/${id}: has a field use`);
+    ok(!!ABILITIES.find((a) => a.id === id), `${role}/${id}: is an ability`);
+    if (f) ok(BANNED_TERMS.every((t) => !f.text.toLowerCase().includes(t)), `${role}/${id}: original wording`);
+  }
+}
+const held = { gone: false, ignoreUntil: 0, heldUntil: 5 };
+ok(!canEngage(held, { ...ctx, now: 4.9 }) && canEngage(held, { ...ctx, now: 5 }), 'a held unit cannot be engaged until the hold ends');
+ok(!canEngage({ gone: false, ignoreUntil: 0 }, { ...ctx, hidden: true }), 'cloaked: touching starts nothing');
+const fs = addStrike(addStrike(null, 0.15), 0.15, 'shorted');
+ok(Math.abs(fs.dmg - 0.3) < 1e-9 && fs.status === 'shorted', 'strikes stack (cap 30%), status sticks');
+ok(addStrike(fs, 0.2).dmg <= 0.3, 'strike cap');
+const base = l1[0]!.setup;
+const struck = withFirstStrike(base, { dmg: 0.15, status: 'shorted' });
+const lead0 = base.enemies[0]!, lead1 = struck.enemies[0]!;
+const max = statsOf(lead0).integrity;
+ok(lead1.integrity === Math.max(1, Math.min(lead0.integrity, max) - Math.round(max * 0.15)), 'first strike: the lead starts 15% down');
+eq(lead1.status, 'shorted', 'first strike: the lead starts with the status');
+ok(lead0.integrity === base.enemies[0]!.integrity && !lead0.status, 'first strike copies (the plan is untouched)');
+eq(struck.seed, base.seed, 'first strike keeps the seed');
+ok(/^First strike!/.test(struck.intro ?? ''), 'first strike intro line');
+eq(withFirstStrike(base, null), base, 'no strike: same setup');
+ok(afterOutcome({ gone: false, ignoreUntil: 0, strike: fs }, 'withdrew', 1).strike == null, 'a withdraw spends the strike');
 
 section('originality');
 const text = JSON.stringify(planEncounters(h, hl.enemies, opts(1, false, hl.landing)).map((p) => p.setup.intro ?? '')).toLowerCase();

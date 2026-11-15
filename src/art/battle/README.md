@@ -64,7 +64,7 @@ parts follow the animation frame number.
 
 ### battleFx(id) (fx.ts)
 `battleFx(id): { frames: PixelImage[]; fps: number; ax: number; ay: number } | null`, cached, null for unknown ids (`BATTLE_FX_IDS`).
-Frames are 1x pixels (16..48 px, 4..10 frames, alpha 0/255); draw them at 3x like the robots, one-shot, at `fps`.
+Frames are 1x pixels (16..48 px, 4..10 frames, alpha 0/255); the overlay draws them at an integer scale matched to the robot they land on (3x minimum, about 1.3x the robot silhouette, pixels at most twice the robot's), one-shot, at `fps`.
 `(ax, ay)` is the frame pixel to place on the target: its body center, except `level_up_rays` and `swap_beam`
 (its feet / ground contact). Ids: impact_kinetic, burst_thermal, embers (loop-friendly rising motes), shards_cryo, frost,
 arc_ion, ring_signal, glitch, heal_sparkle, shield_hex, buff_up, debuff_down, core_projectile (spinning Logic Core, loop it

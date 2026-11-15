@@ -11,6 +11,8 @@ import {
 } from '@/game/ext/space';
 import { SUIT_MODS } from '../../contracts/gameplay';
 import { planetIcon } from './planets';
+import { guardianTag, squadLevel, THREAT_COLOR, THREAT_LABEL, threatTag, worldThreat } from './threat';
+import type { WorldInfo } from '../../contracts/gameplay';
 
 export interface Rect {
   x: number;
@@ -46,6 +48,24 @@ export function panelAction(state: GameState, i: number, targets: Map<number, Ju
   const route = routeTo(state, i);
   if (route) return { kind: 'route', label: `ROUTE: ${route.length - 1} JUMPS`, enabled: false, jumps: route.length - 1 };
   return { kind: 'quiet', label: 'NO CHARTED ROUTE', enabled: false };
+}
+
+/** Threat band + Guardian level against the squad's level (colored tags). */
+function threatLines(ui: UI, x: number, y: number, iw: number, state: GameState, w: WorldInfo): number {
+  const th = worldThreat(w);
+  const lv = squadLevel(state);
+  const tag = threatTag(lv, th.band);
+  const tagTxt = THREAT_LABEL[tag];
+  const tw = ui.measure(tagTxt, 'small') + 4;
+  ui.text('Threat', x, y, { font: 'small', color: '#7a849c' });
+  ui.rect(x + iw - tw, y - 1, tw, 7, THREAT_COLOR[tag], 0.2);
+  ui.text(tagTxt, x + iw - 2, y, { font: 'small', color: THREAT_COLOR[tag], align: 'right' });
+  ui.text(`Lv ${th.band[0]}-${th.band[1]}`, x + iw - tw - 4, y, { font: 'small', color: '#d6dde9', align: 'right' });
+  y += 8;
+  const boss = th.lighthouse ?? th.guardian;
+  const gt = guardianTag(lv, boss);
+  y = line(ui, x, y, iw, th.lighthouse !== null ? 'Lighthouse Guardian' : w.index === WORLD.CANTOR ? 'The Warden' : 'Relay Guardian', `Lv ${boss}`, THREAT_COLOR[gt]);
+  return line(ui, x, y, iw, 'Your squad', `Lv ${lv}`, '#6fe6ff');
 }
 
 function line(ui: UI, x: number, y: number, w: number, k: string, v: string, vc = '#d6dde9'): number {
@@ -120,6 +140,7 @@ export function drawPanel(ui: UI, r: Rect, state: GameState, i: number, act: Pan
     y = line(ui, x, y, iw, 'Population', pop);
     y = line(ui, x, y, iw, 'Colony', COLONY_LABEL[w.colonyType]);
     y = line(ui, x, y, iw, 'Conflict', CONFLICT_LABEL[w.conflict], '#ffb85c');
+    if (i !== WORLD.NOVA) y = threatLines(ui, x, y, iw, state, w);
     // storyline
     y += 2;
     const story = getStoryline(w);

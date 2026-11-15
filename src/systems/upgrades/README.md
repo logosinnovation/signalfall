@@ -71,3 +71,17 @@ Integrity/energy maxima are already in `state.robot` (no extra work).
 `state.ship.crew[].station` (null = off duty). `assignStation`, `cycleStation` (shields, engines, weapons, sensors, bay,
 off duty), at most `STATION_CAP` (2) rescued crew per station. Ship combat starts each crew member in their station room
 and treats them as manning it (`STATION_BONUS` text: shields recharge, +5% evasion, weapons charge, sensors, bay healing).
+
+## Squad (`squad.ts`) — wave 4
+`state.squad` holds up to 2 crew ids beside the lead (`state.robot`, always first). `normalizeSquad` drops unknown ids and
+duplicates and caps at 2. `addToSquad`, `setSquadSlot(state, slot, id)` (a member moved to the other slot swaps),
+`clearSquadSlot`, `removeFromSquad`, `swapSquad`, `inSquad`, `renameRobot(state, uid, name)` (uid `'lead'` or a crew id;
+1..12 chars). A robot joining the squad leaves its duty station; `dutyCost(state, id)` says what the ship loses.
+`assignStation` with a station removes that robot from the squad (the reverse rule).
+
+## Robot Bay repairs for every robot (`bayrepair.ts`) — wave 4
+Engagement-scale integrity for any robot: `unitOf(state, uid)` / `writeUnit(state, unit)` go through the battle save
+bridges (the lead's field integrity is mapped by ratio). Planet goods: Biogel +40%, Alloy Plate +20%, Sample +10% of the
+robot's max (`BAY_REPAIRS`); each repair also clears the status. `repairUnit(state, uid, item)`, `repairPlanFor`
+(fewest items from storage), `repairUnitFull`, `integrityOf`, `robotUids`. The older lead-only `repairRobot` /
+`repairFull` stay for compatibility. Tests: `npx tsx tests/ship/squad.test.ts`.

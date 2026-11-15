@@ -163,6 +163,9 @@ export interface EngagementSetup {
   rewards?: { scrap?: number; items?: Record<string, number> };
   /** Tutorial hints on (Halcyon). */
   tutorial?: boolean;
+  /** The player struck first with a field ability: the enemy lead starts weakened and/or with a status. The engagement
+   * screen stages a "First strike!" beat (set by the planet's withFirstStrike; do not detect it from the intro text). */
+  firstStrike?: boolean;
 }
 
 export type EngagementOutcome = 'win' | 'lose' | 'withdrew';

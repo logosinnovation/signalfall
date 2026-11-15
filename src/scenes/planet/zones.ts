@@ -1,4 +1,4 @@
-// Planet zones: hazard patches (health drain via the combat controller unless the suit mod protects, a pulsing
+// Planet zones: hazard patches (health drain via src/systems/gates hazardTick unless the suit mod protects, a pulsing
 // screen tint and a HUD warning naming the mod), dark zones (a darkness overlay with a light radius around the
 // player until the zone's gate is solved or the relay is restored; the Scientist's scanner light reaches further)
 // and storm zones (wind streaks, gust particles and a push until the storm is solved or the relay restored).

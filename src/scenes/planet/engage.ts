@@ -4,13 +4,14 @@
 
 import { say, shake, type Co } from '../../engine';
 import type { EngagementOutcome, EngagementResult, EngagementSetup } from '../../contracts/battle';
-import { addItem, count, gs, isFlag, log, setFlag, signalLost } from '../../game';
-import { guardianFor, restoreUnit, unitFromCrew, unitFromLead, writeCrew, writeLead } from '../../systems/battle';
+import { addItem, count, gs, isFlag, log, relayGuardianBase, setFlag, signalLost } from '../../game';
+import { restoreUnit, unitFromCrew, unitFromLead, writeCrew, writeLead } from '../../systems/battle';
 import { hashSeed } from '../../systems/battle/rng';
 import { openEngagement } from '../../ui/battle';
 import { bankLedger } from './mission';
 import { lootText } from './pois';
-import { afterOutcome, spriteOf } from './encounters';
+import { LOST_LINES } from './beats';
+import { afterOutcome, spriteOf, withFirstStrike } from './encounters';
 import type { EncounterUnit } from './units';
 import type { PlanetScene } from './scene';
 
@@ -53,10 +54,11 @@ export function* engageUnit(sc: PlanetScene, u: EncounterUnit, force?: ForcedOut
   }
   sc.particles.burst('sparkles', u.actors[0]!.x, 1.2, u.actors[0]!.z, 6, { radius: 0.3, color: '#ff4fd8' });
   if (!fast) yield 0.35;
-  const setup = u.plan.setup;
+  const setup = withFirstStrike(u.plan.setup, u.st.strike);
   if (setup.tutorial) {
     if (topUpKit()) log('mission', 'Checked the quartermaster\'s kit: 3 Logic Cores, 3 Biogel.');
-    if (!isFlag('halcyon_tutorial_engaged')) {
+    if (!isFlag('halcyon_tutorial_engaged') && !isFlag('halcyon_tutorial_briefed')) {
+      setFlag('halcyon_tutorial_briefed'); // once: a withdraw or a loss does not replay the briefing
       yield* say('partner', [
         'Easy, {player}. That one is barely running. Let {robot} take it on: pick a move, then watch what it does back.',
         'Bring it under a third of its integrity and use a Logic Core. If the Reboot holds, it comes home with us.',
@@ -68,6 +70,7 @@ export function* engageUnit(sc: PlanetScene, u: EncounterUnit, force?: ForcedOut
   u.st = afterOutcome(u.st, res.outcome, units.time);
   units.graceUntil = units.time + 1.5;
   if (res.outcome === 'lose') {
+    if (!fast) yield* say('robot', LOST_LINES[gs().robot.role ?? sc.role].squad);
     bankLedger(); // CORA recovers you with your pack
     yield* signalLost(sc.engine, 'squad');
     return 'lose';
@@ -108,7 +111,7 @@ function* winBeat(sc: PlanetScene, u: EncounterUnit, res: EngagementResult): Co 
   const loot = Object.values(res.salvaged).reduce((a, b) => a + b, 0);
   if (loot > 0) sc.ui.toast(`Salvaged: ${lootText(res.salvaged)}`, 'i_scrap', 3.5);
   sc.halcyon?.onEngaged(res.rebooted.length > 0);
-  if (!fast) sc.banter(res.rebooted.length ? 'reboot' : 'combat_win');
+  if (!fast) sc.banter(res.rebooted.length ? 'reboot' : 'engage_win');
 }
 
 /** The relay's carrier floods the squad before the Guardian: every squad robot fully charged (integrity, energy). */
@@ -135,7 +138,7 @@ const TRIES = 'planet.guardianTries';
 export function* fightGuardian(sc: PlanetScene, force?: ForcedOutcome): Co<boolean> {
   const fast = sc.engine.fast;
   const s = gs();
-  const base = guardianFor(sc.world);
+  const base = relayGuardianBase(sc.world);
   const tries = (s.ext[TRIES] as Record<string, number> | undefined) ?? {};
   const n = tries[sc.worldIndex] ?? 0;
   tries[sc.worldIndex] = n + 1;
@@ -144,6 +147,11 @@ export function* fightGuardian(sc: PlanetScene, force?: ForcedOutcome): Co<boole
   // build-up: the ground shakes and the Guardian unfolds beside the tower
   const R = sc.layout.relay;
   const at = sc.walkableNear(R.interact.x + 1.8, R.interact.z + 1.2) ?? { x: R.interact.x + 1.5, z: R.interact.z + 1 };
+  // nobody else stands at the tower while the Guardian unfolds
+  if (sc.units) {
+    sc.units.keepOut = { x: R.interact.x, z: R.interact.z, r: 9 };
+    sc.units.clearAround(R.interact.x, R.interact.z, 9);
+  }
   const look = spriteOf(setup.enemies[setup.enemies.length - 1]!.species);
   const g = sc.addActor({ id: 'relay_guardian', sprite: look.sprite, x: at.x, z: at.z, facing: 'left', radius: 0.5, solid: false });
   g.controlled = true;
@@ -153,7 +161,7 @@ export function* fightGuardian(sc: PlanetScene, force?: ForcedOutcome): Co<boole
   }
   sc.guardianActor = g;
   const boss = setup.enemies[setup.enemies.length - 1]!;
-  g.nameplate = `Relay Guardian Lv ${boss.level}${setup.enemies.length > 1 ? ` +${setup.enemies.length - 1}` : ''}`;
+  g.nameplate = `${setup.kind === 'lighthouse' ? 'Lighthouse' : 'Relay'} Guardian Lv ${boss.level}${setup.enemies.length > 1 ? ` +${setup.enemies.length - 1}` : ''}`;
   g.nameColor = '#ff4fd8';
   g.glow = 2.2;
   const aura = sc.particles.emitter('glitch', { rate: 14, radius: 0.9, at: () => (g.removed ? null : { x: g.x, y: g.y + g.height * 0.5, z: g.z }) });

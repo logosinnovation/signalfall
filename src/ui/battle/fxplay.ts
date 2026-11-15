@@ -1,10 +1,12 @@
-// Effects layer: battleFx frame animations (3x, one-shot or looped), procedural particles as a fallback and garnish,
+// Effects layer: battleFx frame animations (scaled to the robot they land on, one-shot or looped), procedural particles as a fallback and garnish,
 // floating numbers and callouts. Cosmetic only: jitter uses a local LCG, never Math.random.
 import type { UI } from '../../engine';
 import { battleFx } from '../../art/battle/index';
 import { PX } from './layout';
 
-interface FxInst { id: string; x: number; y: number; t: number; loop: number; flip: boolean; alpha: number }
+interface FxInst { id: string; x: number; y: number; t: number; loop: number; flip: boolean; alpha: number; sc: number }
+/** A robot on the standoff: silhouette centre/size and its integer pixel scale. */
+export interface FxTarget { cx: number; cy: number; w: number; h: number; sc: number }
 interface Part { x: number; y: number; vx: number; vy: number; g: number; t: number; life: number; c: string; s: number }
 interface Pop { text: string; x: number; y: number; t: number; color: string; big: boolean; life: number }
 
@@ -30,12 +32,31 @@ export class FxLayer {
   fx: FxInst[] = [];
   parts: Part[] = [];
   pops: Pop[] = [];
+  /** Robots drawn this frame (stage.ts): an effect takes the scale of the nearest one. */
+  targets: FxTarget[] = [];
+
+  /** Integer scale for an effect of size fw x fh centred near (x, y): as big as the robot it lands on, crisp. */
+  scaleAt(x: number, y: number, fw: number, fh: number, force?: number): number {
+    if (force) return force;
+    let best: FxTarget | null = null, bd = Infinity;
+    for (const b of this.targets) {
+      const d = Math.hypot(b.cx - x, b.cy - y);
+      if (b.w > 0 && d < bd) { bd = d; best = b; }
+    }
+    if (!best) return PX;
+    // the effect covers about 1.3x the robot's silhouette (big bosses drawn at a low scale too), never smaller than
+    // the old 3x, and its pixels at most twice the robot's
+    const want = Math.round((Math.max(best.w, best.h) * 1.3) / Math.max(8, Math.max(fw, fh)));
+    return Math.max(PX, Math.min(best.sc * 2, want));
+  }
 
   /** Play a battleFx animation centred on (x, y). Returns false when the art is missing (caller falls back). */
-  play(id: string, x: number, y: number, o: { loop?: number; flip?: boolean; alpha?: number } = {}): boolean {
+  play(id: string, x: number, y: number, o: { loop?: number; flip?: boolean; alpha?: number; scale?: number } = {}): boolean {
     const f = battleFx(id);
     if (!f || !f.frames.length) return false;
-    this.fx.push({ id, x, y, t: 0, loop: o.loop ?? 0, flip: !!o.flip, alpha: o.alpha ?? 1 });
+    const f0 = f.frames[0]!;
+    const sc = this.scaleAt(x, y, f0.w, f0.h, o.scale);
+    this.fx.push({ id, x, y, t: 0, loop: o.loop ?? 0, flip: !!o.flip, alpha: o.alpha ?? 1, sc });
     return true;
   }
 
@@ -44,16 +65,18 @@ export class FxLayer {
   }
 
   burst(x: number, y: number, n: number, colors: string[], o: { speed?: number; up?: number; g?: number; life?: number; size?: number; spread?: number } = {}): void {
-    const sp = o.speed ?? 90;
+    // garnish grows with the robot too (speed, spread, chunk size)
+    const k = this.scaleAt(x, y, 32, 32) / PX;
+    const sp = (o.speed ?? 90) * k;
     for (let i = 0; i < n && this.parts.length < 260; i++) {
       const a = jit() * Math.PI * 2;
       const v = sp * (0.35 + jit() * 0.65);
-      const sr = o.spread ?? 4;
+      const sr = (o.spread ?? 4) * k;
       this.parts.push({
         x: x + (jit() - 0.5) * sr * 2, y: y + (jit() - 0.5) * sr * 2,
-        vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up ?? 0),
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up ?? 0) * k,
         g: o.g ?? 160, t: 0, life: (o.life ?? 0.6) * (0.6 + jit() * 0.6),
-        c: colors[i % colors.length] ?? '#ffffff', s: o.size ?? (jit() < 0.3 ? 3 : 2),
+        c: colors[i % colors.length] ?? '#ffffff', s: Math.round((o.size ?? (jit() < 0.3 ? 3 : 2)) * Math.min(2, k)),
       });
     }
   }
@@ -94,7 +117,7 @@ export class FxLayer {
       const i = Math.floor(f.t * d.fps) % d.frames.length;
       const img = d.frames[i]!;
       const ax = f.flip ? img.w - d.ax : d.ax;
-      ui.image(img, Math.round(f.x - ax * PX), Math.round(f.y - d.ay * PX), { scale: PX, flipX: f.flip, alpha: f.alpha });
+      ui.image(img, Math.round(f.x - ax * f.sc), Math.round(f.y - d.ay * f.sc), { scale: f.sc, flipX: f.flip, alpha: f.alpha });
     }
     for (const p of this.parts) {
       const a = Math.min(1, (1 - p.t / p.life) * 2);

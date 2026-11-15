@@ -142,9 +142,11 @@ export function installMissionDebug(engine: Engine): void {
         restored: s.restored, peaceful: s.peaceful, climax: s.climaxRunning, guardian: !!s.guardianActor,
         gates: s.gates.map((g) => ({ id: g.site.id, type: g.site.type, solved: g.solved })),
         enemies: live.length,
+        hidden: !!s.units && s.units.time < s.units.hiddenUntil, field: s.field.slots().map((f) => ({ id: f.id, key: f.key, locked: f.locked, cd: +f.cd.toFixed(1) })),
         units: live.map((u) => ({
           id: u.plan.id, kind: u.plan.setup.kind, x: +u.actors[0]!.x.toFixed(1), z: +u.actors[0]!.z.toFixed(1),
           enemies: u.plan.setup.enemies.map((e) => `${e.species}:${e.level}`), ignoring: u.st.ignoreUntil > (s.units?.time ?? 0),
+          held: (u.st.heldUntil ?? 0) > (s.units?.time ?? 0), lured: !!u.lure, scanned: u.scanned, strike: u.st.strike ?? null, label: u.actors[0]!.nameplate,
         })),
         pois: s.layout.pois.map((q) => ({ id: q.id, kind: q.kind, taken: isTaken(s.worldIndex, q.id) })),
         ledger: { items: { ...l.items }, scrap: l.scrap },

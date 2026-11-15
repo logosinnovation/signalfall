@@ -13,6 +13,8 @@ import {
   upgradeReactor, upgradeSystem, weaponBlueprints, weaponCost, weaponPowerUsed, have, type Result,
 } from '@/systems/upgrades';
 import { ShipPanel, type Action, type Rect, type Row } from './panel';
+import { ChipsTab, type ChipHost } from './fabchips';
+import { chipStatusText } from '@/systems/chips';
 
 export type FabFx = 'fabricate' | 'weapon' | 'sell' | 'paint' | 'error';
 
@@ -34,7 +36,22 @@ export class FabPanel extends ShipPanel {
       { id: 'hull', label: 'Hull' },
       { id: 'suit', label: 'Suit Mods' },
       { id: 'paint', label: 'Paint' },
+      { id: 'chips', label: 'Chips' },
     ], startTab);
+  }
+
+  private chips = new ChipsTab();
+  private get chipHost(): ChipHost {
+    return {
+      say: (t, ok) => this.say(t, ok, ok ? 'build' : undefined),
+      push: (m) => this.uiRef?.push(m),
+      reset: () => { this.sel = 0; this.scroll = 0; },
+      costChips: (ui, x, y, w, cost) => { this.costChips(ui, x, y, w, cost); },
+      fx: (ok) => this.fx(ok ? 'fabricate' : 'error'),
+    };
+  }
+  private get isChips(): boolean {
+    return this.tabs[this.tab]!.id === 'chips';
   }
 
   override drawHeader(ui: UI, r: Rect): void {
@@ -47,6 +64,7 @@ export class FabPanel extends ShipPanel {
   rows(): Row[] {
     const s = gs();
     const tab = this.tabs[this.tab]!.id;
+    if (tab === 'chips') return this.chips.rows();
     if (tab === 'systems') {
       const rows: Row[] = SHIP_SYSTEMS.map((k) => {
         const lv = s.ship.systems[k].level;
@@ -91,6 +109,7 @@ export class FabPanel extends ShipPanel {
 
   detail(ui: UI, r: Rect, row: Row | undefined): void {
     if (!row) return;
+    if (this.isChips) return this.chips.detail(ui, r, row, this.chipHost, this.accent);
     const s = gs();
     let y = r.y;
     const title = (t: string) => {
@@ -258,6 +277,7 @@ export class FabPanel extends ShipPanel {
 
   override blockedReason(row: Row): string | null {
     const s = gs();
+    if (this.isChips) return this.chips.uid && row.id.startsWith('ch_chip_') ? chipStatusText(s, this.chips.uid, row.id.slice(3)) : null;
     if (row.id.startsWith('sys_')) {
       const k = row.id.slice(4) as ShipSystemId;
       return systemStatus(s, k) === 'max' ? 'Maximum level.' : `Need ${missing(s, systemCost(k, s.ship.systems[k].level))[0]}.`;
@@ -296,6 +316,7 @@ export class FabPanel extends ShipPanel {
 
   action(row: Row | undefined): Action | null {
     if (!row || row.header) return null;
+    if (this.isChips) return this.chips.action(row, this.chipHost);
     const s = gs();
     if (row.id.startsWith('sys_')) {
       const k = row.id.slice(4) as ShipSystemId;

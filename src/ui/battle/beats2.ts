@@ -141,8 +141,12 @@ export function* rebootFail(v: View, ev: Extract<TurnEvent, { t: 'reboot_fail' }
   v.fx.burst(v.eBox.cx, v.eBox.cy, 26, ['#7a849c', '#d6dde9', '#ff7ae6'], { speed: 110, g: 200 });
   v.e.shake = 1;
   v.overlay = null;
-  v.fx.pop('Sync failed', v.eBox.cx, v.eBox.top - 12, '#ff8a8f');
-  yield* say(v, ev.text, 0.6);
+  // as loud as a success: a red static flash and a big callout, then the Hush settles back over it
+  v.tint = { color: '#ff3d6a', t: 0, dur: 0.35 };
+  v.quake = 3;
+  v.e.flash = 0.2;
+  v.fx.pop('SYNC FAILED', v.eBox.cx, v.eBox.top - 20, '#ff8a8f', true, 1.6);
+  yield* say(v, ev.text, 0.8);
 }
 
 export function* withdrawBeat(v: View, ev: Extract<TurnEvent, { t: 'withdraw_ok' | 'withdraw_fail' }>): BGen {
@@ -169,6 +173,8 @@ export function* xpBeat(v: View, ev: Extract<TurnEvent, { t: 'xp' }>): BGen {
   yield* say(v, ev.text, 0.3);
 }
 
+const SHORT: Record<string, string> = { Integrity: 'INT', Attack: 'ATK', Defense: 'DEF', Tech: 'TEC', Shielding: 'SHD', Speed: 'SPD' };
+
 export function* levelBeat(v: View, ev: Extract<TurnEvent, { t: 'level_up' }>): BGen {
   const f = v.b.player.find((x) => x.unit.uid === ev.uid);
   jingle('level_up');
@@ -183,15 +189,18 @@ export function* levelBeat(v: View, ev: Extract<TurnEvent, { t: 'level_up' }>): 
       ['Integrity', a.integrity, b.integrity], ['Attack', a.attack, b.attack], ['Defense', a.defense, b.defense],
       ['Tech', a.tech, b.tech], ['Shielding', a.shielding, b.shielding], ['Speed', a.speed, b.speed],
     ];
+    // a flat two-row panel over the idle command bar: it never covers either robot, on any screen shape
     v.overlay = (ui: UI, vv: View) => {
-      const w = 150, h = 22 + rows.length * 11;
-      const x = vv.L.w - w - 10, y = Math.max(vv.L.enemy.y + vv.L.enemy.h + 8, vv.L.strip.y - h - 64);
-      ui.panel(x, y, w, h, { accent: GOLD, title: `LEVEL ${ev.level}` });
+      const L = vv.L, cols = 3;
+      const x = L.bar.x, w = L.bar.w, y = L.bar.y - 1, h = L.h - y - 3;
+      const cw = Math.floor((w - 12) / cols);
+      ui.panel(x, y, w, h, { accent: GOLD, solid: true, title: `LEVEL ${ev.level}` });
       rows.forEach(([n, o, nn], i) => {
-        const yy = y + 15 + i * 11;
-        ui.text(n, x + 8, yy, { color: COLORS.dim });
-        ui.text(`${o}`, x + w - 50, yy, { align: 'right', color: COLORS.text });
-        ui.text(`+${nn - o}`, x + w - 8, yy, { align: 'right', color: nn > o ? GOOD : COLORS.muted });
+        const cx = x + 8 + (i % cols) * cw, yy = y + 6 + Math.floor(i / cols) * 11;
+        // tight columns (portrait / narrow) use the short stat tags
+        ui.text(cw < 112 ? SHORT[n] ?? n : n, cx, yy, { color: COLORS.dim });
+        ui.text(`${nn}`, cx + cw - 30, yy, { align: 'right', color: COLORS.text });
+        ui.text(`+${nn - o}`, cx + cw - 8, yy, { align: 'right', color: nn > o ? GOOD : COLORS.muted });
       });
     };
   }

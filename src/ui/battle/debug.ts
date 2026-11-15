@@ -3,7 +3,7 @@ import type { Engine } from '../../engine';
 import type { EngagementKind, EngagementResult, EngagementSetup, RobotUnit } from '../../contracts/battle';
 import { gs } from '../../game';
 import {
-  activeE, activeP, createUnit, legalActions, squadUnits, trainingSetup, type BattleAction,
+  activeE, activeP, createUnit, legalActions, resolveTurn, squadUnits, trainingSetup, type BattleAction,
 } from '../../systems/battle';
 import { activeEngagement, openEngagement } from './index';
 import { syncVis } from './model';
@@ -36,10 +36,13 @@ export function sampleSetup(engine: Engine, kind: string = 'wild', level?: numbe
     return { ...base, kind: 'guardian' as EngagementKind, canWithdraw: false, canReboot: false, enemies: list(['sentinel']).map((s, i) => ({ ...mk(s, i, lv + 2), upgrades: ['guardian_core'] })), intro: 'The relay\'s Guardian wakes. Its optics burn magenta.' };
   }
   if (kind === 'boarding') {
-    return { ...base, kind: 'boarding', backdrop: 'ship', canReboot: false, enemies: list(['raider_hound', 'raider_rigger']).map((s, i) => mk(s, i)), commander: { name: 'Vex', sprite: 'raider' }, intro: 'Boarders in the corridor!' };
+    return { ...base, kind: 'boarding', backdrop: 'ship', canReboot: false, canWithdraw: false, enemies: list(['raider_hound', 'raider_rigger']).map((s, i) => mk(s, i)), commander: { name: 'Vex', sprite: 'enemy_raider' }, intro: 'Boarders in the corridor!' };
   }
   if (kind === 'tutorial') return { ...base, kind: 'tutorial', tutorial: true, enemies: list(['crawler']).map((s, i) => mk(s, i, 2)) };
-  return { ...base, kind: 'wild', enemies: list(['crawler']).map((s, i) => mk(s, i)) };
+  const enemies = list(['crawler']).map((s, i) => mk(s, i));
+  // a dented lead reads as a field-ability first strike (same intro marker the planet uses)
+  const fs = o.integrityPct !== undefined && o.integrityPct < 1 ? { intro: 'First strike! The lead robot starts dented.' } : {};
+  return { ...base, kind: 'wild', enemies, ...fs };
 }
 
 export function installBattleDebug(engine: Engine): void {
@@ -64,7 +67,7 @@ export function installBattleDebug(engine: Engine): void {
       if (!x) return null;
       const b = x.b, p = activeP(b), e = activeE(b);
       return {
-        mode: x.mode, phase: b.phase, awaiting: x.awaiting, turn: b.turn, line: x.v.line, page: x.menu.page, banner: x.v.banner?.text ?? null, dt: x.v.dt, rate: x.v.rate,
+        mode: x.mode, resultsT: x.resultsT, phase: b.phase, awaiting: x.awaiting, turn: b.turn, line: x.v.line, page: x.menu.page, banner: x.v.banner?.text ?? null, dt: x.v.dt, rate: x.v.rate,
         player: { uid: p.unit.uid, species: p.unit.species, level: p.unit.level, integrity: p.unit.integrity, max: p.maxIntegrity, energy: p.unit.energy, status: p.unit.status ?? null, moves: p.unit.moves },
         enemy: { uid: e.unit.uid, species: e.unit.species, level: e.unit.level, integrity: e.unit.integrity, max: e.maxIntegrity, status: e.unit.status ?? null },
         squad: b.player.map((f) => ({ uid: f.unit.uid, integrity: f.unit.integrity })),
@@ -106,6 +109,44 @@ export function installBattleDebug(engine: Engine): void {
       const x = m();
       if (!x) return false;
       activeP(x.b).unit.xp += amount;
+      return true;
+    },
+    /**
+     * Rig the next Logic Core: find an rng state for which a reboot attempt this turn ends in the wanted outcome
+     * (simulated on a copy of the engagement), and set it. Returns the rng value, or -1 when none was found.
+     */
+    rigReboot: (want: 'fail' | 'ok' = 'fail') => {
+      const x = m();
+      if (!x) return -1;
+      const tag = want === 'fail' ? 'reboot_fail' : 'reboot_ok';
+      for (let r = 1; r < 2000; r++) {
+        const c = structuredClone(x.b);
+        c.rng = r;
+        if (resolveTurn(c, { kind: 'reboot' }).some((e) => e.t === tag)) {
+          x.b.rng = r;
+          return r;
+        }
+      }
+      return -1;
+    },
+    /** Play a battleFx effect on one side's robot (screenshots of the fx scale); returns the scale used. */
+    fx: (id: string, side: 'player' | 'enemy' = 'enemy', hold = false) => {
+      const x = m();
+      if (!x) return 0;
+      const box = side === 'player' ? x.v.pBox : x.v.eBox;
+      // hold: loop it until fxStop (screenshots arrive later than the one-shot lasts)
+      x.v.fx.play(id, box.cx, box.cy, { flip: side === 'player', loop: hold ? -1 : 0 });
+      return x.v.fx.fx[x.v.fx.fx.length - 1]?.sc ?? 0;
+    },
+    /** Results card clock (screenshots of the XP bar timeline). */
+    resultsAt: (t: number) => {
+      const x = m();
+      if (!x || x.mode !== 'results') return false;
+      x.resultsT = t;
+      return true;
+    },
+    fxStop: (id: string) => {
+      m()?.v.fx.stop(id);
       return true;
     },
     win: () => cheat('win'),

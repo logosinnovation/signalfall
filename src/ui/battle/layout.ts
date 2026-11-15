@@ -30,10 +30,12 @@ export function layoutOf(ui: UI): Layout {
   const narrow = w < 560;
   const bh = Math.ceil(h / PX);
   const horizon = horizonY(bh) * PX;
-  const ground = Math.min(h - 70, Math.round(horizon + h * 0.11));
   const barH = 26;
   const bar = { x: 8, y: h - barH - 6, w: w - 16, h: barH };
   const strip = { x: 8, y: bar.y - 19, w: w - 16, h: 17 };
+  // robots stand clear of the move cards (one 46px row wide, two 30px rows narrow) so their feet stay visible
+  const movesTop = strip.y - 3 - (narrow ? 64 : 46);
+  const ground = Math.min(h - 70, movesTop - 7, Math.round(horizon + h * 0.11));
   const cardH = narrow ? 96 : 54;
   const cards = { x: 8, y: strip.y - cardH - 3, w: w - 16, h: cardH };
   const pw = Math.min(176, Math.floor((w - 24) / 2));

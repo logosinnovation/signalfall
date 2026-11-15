@@ -4,6 +4,7 @@ import type { BattleState } from '../../systems/battle';
 import type { FxLayer } from './fxplay';
 import type { Layout } from './layout';
 import type { Vis } from './model';
+import type { Captain } from './captain';
 
 export interface View {
   engine: Engine;
@@ -42,6 +43,8 @@ export interface View {
   rate: number;
   /** A big centred banner (step-in, phase change, intro title): text, sub line, color, age and duration. */
   banner: { text: string; sub: string; color: string; t: number; dur: number } | null;
+  /** Raider captain (boarding with a commander), set up on first use. */
+  captain?: Captain | null;
 }
 
 export function boxOf(v: View, side: 'player' | 'enemy'): View['pBox'] {

@@ -16,14 +16,14 @@ export function bossSetup(kind: string, level: number, seed: number, species?: s
   if (kind === 'warden') return wardenSetup(seed);
   if (kind === 'raider' || kind === 'seeder' || kind === 'alien') {
     const s = boardingSetup(kind, level, seed);
-    if (kind === 'raider' && !s.commander) s.commander = { name: 'Vex', sprite: 'raider' };
+    if (kind === 'raider' && !s.commander) s.commander = { name: 'Vex', sprite: 'enemy_raider' };
     if (species) s.enemies = [createUnit(species, level, seed)];
     return s;
   }
   return null;
 }
 
-export interface PrepOpts { level?: number; crew?: string[]; heal?: boolean }
+export interface PrepOpts { level?: number; crew?: string[]; heal?: boolean; /** Lead starts this many XP short of the next level. */ xpToNext?: number }
 
 /** Ready the live squad: lead level, crew members (created and put in the squad), full repair. */
 export function prepSquad(o: PrepOpts = {}): string {
@@ -32,6 +32,7 @@ export function prepSquad(o: PrepOpts = {}): string {
   if (o.level) {
     r.level = o.level;
     r.xp = xpForLevel(o.level);
+    if (o.xpToNext) r.xp = Math.max(r.xp, xpForLevel(o.level + 1) - o.xpToNext);
   }
   if (o.crew) {
     s.squad = [];

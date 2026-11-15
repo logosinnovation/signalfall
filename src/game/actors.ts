@@ -26,7 +26,7 @@ export function spawnPlayer(scene: WorldScene, at?: string | { x: number; z: num
 /**
  * A follower that never stands in front of its leader on screen: the side distance widens to clear both sprites
  * (big robots such as the Military Bastion), and while the leader walks north (away from the camera) the slot moves
- * abreast instead of trailing toward the camera. Same rule as field combat's ally brains (slotBeside).
+ * abreast instead of trailing toward the camera (slotBeside, src/game/formation.ts).
  */
 export class PartyFollower extends FollowerController {
   constructor(actor: Actor, leader: Actor, private readonly o: { side: number; back: number; leaderSpeed?: number }) {

@@ -13,6 +13,12 @@ const STATION_ICON: Record<ShipSystemId, string> = {
   shields: 'i_ship_shields', engines: 'i_ship_engines', weapons: 'i_ship_weapons', sensors: 'i_ship_sensors', bay: 'i_ship_bay',
 };
 
+/** The squad just before the last station change (a robot put on duty leaves the squad). */
+let squadBefore: string[] = [];
+function wasSquad(id: string): boolean {
+  return squadBefore.includes(id) && !gs().squad.includes(id);
+}
+
 export class CrewPanel extends ShipPanel {
   constructor(private onChange: () => void, private focus: ShipSystemId | null = null) {
     super('ship_crew', 'Crew Roster', '#a6e07a', []);
@@ -38,7 +44,7 @@ export class CrewPanel extends ShipPanel {
       rows.push({ id: 'core_probot', label: s.partner.robotName || 'Partner robot', icon: 'i_integrity', right: 'SENSORS', dim: true });
     }
     rows.push({ id: 'h_rescued', label: `Rescued robots ${s.ship.crew.length}`, header: true });
-    for (const c of s.ship.crew) rows.push({ id: `crew_${c.id}`, label: c.name, icon: c.station ? STATION_ICON[c.station] : 'i_crew', right: c.station ? SYSTEM_NAME[c.station].toUpperCase() : 'OFF DUTY', rightColor: c.station ? GOOD : COLORS.muted });
+    for (const c of s.ship.crew) rows.push({ id: `crew_${c.id}`, label: c.name, icon: c.station ? STATION_ICON[c.station] : 'i_crew', right: c.station ? SYSTEM_NAME[c.station].toUpperCase() : s.squad.includes(c.id) ? 'IN SQUAD' : 'OFF DUTY', rightColor: c.station ? GOOD : s.squad.includes(c.id) ? '#ffe2a8' : COLORS.muted });
     return rows;
   }
 
@@ -59,9 +65,10 @@ export class CrewPanel extends ShipPanel {
       const st = cycle[i]!;
       if (st === null || stationCount(s, st, c.id) < STATION_CAP) break;
     }
+    squadBefore = [...s.squad];
     const res = assignStation(s, c.id, cycle[i]!);
     if (res.ok) {
-      this.say(`${c.name}: ${c.station ? SYSTEM_NAME[c.station] : 'off duty'}.`, true, 'ui_move');
+      this.say(`${c.name}: ${c.station ? SYSTEM_NAME[c.station] : 'off duty'}.${c.station && wasSquad(c.id) ? ' Left the squad.' : ''}`, true, 'ui_move');
       this.onChange();
     } else this.say(res.reason ?? '', false);
   }
@@ -109,8 +116,9 @@ export class CrewPanel extends ShipPanel {
       if (st) ui.icon(STATION_ICON[st], bx + (bw - 2) / 2 - 8, y, 1, full && !on ? 0.4 : 1);
       else ui.text('OFF', bx + (bw - 2) / 2, y + 6, { font: 'small', align: 'center', color: on ? '#0b0e1f' : COLORS.dim });
       if (ui.input.pointer.pressed && ui.hover(bx, y, bw - 2, 16) && !on && !full) {
+        squadBefore = [...s.squad];
         if (assignStation(s, c.id, st).ok) {
-          this.say(`${c.name}: ${st ? SYSTEM_NAME[st] : 'off duty'}.`, true, 'ui_confirm');
+          this.say(`${c.name}: ${st ? SYSTEM_NAME[st] : 'off duty'}.${c.station && wasSquad(c.id) ? ' Left the squad.' : ''}`, true, 'ui_confirm');
           this.onChange();
         }
       }
@@ -126,10 +134,11 @@ export class CrewPanel extends ShipPanel {
       label: 'Next station', enabled: true,
       run: () => {
         const s = gs();
+        squadBefore = [...s.squad];
         const res = cycleStation(s, id);
         const c = s.ship.crew.find((m) => m.id === id);
         if (res.ok && c) {
-          this.say(`${c.name}: ${c.station ? SYSTEM_NAME[c.station] : 'off duty'}.`, true, 'ui_confirm');
+          this.say(`${c.name}: ${c.station ? SYSTEM_NAME[c.station] : 'off duty'}.${c.station && wasSquad(c.id) ? ' Left the squad.' : ''}`, true, 'ui_confirm');
           this.onChange();
         } else this.say(res.reason ?? '', false);
       },

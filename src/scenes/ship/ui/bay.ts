@@ -1,15 +1,18 @@
 // Robot Healing Bay panel: portrait and live stats, Repair (biogel / alloy), Frame (Chassis, Power Cell) and
 // Abilities (two tiers each). Every purchase goes through src/systems/upgrades and plays an effect on the cradle.
 
-import { COLORS, type UI } from '@/engine';
+import { COLORS, type Engine, type UI } from '@/engine';
 import { ABILITIES } from '@/contracts/gameplay';
 import { ROLE_COLOR, ROLE_LABEL } from '@/contracts/state';
 import { gs } from '@/game';
 import {
-  CELLS, CHASSIS, buyRobotUpgrade, have, missing, repairFull, repairPlan, repairRobot, REPAIRS, robotAbilities, robotStats,
+  CELLS, CHASSIS, buyRobotUpgrade, have, integrityOf, missing, repairFull, repairPlan, repairRobot, REPAIRS, robotAbilities, robotStats,
   robotUpgradeDef, robotUpgradeStatus, type RobotUpgradeDef,
 } from '@/systems/upgrades';
+import { xpForLevel } from '@/systems/battle';
 import { ShipPanel, type Action, type Rect, type Row } from './panel';
+import { repairAction, repairDetail, repairRows } from './baytabs';
+import { bSquadAction, bSquadDetail, bSquadRows, simAction, simDetail, simRows } from './baysquad';
 
 export type BayFx = 'repair' | 'upgrade' | 'error';
 
@@ -20,12 +23,17 @@ export class BayPanel extends ShipPanel {
   private shownInt = -1;
   private shownEn = -1;
 
-  constructor(private fx: (k: BayFx) => void, startTab = 0) {
-    super('ship_bay', 'Robot Healing Bay', ROLE_COLOR[gs().player.role ?? 'engineer'], [
+  constructor(private fx: (k: BayFx) => void, startTab = 0, private engine: Engine | null = null) {
+    super('ship_bay', 'Robot Bay', ROLE_COLOR[gs().player.role ?? 'engineer'], [
       { id: 'repair', label: 'Repair' },
       { id: 'frame', label: 'Frame' },
       { id: 'abilities', label: 'Abilities' },
+      ...(engine ? [{ id: 'squad', label: 'Squad' }, { id: 'sim', label: 'Training Sim' }] : []),
     ], startTab);
+  }
+
+  private get tabId(): string {
+    return this.tabs[this.tab]!.id;
   }
 
   override headerH(): number {
@@ -35,9 +43,10 @@ export class BayPanel extends ShipPanel {
   override tick(dt: number): void {
     const s = gs();
     // bars ease toward their values (number pop)
-    if (this.shownInt < 0) this.shownInt = s.robot.integrity;
+    const li = integrityOf(s, 'lead').cur;
+    if (this.shownInt < 0) this.shownInt = li;
     if (this.shownEn < 0) this.shownEn = s.robot.energy;
-    this.shownInt += (s.robot.integrity - this.shownInt) * Math.min(1, dt * 6);
+    this.shownInt += (li - this.shownInt) * Math.min(1, dt * 6);
     this.shownEn += (s.robot.energy - this.shownEn) * Math.min(1, dt * 6);
   }
 
@@ -46,7 +55,7 @@ export class BayPanel extends ShipPanel {
     const role = s.player.role ?? 'engineer';
     const rc = ROLE_COLOR[role];
     const st = robotStats(s);
-    ui.text('ROBOT HEALING BAY', r.x + 10, r.y + 6, { font: 'small', color: COLORS.muted });
+    ui.text('ROBOT BAY', r.x + 10, r.y + 6, { font: 'small', color: COLORS.muted });
     this.resources(ui, r.x + r.w - 22, r.y + 6);
     // portrait with a breathing halo
     const px = r.x + 10, py = r.y + 17;
@@ -65,20 +74,21 @@ export class BayPanel extends ShipPanel {
     const tx = px + 58;
     ui.text(s.robot.name || 'Robot', tx, py + 1, { font: 'body', color: rc, shadow: true });
     ui.text(`${ROLE_LABEL[role].toUpperCase()} ROBOT`, tx, py + 13, { font: 'small', color: COLORS.dim });
-    ui.text(`LV ${st.level}`, tx + 118, py + 1, { font: 'body', align: 'right', color: '#ffe2a8' });
+    ui.text(`LV ${s.robot.level}`, tx + 118, py + 1, { font: 'body', align: 'right', color: '#ffe2a8' });
     // XP
-    const need = st.xpNext;
-    const into = need === null ? 1 : st.xp - st.xpLevel;
-    const span = need === null ? 1 : Math.max(1, need - st.xpLevel);
-    ui.bar(tx, py + 22, 118, 5, into, span, '#ffb85c');
-    ui.text(need === null ? 'MAX LEVEL' : `XP ${st.xp} / ${need}`, tx, py + 30, { font: 'small', color: COLORS.muted });
+    const lv = s.robot.level;
+    const need = lv >= 50 ? null : xpForLevel(lv + 1);
+    const from = xpForLevel(lv);
+    ui.bar(tx, py + 22, 118, 5, need === null ? 1 : s.robot.xp - from, need === null ? 1 : Math.max(1, need - from), '#ffb85c');
+    ui.text(need === null ? 'MAX LEVEL' : `XP ${s.robot.xp} / ${need}`, tx, py + 30, { font: 'small', color: COLORS.muted });
+    const li = integrityOf(s, 'lead');
     // integrity + energy
     const bx = tx + 132;
     const bw = Math.max(80, r.x + r.w - 16 - bx);
     ui.icon('i_integrity', bx, py - 2);
     ui.text('INTEGRITY', bx + 18, py + 2, { font: 'small', color: COLORS.dim });
-    ui.text(`${s.robot.integrity}/${s.robot.integrityMax}`, bx + bw, py + 2, { font: 'small', align: 'right', color: s.robot.integrity < s.robot.integrityMax * 0.3 ? BAD : COLORS.text });
-    ui.bar(bx, py + 10, bw, 6, this.shownInt, s.robot.integrityMax, '#a6e07a', { segments: 10 });
+    ui.text(`${li.cur}/${li.max}`, bx + bw, py + 2, { font: 'small', align: 'right', color: li.cur < li.max * 0.3 ? BAD : COLORS.text });
+    ui.bar(bx, py + 10, bw, 6, this.shownInt, li.max, '#a6e07a', { segments: 10 });
     ui.icon('i_energy', bx, py + 18);
     ui.text('ENERGY', bx + 18, py + 22, { font: 'small', color: COLORS.dim });
     ui.text(`${s.robot.energy}/${s.robot.energyMax}`, bx + bw, py + 22, { font: 'small', align: 'right', color: COLORS.text });
@@ -98,7 +108,10 @@ export class BayPanel extends ShipPanel {
   rows(): Row[] {
     const s = gs();
     const tab = this.tabs[this.tab]!.id;
-    if (tab === 'repair') {
+    if (tab === 'repair') return repairRows();
+    if (tab === 'squad') return bSquadRows();
+    if (tab === 'sim') return simRows();
+    if (tab === 'repair_lead') {
       const plan = repairPlan(s);
       const full = s.robot.integrity >= s.robot.integrityMax;
       return [
@@ -134,6 +147,9 @@ export class BayPanel extends ShipPanel {
   detail(ui: UI, r: Rect, row: Row | undefined): void {
     const s = gs();
     if (!row) return;
+    if (this.tabId === 'squad') return bSquadDetail(ui, r, row, this.accent);
+    if (this.tabId === 'sim') return simDetail(ui, r, this.accent);
+    if (row.id.startsWith('fix_')) return repairDetail(ui, r, row, this.accent);
     let y = r.y;
     if (row.id.startsWith('repair_')) {
       const kind = row.id.slice(7);
@@ -203,6 +219,7 @@ export class BayPanel extends ShipPanel {
 
   override blockedReason(row: Row): string | null {
     const s = gs();
+    if (row.id.startsWith('fix_')) return 'Already full, or no repair goods in storage (Biogel, Alloy Plate, Sample).';
     if (row.id.startsWith('repair_')) return s.robot.integrity >= s.robot.integrityMax ? 'Integrity is already full.' : 'Need Biogel or Alloy Plate.';
     const u = robotUpgradeDef(row.id);
     if (!u) return null;
@@ -213,6 +230,9 @@ export class BayPanel extends ShipPanel {
 
   action(row: Row | undefined): Action | null {
     if (!row) return null;
+    if (this.tabId === 'squad') return this.engine ? bSquadAction(this.engine, row, (t, ok) => this.say(t, ok)) : null;
+    if (this.tabId === 'sim') return simAction(() => { this.request = 'sim'; this.close(); });
+    if (row.id.startsWith('fix_')) return repairAction(row, { say: (t, ok) => this.say(t, ok ?? true, ok === false ? undefined : 'heal'), fx: (k) => this.fx(k) });
     const s = gs();
     if (row.id.startsWith('repair_')) {
       const kind = row.id.slice(7);

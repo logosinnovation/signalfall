@@ -75,8 +75,14 @@ export function drawEnemyPanel(ui: UI, view: View): void {
   const lw = ui.measure(lv);
   ui.text(fit(ui, e.name, r.w - lw - 30), x, r.y + 4, { color: COLORS.text, shadow: true });
   ui.text(lv, r.x + r.w - 6 - lw, r.y + 4, { color: GOLD });
+  // type chips drop their labels (icons only) when they would run into the status / HUSHED tag
+  const tag = e.status ? STATUS_LABEL[e.status] ?? e.status : sp.origin === 'hushed' || e.hushed ? 'HUSHED' : '';
+  const small = ui.font('small');
+  const tagW = tag ? small.measure(tag) + (e.status ? 21 : 6) + 4 : 0;
+  const chipsW = e.types.reduce((n, ty) => n + 20 + small.measure(ty.toUpperCase()), 0);
+  const labels = x + chipsW <= r.x + r.w - tagW;
   let cx = x;
-  for (const ty of e.types) cx += typeChip(ui, ty, cx, r.y + 16);
+  for (const ty of e.types) cx += typeChip(ui, ty, cx, r.y + 16, labels);
   if (e.status) {
     safeIcon(ui, `i_status_${e.status}`, r.x + r.w - 18, r.y + 16);
     ui.text(STATUS_LABEL[e.status] ?? e.status, r.x + r.w - 21, r.y + 19, { font: 'small', align: 'right', color: STATUS_COLOR[e.status] });
@@ -158,13 +164,15 @@ function drawPips(ui: UI, view: View, right: number, y: number): void {
   const n = b.enemy.length;
   const warden = b.setup.kind === 'warden';
   const label = warden ? 'PHASE' : 'LEFT';
-  const left = b.enemy.filter((f, i) => f.unit.integrity > 0 || i === b.ea).length;
+  // the active robot counts until the next one steps in; once the engagement is decided its pip crosses out too
+  const live = (f: (typeof b.enemy)[number], i: number) => f.unit.integrity > 0 || (i === b.ea && b.phase !== 'over');
+  const left = b.enemy.filter(live).length;
   let x = right - n * 13;
   const lw = ui.font('small').measure(warden ? label : `${left} ${label}`);
   ui.rect(x - lw - 6, y - 1, lw + n * 13 + 6, 11, COLORS.ink, 0.6 * view.hudAlpha);
   ui.text(warden ? label : `${left} ${label}`, x - 3, y + 2, { font: 'small', align: 'right', color: COLORS.dim, alpha: view.hudAlpha });
   b.enemy.forEach((f, i) => {
-    const gone = f.unit.integrity <= 0 && i !== b.ea;
+    const gone = !live(f, i);
     const act = i === b.ea;
     const c = gone ? COLORS.muted : act ? BAD : '#ffb3b8';
     const pulse = act ? 0.75 + Math.sin(view.t * 6) * 0.25 : 1;

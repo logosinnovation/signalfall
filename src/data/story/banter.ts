@@ -6,7 +6,7 @@ import type { Role } from '../../contracts/state';
 import type { ByRole, SpeakerId } from './types';
 
 export type BanterContext =
-  | 'idle' | 'combat_start' | 'combat_win' | 'hurt' | 'gate' | 'relay' | 'ship' | 'low_health' | 'reboot' | 'hushed' | 'night';
+  | 'idle' | 'engage' | 'engage_win' | 'hurt' | 'gate' | 'relay' | 'ship' | 'low_health' | 'reboot' | 'hushed' | 'night';
 
 export interface BanterLine {
   ctx: BanterContext;
@@ -22,8 +22,8 @@ export const BANTER: ByRole<BanterLine[]> = {
   engineer: [
     P('idle', 'Sometimes I fix a thing just to hear it purr. Do not tell the thing.'),
     P('idle', 'I brought a spare wrench. And a spare spare wrench. For emergencies and anger.'),
-    P('combat_start', 'Company! Get behind something sturdy. I will build something sturdier.'),
-    P('combat_win', 'Nobody dented, nobody dead. My favorite kind of day.'),
+    P('engage', 'Company! Pick your moves, I will keep score. And keep a wrench handy.'),
+    P('engage_win', 'Nobody dented, nobody dead. My favorite kind of day.'),
     P('hurt', 'That is going to need a patch. And probably a nap.'),
     P('gate', 'A gap? Give me a second and a little scrap. I will make a bridge so nice you will want to move in.'),
     P('relay', 'Hands off the relay, I am going to give it a little love. It deserves a tune-up.'),
@@ -32,15 +32,15 @@ export const BANTER: ByRole<BanterLine[]> = {
     P('reboot', 'Hush off, little robot. There you go. Do not look so embarrassed.'),
     P('hushed', 'They are all facing east. I did not notice until you pointed it out. Now I cannot stop.'),
     P('night', 'Night, Specialist. I am going to fix the bunk next to yours. It squeaks.'),
-    R('combat_start', 'Hostile contact. Recommend: sturdy things and swearing.'),
+    R('engage', 'Hostile contact. Recommend: the right type and a little swearing.'),
     R('idle', 'Wrench inventory: three. Wrench confidence: high.'),
   ],
   // Juno the Scout (player is the Engineer)
   scout: [
     P('idle', 'I counted forty-two clouds. Then a bird ate one. Forty-one. Heartbreaking.'),
     P('idle', 'Race you to the next ridge! No? Okay. I will wait. Briefly.'),
-    P('combat_start', 'Company! I will go high. You go low. Whoever gets hit first buys the snacks.'),
-    P('combat_win', 'Clean. Fast. Elegant. I would like it noted that I did not trip.'),
+    P('engage', 'Company! Your move, then theirs, then yours again. I love turns!'),
+    P('engage_win', 'Clean. Fast. Elegant. I would like it noted that I did not trip.'),
     P('hurt', 'Ow. Okay. That one is going on the list of rude things.'),
     P('gate', 'A gap! We have a robot who can fly across. And a rope. Do you trust me with the rope?'),
     P('relay', 'I will keep an eye on the horizon. You tune. Do not look at me. I am very focused.'),
@@ -49,15 +49,15 @@ export const BANTER: ByRole<BanterLine[]> = {
     P('reboot', 'Easy, easy. You are okay. Look around. You are on a very nice planet.'),
     P('hushed', 'Every one of them faces the same way. I flew a lap. They do not even blink.'),
     P('night', 'Goodnight, Specialist. I am going to read about gliders until I fall asleep.'),
-    R('combat_start', 'Hostile contact! Wings out! I am a little bit nervous!'),
+    R('engage', 'Hostile contact! Wings out! I am a little bit nervous!'),
     R('idle', 'Flight battery: eighty-eight percent. Joy: one hundred.'),
   ],
   // Juno the Scientist (player is the Military Contractor)
   scientist: [
     P('idle', 'I have eleven questions about this moss. I will pick the best one by lunch.'),
     P('idle', 'If you see anything weird, tell me. Weird is just data with a bad haircut.'),
-    P('combat_start', 'Company. Stay back, I need three seconds to find a weak point. I will count.'),
-    P('combat_win', 'Excellent. Textbook. I am going to write this up and not mention the screaming.'),
+    P('engage', 'Company. Read its types before you pick a move. I will count the turns.'),
+    P('engage_win', 'Excellent. Textbook. I am going to write this up and not mention the screaming.'),
     P('hurt', 'Okay, I have a bruise. Interesting color. I will describe it later.'),
     P('gate', 'A gap. Let me think. Bio-foam, or ice, or a very carefully worded request.'),
     P('relay', 'The relay hums at seventy hertz. I could listen all day. I will not. Probably.'),
@@ -66,15 +66,15 @@ export const BANTER: ByRole<BanterLine[]> = {
     P('reboot', 'It woke up! Hello, little one. Do you remember anything? Do not worry, I will ask gently.'),
     P('hushed', 'Hushed does not mean hostile. I keep saying it. Nobody laughs at my jokes, but I keep saying it.'),
     P('night', 'Night. I am going to stay up and sort samples. They are very bad at sleeping.'),
-    R('combat_start', 'Hostile contact. Recommend: running, and also learning something.'),
+    R('engage', 'Hostile contact. Recommend: the right type, and also learning something.'),
     R('idle', 'Sample inventory: eleven. Sample emotional support: four.'),
   ],
   // Juno the Military Contractor (player is the Scientist)
   military: [
     P('idle', 'I do not hit things. I resolve them. With force. Politely.'),
     P('idle', 'My robot has the shoulder cannon. I have the opinions. We make a good team.'),
-    P('combat_start', 'Company! Stay behind me. I will make a very loud argument.'),
-    P('combat_win', 'And that, friends, is why I go first. Clean up, please. I will take the credit.'),
+    P('engage', 'Company! Your squad goes in. I watch the flank. Make it a short engagement.'),
+    P('engage_win', 'And that, friends, is why I go first. Clean up, please. I will take the credit.'),
     P('hurt', 'Ow. That one hurt. I did not like it. Hitting it back is going to be personal.'),
     P('gate', 'A gap? Pylon. Cannon. Boom. Bridge. Please do not stand under the boom.'),
     P('relay', 'I will keep the perimeter. You tune. If anything moves, I will make it stop moving.'),
@@ -83,7 +83,7 @@ export const BANTER: ByRole<BanterLine[]> = {
     P('reboot', 'Easy there, big one. You are fine. Everybody has a bad day. Today was yours.'),
     P('hushed', 'They are not attacking. They are guarding. I know guards. These ones are very sad guards.'),
     P('night', 'Night, Specialist. I will take the first watch. Do not argue. It is my favorite kind of rest.'),
-    R('combat_start', 'Hostile contact. Cannon charged. Pleased to engage.'),
+    R('engage', 'Hostile contact. Cannon charged. Pleased to engage.'),
     R('idle', 'Armor integrity: ninety-six percent. Dignity: ninety-one.'),
   ],
 };

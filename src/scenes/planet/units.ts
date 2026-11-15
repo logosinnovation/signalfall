@@ -3,9 +3,12 @@
 // chase or attack. Withdrawn units ignore you for a while; beaten units leave (beam-up or a salvage glint).
 
 import type { Actor } from '../../engine';
-import { species } from '../../systems/battle';
+import type { GameScene } from '../../game';
+import { species, weaknessesOf } from '../../systems/battle';
 import { canEngage, ENGAGE_GRACE, NOTICE_RANGE, TOUCH_RANGE, type EncounterPlan, type UnitState } from './encounters';
-import type { PlanetScene } from './scene';
+
+/** What EncounterUnits needs from its scene (the planet scene, or the finale's outer lattice). */
+export type UnitHost = Pick<GameScene, 'addActor' | 'particles' | 'addInteractable' | 'interactables' | 'removeInteractable' | 'controlActive' | 'player'>;
 
 const HUSH_TINT = '#9aa0b0';
 const HUSH_GLOW = '#ff4fd8';
@@ -27,6 +30,12 @@ export interface EncounterUnit {
   target: { x: number; z: number } | null;
   wait: number;
   leg: number;
+  /** Field ability lure: walk to this spot until `until` (units' clock). */
+  lure: { x: number; z: number; until: number } | null;
+  /** Field ability scan: the nameplate shows types (and weak points). */
+  scanned: boolean;
+  /** Held look applied (restored when the hold ends). */
+  heldLook: boolean;
 }
 
 function rnd(u: EncounterUnit): number {
@@ -38,6 +47,15 @@ function rnd(u: EncounterUnit): number {
 
 /** Display name and level of a unit's lead robot ("Crawler Lv 3", "+1"). */
 export function unitLabel(u: EncounterUnit): string {
+  const base = unitName(u);
+  if (!u.scanned) return base;
+  const sp = species(u.plan.setup.enemies[0]!.species);
+  const cap = (t: string): string => t[0]!.toUpperCase() + t.slice(1);
+  const weak = weaknessesOf(sp.types).slice(0, 2).map(cap).join('/');
+  return `${base} · ${sp.types.map(cap).join('/')}${weak ? ` · weak ${weak}` : ''}`;
+}
+
+function unitName(u: EncounterUnit): string {
   const e = u.plan.setup.enemies;
   const lead = e[0]!;
   const name = u.plan.setup.kind === 'raider' ? `${u.plan.setup.commander?.name ?? 'Scavenger'}'s crew` : species(lead.species).name;
@@ -49,9 +67,14 @@ export class EncounterUnits {
   graceUntil = 0;
   private now = 0;
 
-  constructor(private sc: PlanetScene, plans: EncounterPlan[], onEngage: (u: EncounterUnit) => void) {
+  /** Field ability cloak / ward / fog: units do not notice you until this time. */
+  hiddenUntil = 0;
+  /** No wander targets inside this circle (the relay while its Guardian is up). */
+  keepOut: { x: number; z: number; r: number } | null = null;
+
+  constructor(private sc: UnitHost, plans: EncounterPlan[], onEngage: (u: EncounterUnit) => void) {
     for (const plan of plans) {
-      const u: EncounterUnit = { plan, actors: [], st: { gone: false, ignoreUntil: 0 }, stops: [], rng: plan.setup.seed | 0, target: null, wait: 0, leg: 0 };
+      const u: EncounterUnit = { plan, actors: [], st: { gone: false, ignoreUntil: 0 }, stops: [], rng: plan.setup.seed | 0, target: null, wait: 0, leg: 0, lure: null, scanned: false, heldLook: false };
       plan.members.forEach((m, k) => {
         const b = BODY[m.sprite] ?? BODY.enemy_crawler!;
         const a = sc.addActor({
@@ -83,31 +106,75 @@ export class EncounterUnits {
 
   /** Idle/patrol, face the player, and return a unit the player is touching (if an engagement may start). */
   update(dt: number): EncounterUnit | null {
-    this.now += dt;
     const sc = this.sc, p = sc.player;
-    if (!sc.controlActive) this.graceUntil = this.now + ENGAGE_GRACE;
+    // the units' clock (withdraw ignore, holds, lures, cloak, cooldowns) only runs while you have control, so a
+    // cutscene, dialogue or modal never eats a withdraw window
+    if (sc.controlActive) this.now += dt;
+    else this.graceUntil = this.now + ENGAGE_GRACE;
+    const hidden = this.now < this.hiddenUntil;
     let touched: EncounterUnit | null = null;
     for (const u of this.list) {
       if (u.st.gone) continue;
       const lead = u.actors[0]!;
       const ignoring = this.now < u.st.ignoreUntil;
+      const held = this.now < (u.st.heldUntil ?? 0);
+      if (u.heldLook && !held) this.release(u);
+      if (u.lure && this.now >= u.lure.until) u.lure = null;
       const it = sc.interactables.get(`enc:${u.plan.id}`);
-      if (it) it.def.enabled = !ignoring && sc.controlActive;
+      if (it) it.def.enabled = !ignoring && !held && !hidden && sc.controlActive;
       const near = p ? Math.hypot(lead.x - p.x, lead.z - p.z) : 99;
       // a name and level over the lead robot when you come close (magenta: hushed; amber: wildlife/raiders)
-      lead.nameplate = near < NOTICE_RANGE + 1.5 && !ignoring && sc.controlActive ? unitLabel(u) : null;
+      const show = (near < NOTICE_RANGE + 1.5 && !ignoring && !hidden) || (u.scanned && near < 18);
+      lead.nameplate = show && sc.controlActive ? unitLabel(u) + (held ? ' (held)' : '') : null;
       lead.nameColor = u.plan.members[0]?.hushed ? '#ff8ad8' : '#ffb85c';
-      if (p && near < NOTICE_RANGE && !ignoring) {
+      if (held) continue;
+      if (u.lure && sc.controlActive) this.walkTo(u, u.lure, dt, 1.3);
+      else if (p && near < NOTICE_RANGE && !ignoring && !hidden) {
         for (const a of u.actors) a.face(p);
         u.target = null;
       } else if (sc.controlActive) this.wander(u, dt);
       if (!p || touched) continue;
       for (const a of u.actors) {
         if (Math.hypot(a.x - p.x, a.z - p.z) > TOUCH_RANGE + a.radius) continue;
-        if (canEngage(u.st, { now: this.now, controlActive: sc.controlActive, graceUntil: this.graceUntil })) touched = u;
+        if (canEngage(u.st, { now: this.now, controlActive: sc.controlActive, graceUntil: this.graceUntil, hidden })) touched = u;
       }
     }
     return touched;
+  }
+
+  /** Field hold: the unit freezes in place (ice-blue tint) for `sec`. */
+  hold(u: EncounterUnit, sec: number): void {
+    u.st = { ...u.st, heldUntil: this.now + sec };
+    u.target = null;
+    u.lure = null;
+    u.heldLook = true;
+    for (const a of u.actors) {
+      a.tint('#9fe8ff', 0.6);
+      a.flash('#ffffff', 0.15);
+    }
+  }
+
+  /** Field lure: the unit walks to (x, z) and ignores you for `sec`. */
+  lureTo(u: EncounterUnit, x: number, z: number, sec: number): void {
+    if (this.now < (u.st.heldUntil ?? 0)) return;
+    u.lure = { x, z, until: this.now + sec };
+    u.st = { ...u.st, ignoreUntil: Math.max(u.st.ignoreUntil, this.now + sec) };
+  }
+
+  private release(u: EncounterUnit): void {
+    u.heldLook = false;
+    u.actors.forEach((a, k) => (u.plan.members[k]?.hushed ? a.tint(HUSH_TINT, 0.85) : a.tint('#ffffff', 0)));
+  }
+
+  private walkTo(u: EncounterUnit, t: { x: number; z: number }, dt: number, speed: number): void {
+    const lead = u.actors[0]!;
+    const dx = t.x - lead.x, dz = t.z - lead.z, d = Math.hypot(dx, dz);
+    if (d < 0.3) return;
+    const sp = Math.min(speed * dt, d);
+    for (const a of u.actors) {
+      a.move((dx / d) * sp, (dz / d) * sp);
+      a.face({ x: t.x, z: t.z });
+    }
   }
 
   private wander(u: EncounterUnit, dt: number): void {
@@ -120,6 +187,8 @@ export class EncounterUnits {
     if (!u.target) {
       if (pts && pts.length > 1) u.target = pts[u.leg++ % pts.length]!;
       else u.target = { x: u.plan.x + (rnd(u) * 2 - 1) * 1.6, z: u.plan.z + (rnd(u) * 2 - 1) * 1.6 };
+      const k = this.keepOut;
+      if (k && Math.hypot(u.target.x - k.x, u.target.z - k.z) < k.r) u.target = { x: u.plan.x, z: u.plan.z };
     }
     const dx = u.target.x - lead.x, dz = u.target.z - lead.z, d = Math.hypot(dx, dz);
     if (d < 0.15) {
@@ -135,6 +204,26 @@ export class EncounterUnits {
       // blocked: pick another spot after a short pause
       u.target = null;
       u.wait = 0.5;
+    }
+  }
+
+  /**
+   * Clear the ground around (x, z) (the relay Guardian's build-up): units within `r` walk off home (snapped back if
+   * home is outside the circle) and ignore you for a while; units whose home is inside the circle stand down and leave.
+   */
+  clearAround(x: number, z: number, r: number): void {
+    for (const u of this.live) {
+      const l = u.actors[0]!;
+      if (Math.hypot(l.x - x, l.z - z) > r && Math.hypot(u.plan.x - x, u.plan.z - z) > r) continue;
+      if (Math.hypot(u.plan.x - x, u.plan.z - z) <= r) {
+        for (const a of u.actors) this.sc.particles.burst('sparkles', a.x, 0.8, a.z, 10, { radius: 0.4, color: '#6fe6ff' });
+        this.remove(u);
+        continue;
+      }
+      u.actors.forEach((a, k) => a.place(u.plan.members[k]?.x ?? u.plan.x, u.plan.members[k]?.z ?? u.plan.z));
+      u.target = null;
+      u.lure = null;
+      u.st = { ...u.st, ignoreUntil: Math.max(u.st.ignoreUntil, this.now + 6) };
     }
   }
 

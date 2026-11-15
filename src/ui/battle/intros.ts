@@ -4,6 +4,8 @@ import type { UI } from '../../engine';
 import { bannerBeat } from './banner';
 import { sfx } from './audio';
 import { tween } from './beats';
+import { STATUS_LABEL } from './hud';
+import { activeE, type BattleState } from '../../systems/battle';
 import type { BGen } from './co';
 import type { View } from './view';
 
@@ -88,4 +90,27 @@ export function* enemyArrival(v: View, kind: string, title: string): BGen {
 /** Whether this kind beams its enemy in (starts invisible) rather than sliding in from the right. */
 export function beamsIn(kind: string): boolean {
   return kind === 'guardian' || kind === 'lighthouse' || kind === 'warden';
+}
+
+/**
+ * Field-ability first strike: an overworld ability hit the lead enemy before contact, so it starts below full
+ * integrity or with a status. Called after the intro line: a jolt on the enemy and a banner with the numbers.
+ */
+export function* firstStrikeBeat(v: View, b: BattleState): BGen {
+  // the planet's first strike (scenes/planet withFirstStrike) marks the intro; a unit still dented from an earlier
+  // engagement it escaped must not read as one
+  if (!/^first strike!/i.test(b.setup.intro ?? '')) return;
+  const e = activeE(b);
+  const hurt = e.unit.integrity < e.maxIntegrity;
+  const st = e.unit.status ?? null;
+  if (!hurt && !st) return;
+  sfx('hit_direct', { volume: 0.7 });
+  v.e.flash = 0.25;
+  v.e.shake = 0.5;
+  v.quake = 4;
+  v.fx.play('impact_kinetic', v.eBox.cx, v.eBox.cy);
+  const pct = Math.round((e.unit.integrity / Math.max(1, e.maxIntegrity)) * 100);
+  const what = [hurt ? `${pct}% integrity` : '', st ? STATUS_LABEL[st] ?? st : ''].filter(Boolean).join(', ');
+  // the intro line already said it in words; the banner shows the numbers
+  yield* bannerBeat(v, 'FIRST STRIKE!', `${v.e.name} starts at ${what}`, '#ffd166', 1.2);
 }

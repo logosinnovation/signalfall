@@ -28,6 +28,8 @@ export function assignStation(state: GameState, crewId: string, station: ShipSys
   if (station && !SHIP_SYSTEMS.includes(station)) return fail('Unknown station.');
   if (station && stationCount(state, station, crewId) >= STATION_CAP) return fail(`That station already has ${STATION_CAP} crew.`);
   c.station = station;
+  // a robot on duty leaves the squad (squad robots leave their stations: squad.ts)
+  if (station && state.squad?.includes(crewId)) state.squad = state.squad.filter((id) => id !== crewId);
   return OK;
 }
 

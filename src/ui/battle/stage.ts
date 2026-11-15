@@ -19,8 +19,11 @@ export function drawStage(ui: UI, v: View): void {
   ui.rect(0, L.strip.y - 8, L.w, L.h - L.strip.y + 8, '#05060f', 0.35);
   const kind = v.b.setup.kind;
   const et = tierOf(kind, 'enemy');
-  v.pBox = drawRobot(ui, v.p, L.px + qx, L.ground + qy, v.t, scaleFor(v.p.sheet, 'normal', L));
-  v.eBox = drawRobot(ui, v.e, L.ex + qx, L.ground + qy, v.t, scaleFor(v.e.sheet, et, L), et);
+  const ps = scaleFor(v.p.sheet, 'normal', L), es = scaleFor(v.e.sheet, et, L);
+  v.pBox = drawRobot(ui, v.p, L.px + qx, L.ground + qy, v.t, ps);
+  v.eBox = drawRobot(ui, v.e, L.ex + qx, L.ground + qy, v.t, es, et);
+  // hit effects scale with the robot they land on (nearest box picks the scale)
+  v.fx.targets = [{ ...v.pBox, sc: ps }, { ...v.eBox, sc: es }];
   v.fx.draw(ui);
   if (v.tint) {
     const k = 1 - v.tint.t / v.tint.dur;

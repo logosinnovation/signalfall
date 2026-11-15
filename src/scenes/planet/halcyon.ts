@@ -154,8 +154,11 @@ export class Halcyon {
     if (this.step === 'move' && this.moved > 5) this.step = 'follow';
     if (!sc.controlActive) return;
     const once = (k: string, co: () => Co): void => {
-      if (this.seen.has(k)) return;
+      // once per save, not per landing: a Signal lost and a fresh landing never replay the tutorial lines
+      const flag = `halcyon_said_${k}`;
+      if (this.seen.has(k) || isFlag(flag)) return;
       this.seen.add(k);
+      setFlag(flag);
       sc.cutscene(co(), `halcyon:${k}`);
     };
     const g0 = this.gate0, g1 = this.gate1;
@@ -209,7 +212,7 @@ export class Halcyon {
       case 'follow': text = `Follow the objective to the relay   •   Ask your robot for a hint: ${g('ask')}`; break;
       case 'gate_own': text = `Stand at the gate marker and press ${g('interact')}: your robot can open this one`; break;
       case 'gate_assist': text = `Some gates need ${sc.partnerFirst}: press ${g('assist')} (Partner Assist) at the marker`; break;
-      case 'fight': text = `Walk into a robot (or press ${g('interact')} beside it) to start an Engagement`; break;
+      case 'fight': text = `Walk into a robot (or press ${g('interact')}) to engage   •   ${g('ability1')}-${g('ability4')}, ${g('skillA')}, ${g('skillB')}: field abilities on it first`; break;
       case 'relay': text = `Use the relay console (${g('interact')}) to tune the carrier`; break;
       default: return;
     }

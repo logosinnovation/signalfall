@@ -57,7 +57,8 @@ export function entries(b: BattleState, page: Page, itemSel = 'biogel'): Entry[]
       { id: 'command', label: 'Command', icon: cmd ? `i_cmd_${cmd.id}` : 'i_assist', desc: cmd ? cmd.desc : 'Your crew backs you up.', off: anyCmd ? null : p.charging ? 'Charging.' : b.commandCd > 0 ? `Ready in ${b.commandCd} turn${b.commandCd === 1 ? '' : 's'}.` : 'Nothing ready.', next: 'command', kind: 'root' },
       { id: 'items', label: 'Items', icon: 'i_items', desc: 'Use an item. It takes the turn.', off: anyItem ? null : p.charging ? 'Charging.' : 'No usable items.', next: 'items', kind: 'root' },
       { id: 'swap', label: 'Swap', icon: 'i_swap', desc: 'Swap in a squad robot. It takes the turn.', off: anySwap ? null : b.player.length < 2 ? 'No squad robots.' : 'No one can step in.', next: 'swap', kind: 'root' },
-      { id: 'withdraw', label: 'Withdraw', icon: 'i_withdraw', desc: 'Try to break away.', off: b.setup.canWithdraw ? (p.charging ? 'Charging.' : null) : 'No way out of this one.', action: { kind: 'withdraw' }, kind: 'root' },
+      // no way out (boarding, Guardians, Lighthouses, the Warden): the button is not there at all
+      ...(b.setup.canWithdraw ? [{ id: 'withdraw', label: 'Withdraw', icon: 'i_withdraw', desc: 'Try to break away.', off: p.charging ? 'Charging.' : null, action: { kind: 'withdraw' }, kind: 'root' } as Entry] : []),
     ];
   }
   if (page === 'moves') {

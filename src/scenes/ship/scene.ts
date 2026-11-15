@@ -16,7 +16,8 @@ import {
   GameScene, autosave, emitChange, gs, isFlag, jingleSafe, log, nextMorning, save, setFlag, setHealth, setObjective, sfxSafe,
   type SignalLostWake,
 } from '@/game';
-import { restoreUnit, unitFromCrew, unitFromLead, writeCrew, writeLead } from '@/systems/battle';
+import { restoreUnit, squadUnits, trainingSetup, unitFromCrew, unitFromLead, writeCrew, writeLead } from '@/systems/battle';
+import { openEngagement } from '@/ui/battle';
 import { CORA_QUIPS, getBeat, getComm, getShard, pickComm, runBeat, type Beat } from '@/data/story';
 import { getWorld, sectorOf } from '@/systems/galaxy';
 import { recordComm, recordShard, heardComms, bump } from '@/game/ext/ship';
@@ -103,8 +104,23 @@ export class ShipScene extends GameScene {
 
   // ───────────────────────────── setup ─────────────────────────────
 
+  private offSquad: (() => void) | null = null;
+
+  protected override teardown(): void {
+    this.offSquad?.();
+    this.offSquad = null;
+  }
+
   protected override setup(params: unknown): void {
     installShipArt();
+    this.offSquad?.();
+    this.offSquad = this.engine.events.on('squad:changed', () => {
+      try {
+        recrew(this);
+      } catch (e) {
+        console.warn('[ship] recrew failed', e);
+      }
+    });
     const p = (this.params = (params ?? {}) as ShipParams);
     const s = gs();
     this.docked = !isFlag('first_sleep');
@@ -527,13 +543,41 @@ export class ShipScene extends GameScene {
         jingleSafe('item_get');
       }
     };
-    yield* runPanel(this.ui, new BayPanel(fx, tab));
+    let t = tab;
+    for (let guard = 0; guard < 50; guard++) {
+      const panel = new BayPanel(fx, t, this.engine);
+      const req = yield* runPanel(this.ui, panel);
+      t = panel.tab;
+      if (req !== 'sim') break;
+      yield* this.trainingSim();
+    }
     em.stop();
     if (r) {
       sfxSafe('robot_reboot', { volume: 0.5 });
       sfxSafe(`robot_beep_${s.robot.role ?? 'engineer'}` as SfxId);
     }
     this.releaseRobot();
+  }
+
+  /** Training Sim: a repeatable engagement near the squad's level; XP kept, nothing else lost (items, Index). */
+  private *trainingSim(): Co {
+    const s = gs();
+    const n = (Number(s.ext['ship.simRuns']) || 0) + 1;
+    s.ext['ship.simRuns'] = n;
+    const inv = { ...s.inventory };
+    const seen = [...s.index.seen];
+    try {
+      const setup = trainingSetup(squadUnits(s), (s.galaxy.seed ^ (n * 0x9e3779b1)) >>> 0);
+      const res = yield* openEngagement(this.engine, setup, {});
+      s.inventory = inv;
+      s.index.seen = seen;
+      const xp = Object.values(res.xp).reduce((a, b) => a + b, 0);
+      this.ui.toast(res.outcome === 'win' ? `Sim cleared: +${xp} XP` : 'Sim ended. Nothing was lost.', 'i_star', 3);
+    } catch (e) {
+      s.inventory = inv;
+      s.index.seen = seen;
+      console.warn('[ship] training sim failed', e);
+    }
   }
 
   private *fabricator(tab = 0): Co {

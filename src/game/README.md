@@ -82,6 +82,14 @@ Extend `GameScene` (a `WorldScene`) for every walkable scene:
 | galaxy | modal `galaxy_menu`: `choose(i)` activates world index i (lock line, descend confirm, jump), `choose(-1)` back to the ship. Tab / the PAUSE button opens the pause menu over the map |
 | planet | `relay` (climax), `shuttle` (the landing beacon → ship), `gate:<id>`, `poi:<id>` (caches, wrecks, fragments, clues), `talk:tamsin`; `__game.mission` drives the mission |
 
+## Field abilities and bosses (`field.ts`, `bosses.ts`)
+- `FIELD_USES[abilityId]`: what keys 1-4 (robot) and Q/F (role skills) do to encounter units on planets: `hold` (frozen,
+  not engageable), `lure` (walks off to a decoy spot), `cloak` (unseen; touching starts nothing), `scan` (species, level,
+  types and weak points on the nameplate), `strike` (first strike: the engagement starts with the enemy lead dented
+  and/or with a status) and `mend` (squad integrity between engagements). Each has a label, a one-line `text` for HUD
+  tooltips and the pause menu, a range, a length and a cooldown. Gate uses are unchanged (`src/systems/gates`).
+- `relayGuardianBase(world)`: the relay's boss: `lighthouseGuardianFor` on Lighthouse worlds, else `guardianFor`.
+
 ## Debug (`debug.ts`)
 - `__game.cheat.setRole(role, name?)`.
 - `chapter(id, role?)` sets the state and warps.
@@ -91,7 +99,7 @@ Extend `GameScene` (a `WorldScene`) for every walkable scene:
     advance + choose). Strict interact (`__game.interact(id, { strict: true })`) checks reach, enabled and locks; the
     driver stands beside the interactable (the helm from the ship's `P.helmStand`).
   - Halcyon runs the real planet flow: each gate by strict interact, the relay through SIGNAL TUNING (`mission.tune()`)
-    and REBOOT DEFENSE (`mission.finishDefense()`), then the landing beacon.
+    and the relay Guardian engagement, then the landing beacon.
   - It asserts the key state after every beat (phase 0/1/2 and the nav lock, health 70 → 100 at the first sleep,
     the partner assigned before Halcyon, the robot beside the player in every walkable scene).
 - `__game.autoplay.runAll()` runs all four roles.
@@ -104,6 +112,11 @@ Extend `GameScene` (a `WorldScene`) for every walkable scene:
   fuel up through the cheat when below 2 (logged as a step), stops at the first failing stage (`stoppedAt`; a missing
   finale reports "finale not installed") and resolves to a small summary; the full result stays in
   `__game.autoplay.last`.
+- Boss readiness (`autoready.ts`, used by `full`): before each Lighthouse Guardian and the finale's Warden (levels
+  45/47/50) the autoplay puts its strongest crew in the squad (`bestSquad()`), earns levels in the Training Sim
+  (`__game.squad.train`) and checks `readiness(setup)` (4 seeded greedy `simulateEngagement` runs, fully repaired) until
+  it wins 3 of 4 (goal capped at level 50). A Signal lost at the Warden wakes in the bunk, rests, trains harder and
+  descends again (up to 3 retries; the finale resumes at the Warden checkpoint).
 - `__game.autoplay.formation(role, scene = 'nova')`: walks the party north from open spots and counts samples where a
   follower occludes the player (`{ samples, occluded, worst }`).
 - Autoplay writes the autosave, the same as a real playthrough.

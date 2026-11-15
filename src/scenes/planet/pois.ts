@@ -144,7 +144,6 @@ function fragment(sc: PlanetScene, p: PlanetPoi): void {
       yield* sc.look(p.x, p.z + 1, 0.7);
       sfx('scan');
       sc.robot?.play('ability', { then: 'auto' });
-      sc.engine.events.emit('combat:scan', { x: p.x, z: p.z, radius: 3, kind: 'analyze' });
       sc.particles.burst('sparkles', p.x, 1, p.z, 24, { radius: 0.9, color: '#6fe6ff' });
       yield sc.engine.fast ? 0 : 0.6;
       const s = gs();

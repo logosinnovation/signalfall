@@ -8,7 +8,6 @@ import { getWorld } from '../../systems/galaxy/travel';
 import { gs } from '../../game';
 import { planEncounters } from '../planet/encounters';
 import { EncounterUnits, type EncounterUnit } from '../planet/units';
-import type { PlanetScene } from '../planet/scene';
 import { LATTICE_ENEMIES, SPOTS } from './map';
 import { CANTOR } from './state';
 import type { FinaleScene } from './scene';
@@ -64,8 +63,7 @@ export class Lattice {
     for (const p of plans) {
       p.setup = { ...p.setup, backdrop: 'cantor', intro: p.setup.intro ?? 'Choir-touched robots step off the lattice. The song bends around them.' };
     }
-    // EncounterUnits only uses GameScene members (actors, particles, interactables, controlActive, player).
-    this.units = new EncounterUnits(sc as unknown as PlanetScene, plans, onEngage);
+    this.units = new EncounterUnits(sc, plans, onEngage);
   }
 
   /** A node goes quiet: its glow fades and the prism stops flickering. */

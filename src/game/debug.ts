@@ -12,7 +12,11 @@ import { applyChapter, setRole } from './chapters';
 import { syncHelmet } from './actors';
 import { P as SHIP_P } from '../scenes/ship/map';
 import { criticalPath, getGalaxy, getWorld, LIGHTHOUSES, quietOpen, shortestPath, WORLD } from '../systems/galaxy';
-import { guardianFor, worldBand } from '../systems/battle';
+import { wardenSetup, worldBand } from '../systems/battle';
+import type { EngagementSetup } from '../contracts/battle';
+import { hashSeed } from '../systems/battle/rng';
+import { bestSquad, bestSquadFor, readiness } from './autoready';
+import { relayGuardianBase } from './bosses';
 
 interface Hook {
   scene(): string;
@@ -511,6 +515,25 @@ function trainSquad(d: Driver, goal: { lead?: number; min?: number }, label: str
   d.note(`training for ${label}: squad ${before} -> ${sq.levels().map((u) => u.level).join('/')}`);
 }
 
+/**
+ * Honest readiness before a boss: the strongest crew into the squad, Training Sim to the goal, then simulateEngagement
+ * (greedy, fully repaired) until it wins at least 3 of 4; each miss raises the goal (capped at level 50).
+ */
+function readyFor(d: Driver, boss: EngagementSetup, label: string, goal: { lead: number; min: number }): void {
+  const sq = d.ns<SquadNs>('squad');
+  let g = { lead: Math.min(50, goal.lead), min: Math.min(50, goal.min) };
+  for (let k = 0; k < 6; k++) {
+    bestSquadFor(boss, g.lead);
+    trainSquad(d, g, `${label}${k ? ` +${k}` : ''}`);
+    const r = readiness(boss, 4, label);
+    d.note(`${label}: squad ${sq?.levels().map((u) => u.level).join('/')} sim win ${Math.round(r * 100)}%`);
+    if (r >= 0.75) return;
+    const next = { lead: Math.min(50, g.lead + 2), min: Math.min(50, g.min + 3) };
+    if (next.lead === g.lead && next.min === g.min) return;
+    g = next;
+  }
+}
+
 /** Sleep in the bunk (full robot repair). */
 function restBunk(d: Driver): void {
   if (d.hook.scene() !== 'ship') return;
@@ -531,13 +554,14 @@ function descendAfterLoss(d: Driver, label: string): void {
 /** The relay Guardian lost: rest, train harder, land again and retry (bounded). */
 function relayRetry(d: Driver, m: MissionNs, world: number): void {
   const w = getWorld(world);
-  const g = w ? guardianFor(w).enemies.at(-1)!.level : 6;
+  const g = w ? relayGuardianBase(w).enemies.at(-1)!.level : 6;
   for (let k = 1; k <= 3 && !m.info().restored; k++) {
     d.note(`world ${world}: the relay Guardian (L${g}) won; retry ${k}`);
     d.waitScene('ship');
     d.pump('wake');
     restBunk(d);
-    trainSquad(d, { lead: g + 2 * k, min: g - 2 + k }, `Guardian retry ${k}`);
+    bestSquad();
+    trainSquad(d, { lead: Math.min(50, g + 2 * k), min: Math.min(50, g - 2 + k) }, `Guardian retry ${k}`);
     descend(d);
     d.waitScene('planet');
     d.pump(`landing on ${world} (retry ${k})`);
@@ -767,15 +791,20 @@ function visitWorld(d: Driver, world: number, lighthouse: boolean, wantFragment:
   const wi = getWorld(world);
   if (wi) {
     const [lo, hi] = worldBand(wi);
-    const g = guardianFor(wi).enemies.at(-1)!.level;
-    trainSquad(d, lighthouse ? { lead: g + 2, min: g - 1 } : { lead: hi, min: lo }, `world ${world}`);
+    const boss = relayGuardianBase(wi);
+    const g = boss.enemies.at(-1)!.level;
+    if (lighthouse) readyFor(d, boss, `Lighthouse ${world} Guardian`, { lead: g + 2, min: g - 1 });
+    else trainSquad(d, { lead: hi, min: lo }, `world ${world}`);
   }
   descend(d);
   if (!d.check(`landed on world ${world}`, h.scene() === 'planet' && m.info().active, h.scene())) return;
   d.pump(`landing on ${world}`);
   d.robotBeside(`planet ${world}`);
   d.check(`partner on world ${world}`, !!d.world()?.actor('juno'));
+  // keep one squad slot open so the engagements can reboot new crew (a wider choice before the bosses)
+  if (s().squad.length > 1) s().squad = s().squad.slice(0, 1);
   if (!clearUnits(d, m, `world ${world}`)) descendAfterLoss(d, `world ${world} wild`);
+  bestSquad();
   if (wantFragment && s().story.choirFragments < 3) {
     const frag = (m.info().pois ?? []).find((q) => q.kind === 'fragment' && !q.taken);
     if (frag) {
@@ -819,6 +848,9 @@ function playFinale(d: Driver, ending: Ending): void {
     d.failures.push('finale not installed');
     return;
   }
+  // the Warden (three phases, levels 45/47/50): earn the levels in the Training Sim, strongest crew in the squad
+  const warden = wardenSetup(hashSeed('cantor-warden', s().player.role ?? 'x'));
+  readyFor(d, warden, 'the Warden', { lead: 50, min: 46 });
   descend(d);
   if (!d.check("descended into Cantor's Deep", h.scene() === 'finale', h.scene())) return;
   d.pump('finale landing', 8000);
@@ -828,11 +860,26 @@ function playFinale(d: Driver, ending: Ending): void {
   fin.toCore();
   const want = ending === 'share' ? /share the sky/i : /silence/i;
   let offered: string[] = [];
-  d.pump('the core and the choice', 20000, () => h.scene() === 'ending', (c) => {
+  d.pump('the core and the choice', 20000, () => h.scene() === 'ending' || (h.scene() === 'ship' && !d.engine.scenes.transitioning), (c) => {
     offered = c;
     const i = c.findIndex((x) => want.test(x));
     return i >= 0 ? i : 0;
   });
+  // Signal lost at the Warden: wake in the bunk, rest, train harder, descend again (the finale resumes at the Warden)
+  for (let k = 1; k <= 3 && h.scene() === 'ship'; k++) {
+    d.note(`the Warden won (Signal lost); retry ${k}`);
+    d.pump('wake after the Warden');
+    restBunk(d);
+    readyFor(d, warden, `the Warden retry ${k}`, { lead: 50, min: Math.min(50, 46 + 2 * k) });
+    descend(d);
+    d.pump(`finale descent ${k + 1}`, 8000);
+    if (h.scene() === 'finale' && fin.stage() < 3) fin.toCore();
+    d.pump(`the core and the choice (retry ${k})`, 20000, () => h.scene() === 'ending' || (h.scene() === 'ship' && !d.engine.scenes.transitioning), (c) => {
+      offered = c;
+      const i = c.findIndex((x) => want.test(x));
+      return i >= 0 ? i : 0;
+    });
+  }
   d.check(`the choice offered ${ending}`, offered.some((x) => want.test(x) && !/needs/i.test(x)), offered.join(' | '));
   d.check(`ending scene: ${ending}`, h.scene() === 'ending');
 }

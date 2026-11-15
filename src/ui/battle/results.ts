@@ -2,10 +2,11 @@
 import { COLORS, type UI } from '../../engine';
 import type { EngagementResult, RobotUnit } from '../../contracts/battle';
 import { ITEMS } from '../../contracts/gameplay';
-import { species, statsOf, xpForLevel, type BattleState } from '../../systems/battle';
+import { species, statsOf, type BattleState } from '../../systems/battle';
 import { silOf } from './scale';
 import { BAD, GOLD, GOOD, fit, keyHint, safeIcon } from '../kit';
 import { sheetFor, unitLabel } from './model';
+import { xpFrame } from './xpanim';
 
 export interface ResultsData {
   res: EngagementResult;
@@ -30,7 +31,7 @@ export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void 
   const w = Math.min(ui.w - 24, 380);
   const rowsH = d.units.reduce((n, u) => n + rowH(d, u), 0);
   const salvN = Object.values(d.res.salvaged).filter((n) => n > 0).length;
-  const extra = (salvN ? 14 + Math.ceil(salvN / 2) * 14 : 0) + (d.res.rebooted.length ? 52 : 0) + (d.newSpecies.length ? 16 : 0);
+  const extra = (salvN ? 14 + Math.ceil(salvN / 2) * 14 : d.res.outcome === 'lose' ? 13 : 0) + (d.res.rebooted.length ? 52 : 0) + (d.newSpecies.length ? 16 : 0);
   const h = 44 + rowsH + extra + 18;
   const x = Math.round((ui.w - w) / 2);
   const y = Math.round(Math.max(8, (ui.h - h) / 2 - 20 + (1 - k) * 20));
@@ -39,7 +40,6 @@ export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void 
   ui.text(title, x + w / 2, y + 6, { font: 'big', align: 'center', color, shadow: true });
   if (w >= 340) ui.text(`${d.res.turns} turn${d.res.turns === 1 ? '' : 's'}`, x + w - 8, y + 8, { font: 'small', align: 'right', color: COLORS.muted });
   let yy = y + 34;
-  const fill = Math.min(1, Math.max(0, (t - 0.3) / 1.2));
   for (const u of d.units) {
     const was = d.before[u.uid] ?? { level: u.level, xp: u.xp };
     const gained = d.res.xp[u.uid] ?? 0;
@@ -47,33 +47,43 @@ export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void 
     const fw = Math.min(sh.frameW, 20), fh = Math.min(sh.frameH, 20);
     ui.image(sh.image, x + 8, yy + 20 - fh, { sx: Math.floor((sh.frameW - fw) / 2), sy: sh.frameH - fh, sw: fw, sh: fh });
     ui.text(fit(ui, unitLabel(u), Math.min(110, Math.round(w * 0.42) - 36)), x + 32, yy + 1, { color: COLORS.text });
-    const xpNow = Math.round(was.xp + gained * fill);
-    let lv = was.level;
-    while (lv < u.level && xpNow >= xpForLevel(lv + 1)) lv++;
-    if (fill >= 1) lv = u.level;
-    const lo = xpForLevel(lv), hi = xpForLevel(lv + 1);
+    const f = xpFrame(was, gained, u.level, t);
+    const lv = f.lv;
     ui.text(`Lv ${lv}`, x + 32, yy + 12, { font: 'small', color: GOLD });
     const bx = x + Math.min(150, Math.round(w * 0.42)), bw = x + w - 64 - bx;
-    ui.bar(bx, yy + 4, bw, 6, xpNow - lo, Math.max(1, hi - lo), '#c08bff');
-    ui.text(gained ? `+${Math.round(gained * fill)} XP` : '-', x + w - 8, yy + 3, { align: 'right', color: gained ? '#d9b8ff' : COLORS.muted });
-    if (lv > was.level) {
-      ui.text('LEVEL UP!', bx, yy + 13, { font: 'small', color: Math.floor(t * 4) % 2 ? GOLD : '#ffffff' });
+    ui.bar(bx, yy + 4, bw, 6, Math.min(f.cur, f.max), f.max, '#c08bff');
+    if (f.flash > 0) {
+      // the full bar flashes white as the level lands
+      ui.rect(bx - 1, yy + 3, bw + 2, 8, '#ffffff', 0.85 * f.flash);
+      ui.rect(bx - 3, yy + 1, bw + 6, 12, GOLD, 0.25 * f.flash);
+    }
+    ui.text(gained ? `+${f.shown} XP` : '-', x + w - 8, yy + 3, { align: 'right', color: gained ? '#d9b8ff' : COLORS.muted });
+    if (f.levelled) {
+      ui.text('LEVEL UP!', bx, yy + 13, { font: 'small', color: f.flash > 0 || Math.floor(t * 4) % 2 ? GOLD : '#ffffff' });
       drawGains(ui, { ...u, level: was.level }, { ...u, level: lv }, x + 32, yy + 23, w - 40);
     }
     yy += rowH(d, u);
   }
   const salv = Object.entries(d.res.salvaged).filter(([, n]) => n > 0);
-  if (salv.length) {
+  const lost = d.res.outcome === 'lose';
+  if (lost) {
+    // a loss is not a reward screen: say plainly what came home
+    const msg = salv.length ? 'Kept from before the squad went down:' : 'Nothing was recovered from the field.';
+    ui.text(fit(ui, msg, w - 16, 'small'), x + 8, yy + 3, { font: 'small', color: COLORS.dim });
+    yy += 13;
+  } else if (salv.length) {
     ui.text('SALVAGE', x + 8, yy + 3, { font: 'small', color: COLORS.dim });
     ui.rect(x + 50, yy + 5, w - 58, 1, COLORS.edge, 0.6);
     yy += 13;
+  }
+  if (salv.length) {
     const cw = Math.floor((w - 16) / 2);
     salv.forEach(([id, n], i) => {
       const def = ITEMS.find((it) => it.id === id);
       const sx = x + 8 + (i % 2) * cw, sy = yy + Math.floor(i / 2) * 14;
       safeIcon(ui, def?.icon ?? `i_${id}`, sx, sy);
       ui.text(fit(ui, def?.name ?? id, cw - 50), sx + 18, sy + 2, { color: COLORS.text });
-      ui.text(`x${n}`, sx + cw - 8, sy + 2, { align: 'right', color: GOLD });
+      ui.text(`x${n}`, sx + cw - 8, sy + 2, { align: 'right', color: lost ? COLORS.dim : GOLD });
     });
     yy += Math.ceil(salv.length / 2) * 14 + 3;
   }

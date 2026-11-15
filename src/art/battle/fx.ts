@@ -12,7 +12,7 @@ export const BATTLE_FX_IDS: readonly string[] = [
 ];
 const cache = new Map<string, BattleFx | null>();
 
-/** Animated effect for an engagement event, or null for an unknown id. Frames are 1x pixels; the overlay scales them 3x. */
+/** Animated effect for an engagement event, or null for an unknown id. Frames are 1x pixels; the overlay scales them to the target robot (integer scale). */
 export function battleFx(id: string): BattleFx | null {
   if (cache.has(id)) return cache.get(id)!;
   const b = BUILDERS[id];

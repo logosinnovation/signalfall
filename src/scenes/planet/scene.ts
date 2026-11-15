@@ -25,13 +25,15 @@ import { KEEPERS, layoutFor, lighthouseSpot, worldInfo, type KeeperDef } from '.
 import {
   bankLedger, isRestored, isTaken, ledger, ledgerCount, worldMission, type WorldMission,
 } from './mission';
-import { dollSpeaker, GATE_WAIT, HALCYON_EARLY_LEAVE, playBeat } from './beats';
+import { dollSpeaker, GATE_WAIT, HALCYON_EARLY_LEAVE, LOST_LINES, playBeat } from './beats';
 import { Shuttle } from './shuttle';
 import { RelayFx } from './relayfx';
 import { Zones } from './zones';
 import { relayInteract } from './climax';
-import { planEncounters } from './encounters';
+import { canEngage, planEncounters } from './encounters';
 import { EncounterUnits } from './units';
+import { FieldAbilities } from './field';
+import { drawFieldHud } from './fieldhud';
 import { engageUnit } from './engage';
 import { setupPois } from './pois';
 import { Halcyon } from './halcyon';
@@ -68,6 +70,8 @@ export class PlanetScene extends GameScene {
   partnerRole: Role = 'scout';
   /** Encounter units on the map (null on a restored world). */
   units: EncounterUnits | null = null;
+  /** Field abilities (keys 1-4, Q/F away from gates: hold, lure, cloak, scan, first strike, patch). */
+  readonly field = new FieldAbilities(this);
   /** Debug: engagements resolve automatically (greedy policy) even outside fast mode. */
   autoEngage = false;
   /** The relay Guardian on the map during its build-up. */
@@ -206,7 +210,10 @@ export class PlanetScene extends GameScene {
 
   /** Start an engagement with a unit (touch or interact). */
   engage(u: import('./units').EncounterUnit): void {
-    if (this.inCutscene || this.leaving || u.st.gone) return;
+    // one choke point for touch and interact: never during a cutscene, dialogue, modal, transition or withdraw window
+    if (this.inCutscene || this.leaving || this.evacuating || u.st.gone || !this.controlActive || this.engine.dialogue.open) return;
+    const us = this.units;
+    if (us && !canEngage(u.st, { now: us.time, controlActive: true, graceUntil: us.graceUntil, hidden: us.time < us.hiddenUntil })) return;
     this.cutscene(engageUnit(this, u), `engage:${u.plan.id}`);
   }
 
@@ -508,6 +515,7 @@ export class PlanetScene extends GameScene {
     this.cutscene(
       (function* (): Co {
         self.player?.play('ko', { then: 'hold' });
+        if (!self.engine.fast && (reason === 'hazard' || reason === 'squad')) yield* say('robot', LOST_LINES[gs().robot.role ?? self.role][reason]);
         bankLedger(); // CORA recovers you with your pack
         yield* signalLost(self.engine, reason);
       })(),
@@ -545,6 +553,12 @@ export class PlanetScene extends GameScene {
     if (s.robot.integrity < 30) return 'low_integrity';
     if (s.robot.energy < 25) return 'low_energy';
     const p = this.player!;
+    if (this.climaxRunning) return 'guardian';
+    const unit = this.units?.live.find((u) => Math.hypot(u.actors[0]!.x - p.x, u.actors[0]!.z - p.z) < 9);
+    if (unit) {
+      if (unit.plan.setup.canReboot && unit.plan.members[0]?.hushed && this.askN % 3 === 2) return 'reboot';
+      return this.askN % 2 ? 'field' : 'engage';
+    }
     const R = this.layout.relay;
     if (!this.restored && Math.hypot(R.x - p.x, R.z - p.z) < 9) return 'relay';
     const frag = this.layout.pois.find((q) => q.kind === 'fragment' && !isTaken(this.worldIndex, q.id));
@@ -574,6 +588,7 @@ export class PlanetScene extends GameScene {
     // safety net: whatever a cutscene did to the camera, free play always follows the player
     if (this.controlActive && this.player && !this.camera.follow && !this.leaving && !this.evacuating) this.camera.follow = this.player;
     this.gateKeys();
+    this.field.keys();
     if (this.controlActive && this.input.pressed('ask')) {
       this.input.consume('ask');
       this.cutscene(this.ask(), 'ask');
@@ -632,6 +647,7 @@ export class PlanetScene extends GameScene {
         ui.text(txt, ui.w - 14, ui.h - 46, { font: 'small', color: '#ffe2a8', align: 'right' });
       }
     }
+    if (!this.inCutscene && this.controlActive) drawFieldHud(ui, this, this.field);
     this.halcyon?.hud(ui);
   }
 

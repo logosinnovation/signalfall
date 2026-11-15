@@ -8,7 +8,8 @@ import type { EngagementModal } from './modal';
 import { syncVis } from './model';
 import { resultsData } from './results';
 import { GOLD } from '../kit';
-import { beamsIn, enemyArrival } from './intros';
+import { beamsIn, enemyArrival, firstStrikeBeat } from './intros';
+import { captainClose, captainTaunt } from './captain';
 
 
 function* entry(m: EngagementModal): BGen {
@@ -40,8 +41,9 @@ function* entry(m: EngagementModal): BGen {
   yield* tween(v, 0.25, (k) => (m.hudAlpha = k));
   m.hudAlpha = 1;
   const intro = introText(m.b);
-  if (m.setup.commander) yield* say(v, `${m.setup.commander.name} sends in the crew.`, 0.4);
+  yield* captainTaunt(v);
   yield* say(v, intro, fast ? 0 : 0.9);
+  yield* firstStrikeBeat(v, m.b);
   if (m.setup.tutorial) {
     yield* say(v, 'Pick a move from Moves. Type chips tell you what hits hard: an Overload! does double.', 1.2);
     yield* say(v, 'Weaken a hushed robot below a third, then use a Logic Core from Items to Reboot it.', 1.2);
@@ -91,6 +93,7 @@ export function* mainFlow(m: EngagementModal): BGen {
     yield* playEvents(v, evs);
     syncAll(m);
   }
+  if (m.b.outcome === 'win' || m.b.outcome === 'lose') yield* captainClose(v);
   m.apply();
   const res = m.result!;
   if (res.outcome === 'win') jingle('engagement_won');

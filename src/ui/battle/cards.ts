@@ -66,7 +66,8 @@ export function drawCard(ui: UI, b: BattleState, en: Entry, r: Rect, sel: boolea
     ui.bar(tx, r.y + 25, r.w - 42, 5, f.unit.integrity, f.maxIntegrity, hpColor(k));
     ui.text(`${Math.ceil(f.unit.integrity)}/${f.maxIntegrity}`, r.x + r.w - 6, r.y + 16, { font: 'small', align: 'right', color: COLORS.dim });
     if (f.unit.status) safeIcon(ui, `i_status_${f.unit.status}`, r.x + r.w - 16, r.y + 3);
-    if (off && en.off) ui.text(fit(ui, en.off, r.w - 42, 'small'), tx, r.y + r.h - 10, { font: 'small', color: BAD });
+    // short cards (narrow screens) leave the reason to the text strip: it would sit on the integrity bar
+    if (off && en.off && r.h >= 40) ui.text(fit(ui, en.off, r.w - 42, 'small'), tx, r.y + r.h - 10, { font: 'small', color: BAD });
     return;
   }
   // item / command / keep

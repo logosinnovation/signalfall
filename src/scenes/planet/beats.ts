@@ -89,16 +89,13 @@ export const MORE_FRAGMENT: Record<Role, string> = {
 export const ANALYZE_FRAGMENT = 'Spectral analysis: a lattice of voices compressed into crystal. It is not a rock. It is a recording.';
 export const ANALYZE_SAMPLE = 'Hush sample analyzed: a standing wave in the local radio band. It points east. Every sample does.';
 
-/** Robot reaction when the player is downed (evac). */
-export const EVAC_LINES: Record<Role, string> = {
-  engineer: 'Specialist down. Lifting. You are heavier than a strut, but I have lifted worse.',
-  scout: 'No no no. Hold on! I have you. I am fast. Hold on!',
-  scientist: 'Vitals critical. Initiating retrieval. Please keep breathing; it is very important for the data.',
-  military: 'Specialist down. Extracting. Nobody touches my Specialist.',
+/** Your robot as the signal goes (Signal lost: the squad powered down, or you went down in a hazard). */
+export const LOST_LINES: Record<Role, { squad: string; hazard: string }> = {
+  engineer: { squad: 'Squad is powering down. Calling CORA. We regroup in the bunk and try again.', hazard: 'Specialist down. Lifting. You are heavier than a strut, but I have lifted worse.' },
+  scout: { squad: 'We are out of moves! CORA! CORA, bring us home! Sorry. Next time we train first!', hazard: 'No no no. Hold on! I have you. CORA is coming. Hold on!' },
+  scientist: { squad: 'All squad readings flat. Signal going. CORA will recover us. Note to self: train.', hazard: 'Vitals critical. Calling CORA. Please keep breathing; it is very important for the data.' },
+  military: { squad: 'Squad down. Signal going. We fall back, we rest, we come back stronger.', hazard: 'Specialist down. Extracting. Nobody touches my Specialist.' },
 };
-
-/** Robot after the evac lands you on the ship. */
-export const EVAC_AFTER = 'We left some salvage behind. We did not leave you. That was the trade, and I would make it again.';
 
 /** Colonists after the relay (celebration one-liners for generated worlds). */
 export const CELEBRATE: string[] = [

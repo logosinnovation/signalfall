@@ -176,7 +176,8 @@ export class CommandMenu {
     const rows = Math.ceil(n / cols);
     const gap = 4;
     // narrow screens: compact two-line move cards keep the robots in view
-    const ch = L.narrow && this.page === 'moves' ? 30 : Math.min(46, Math.floor((L.cards.h - (rows - 1) * gap) / Math.max(1, rows)));
+    // (items / command / swap stay short too, so two rows end above the robots' feet)
+    const ch = L.narrow && this.page === 'moves' ? 30 : Math.min(L.narrow && this.page !== 'learn' ? 34 : 46, Math.floor((L.cards.h - (rows - 1) * gap) / Math.max(1, rows)));
     const top = L.strip.y - 3 - rows * ch - (rows - 1) * gap;
     const cw = Math.min(this.page === 'moves' || this.page === 'learn' ? 170 : 150, Math.floor((L.cards.w - (cols - 1) * gap) / cols));
     this.rects = [];

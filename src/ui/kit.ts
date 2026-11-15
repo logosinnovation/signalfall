@@ -226,6 +226,16 @@ export class ListView {
     return this.rowY(this.rows.length);
   }
 
+  /** Fast scroll: move the selection by n rows (clamped, lands on a selectable row). */
+  jump(ui: UI, n: number): void {
+    const len = this.rows.length;
+    if (!len || !n) return;
+    const from = this.index;
+    this.index = Math.max(0, Math.min(len - 1, this.index + n));
+    this.fix(n > 0 ? 1 : -1);
+    if (this.index !== from) ui.sfx('ui_move', { volume: 0.5 });
+  }
+
   private move(ui: UI, d: 1 | -1): void {
     const n = this.rows.length;
     if (!n) return;
