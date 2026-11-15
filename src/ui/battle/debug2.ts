@@ -23,7 +23,15 @@ export function bossSetup(kind: string, level: number, seed: number, species?: s
   return null;
 }
 
-export interface PrepOpts { level?: number; crew?: string[]; heal?: boolean; /** Lead starts this many XP short of the next level. */ xpToNext?: number }
+export interface PrepOpts {
+  level?: number;
+  crew?: string[];
+  /** false: add the crew to the ship (up to 8) but leave state.squad as it is (squad-screen tests). Default true. */
+  inSquad?: boolean;
+  heal?: boolean;
+  /** Lead starts this many XP short of the next level. */
+  xpToNext?: number;
+}
 
 /** Ready the live squad: lead level, crew members (created and put in the squad), full repair. */
 export function prepSquad(o: PrepOpts = {}): string {
@@ -35,27 +43,29 @@ export function prepSquad(o: PrepOpts = {}): string {
     if (o.xpToNext) r.xp = Math.max(r.xp, xpForLevel(o.level + 1) - o.xpToNext);
   }
   if (o.crew) {
-    s.squad = [];
-    o.crew.slice(0, 2).forEach((sp, i) => {
+    const join = o.inSquad !== false;
+    if (join) s.squad = [];
+    o.crew.slice(0, join ? 2 : 8).forEach((sp, i) => {
       const id = `dbg_crew_${sp}_${i}`;
       let c = s.ship.crew.find((x) => x.id === id);
       if (!c) {
         c = crewFromUnit(createUnit(sp, o.level ?? r.level ?? 5, 777 + i, { uid: id }));
         s.ship.crew.push(c);
       }
-      s.squad.push(id);
+      if (join) s.squad.push(id);
     });
   }
   if (o.heal !== false) {
     r.integrity = r.integrityMax;
     r.energy = r.energyMax;
     r.status = null;
-    for (const id of s.squad) {
+    const ids = o.crew && o.inSquad === false ? [...s.squad, ...o.crew.map((sp, i) => `dbg_crew_${sp}_${i}`)] : s.squad;
+    for (const id of ids) {
       const c = s.ship.crew.find((x) => x.id === id);
       if (!c) continue;
       c.status = null;
       c.integrity = statsOf(unitFromCrew(c)).integrity;
     }
   }
-  return `lead Lv ${r.level}; squad ${s.squad.join(',') || '-'}`;
+  return `lead Lv ${r.level}; squad ${s.squad.join(',') || '-'}; crew ${s.ship.crew.length}`;
 }

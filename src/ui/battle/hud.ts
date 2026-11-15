@@ -65,6 +65,12 @@ function panelBase(ui: UI, x: number, y: number, w: number, h: number, accent: s
   ui.panel(x, y, w, h, { accent, alpha });
 }
 
+/** A panel name: the normal font, the small one when a long name (Warden Lattice on a portrait screen) would be cut. */
+function panelName(ui: UI, name: string, x: number, y: number, max: number): void {
+  if (ui.measure(name) <= max || ui.measure(name, 'small') > max) ui.text(fit(ui, name, max), x, y + 4, { color: COLORS.text, shadow: true });
+  else ui.text(name, x, y + 6, { font: 'small', color: COLORS.text, shadow: true });
+}
+
 export function drawEnemyPanel(ui: UI, view: View): void {
   const { e, L, b } = view;
   const r = L.enemy;
@@ -73,7 +79,7 @@ export function drawEnemyPanel(ui: UI, view: View): void {
   const x = r.x + 6;
   const lv = `Lv ${e.level}`;
   const lw = ui.measure(lv);
-  ui.text(fit(ui, e.name, r.w - lw - 30), x, r.y + 4, { color: COLORS.text, shadow: true });
+  panelName(ui, e.name, x, r.y, r.w - lw - 20);
   ui.text(lv, r.x + r.w - 6 - lw, r.y + 4, { color: GOLD });
   // type chips drop their labels (icons only) when they would run into the status / HUSHED tag
   const tag = e.status ? STATUS_LABEL[e.status] ?? e.status : sp.origin === 'hushed' || e.hushed ? 'HUSHED' : '';
@@ -105,7 +111,7 @@ export function drawPlayerPanel(ui: UI, view: View): void {
   panelBase(ui, r.x, r.y, r.w, r.h, COLORS.accent, view.hudAlpha);
   const lv = `Lv ${p.level}`;
   const lw = ui.measure(lv);
-  ui.text(fit(ui, p.name, r.w - lw - 30), r.x + 6, r.y + 4, { color: COLORS.text, shadow: true });
+  panelName(ui, p.name, r.x + 6, r.y, r.w - lw - 20);
   ui.text(lv, r.x + r.w - 6 - lw, r.y + 4, { color: GOLD });
   let cx = r.x + 6;
   for (const ty of p.types) cx += typeChip(ui, ty, cx, r.y + 16, !view.L.narrow);

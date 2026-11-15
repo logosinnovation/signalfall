@@ -85,7 +85,7 @@ Before Station X the role objectives use neutral titles; after the briefing, swi
   never hands out clue notes and returns null when everything is owned.
 
 ## Hints and banter
-- `HINTS[robotRole][context]` (25 contexts: the 8 gate types, combat, low health/integrity/energy, relay, tuning, reboot defense, explore,
+- `HINTS[robotRole][context]` (26 contexts: the 8 gate types, engage, field (ability keys on units), low health/integrity/energy, relay, tuning, guardian, explore,
   fragment, rescue, role objective, hazard, hushed, idle, lost, ship, galaxy). `getHint(role, ctx, n)`; `gateContext(gateType)`. Gate hints follow
   `GATE_SOLUTIONS` (tested): they name the robot's own answer, or send the player to Partner Assist (`{partner}`).
 - `BANTER[junoRole]`: 56 lines (Juno as `partner`, their robot as `partner_robot`), 11 contexts. `pickBanter(role, ctx, n)`.

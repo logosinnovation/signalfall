@@ -186,5 +186,8 @@ export function withFirstStrike(setup: EngagementSetup, fs: FirstStrike | null |
   const st = lead.status === fs.status && fs.status ? fs.status[0]!.toUpperCase() + fs.status.slice(1) : '';
   const what = fs.dmg && st ? `starts dented and ${st}` : fs.dmg ? 'starts dented' : st ? `starts ${st}` : 'is caught off guard';
   const intro = `First strike! ${species(lead.species).name} ${what}.`;
-  return { ...setup, enemies: [lead, ...setup.enemies.slice(1)], intro: setup.intro ? `${intro} ${setup.intro}` : intro };
+  return {
+    ...setup, firstStrike: true,
+    enemies: [lead, ...setup.enemies.slice(1)], intro: setup.intro ? `${intro} ${setup.intro}` : intro,
+  };
 }

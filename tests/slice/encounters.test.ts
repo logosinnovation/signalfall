@@ -93,6 +93,8 @@ ok(lead1.integrity === Math.max(1, Math.min(lead0.integrity, max) - Math.round(m
 eq(lead1.status, 'shorted', 'first strike: the lead starts with the status');
 ok(lead0.integrity === base.enemies[0]!.integrity && !lead0.status, 'first strike copies (the plan is untouched)');
 eq(struck.seed, base.seed, 'first strike keeps the seed');
+ok(struck.firstStrike === true && /^First strike!/.test(struck.intro ?? ''), 'first strike: setup.firstStrike set and the intro text kept');
+ok(!withFirstStrike(base, null).firstStrike, 'no strike: no firstStrike flag');
 ok(/^First strike!/.test(struck.intro ?? ''), 'first strike intro line');
 eq(withFirstStrike(base, null), base, 'no strike: same setup');
 ok(afterOutcome({ gone: false, ignoreUntil: 0, strike: fs }, 'withdrew', 1).strike == null, 'a withdraw spends the strike');

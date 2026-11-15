@@ -25,7 +25,7 @@ src/art/         Wave 1+ art agents    pure pixel generation (no DOM, no three)
 src/audio/       Wave 1 audio agent    Web Audio music/SFX/ambience
 src/game/        integrator / Wave 2   game layer: state helpers, registries, items, player/robot kits glue
 src/scenes/<x>/  scene agents          one folder per scene
-src/systems/<x>/ systems agents        galaxy, planetgen, combat, shipcombat, upgrades, events...
+src/systems/<x>/ systems agents        galaxy, planetgen, battle, gates, chips, shipcombat, upgrades...
 src/data/<x>/    content agents        dialogue, events, items (data-only modules)
 tools/           tools & previews (Node via `npx tsx`), outputs in tools/out/<agent>/ (gitignored scratch)
 tests/           Node tests (`npx tsx tests/<name>.ts`)
@@ -37,7 +37,7 @@ docs/            GDD, STYLE, ARCHITECTURE, ACCEPTANCE, DECISIONS
 - **Scripts are generator coroutines**, not async/await, so they advance inside ticks and stay steppable: `function* cutscene(): Co { yield* say('castell', 'Welcome aboard.'); yield 0.5; ... }`. A yielded number waits that many sim-seconds; yielding a nested generator runs it to completion; `waitUntil(pred)` polls each tick.
 - **Scenes**: registered by id with a factory. One active scene; transitions (fade, iris, pixel dissolve). Most gameplay scenes extend the engine's `WorldScene` (map + actors + camera + lighting + player controller + follower + triggers + scripts). UI-heavy scenes (title, galaxy map, ship combat) implement `Scene` directly and may still use the 3D renderer for backdrops.
 - **UI**: a Canvas2D overlay with a 360-px-tall virtual resolution (width follows the aspect ratio), integer-scaled with nearest-neighbour. Bitmap fonts drawn in code. A modal stack consumes input top-down (dialogue > menus > HUD > world).
-- **Input**: abstract actions (`up down left right confirm cancel interact menu dash fire ability1-4 skillA skillB assist ask map`) from keyboard, gamepad and pointer, plus test injection.
+- **Input**: abstract actions (`up down left right confirm cancel interact menu dash fire ability1-4 skillA skillB assist ask map`) from keyboard, gamepad and pointer, plus test injection. (`fire` no longer shoots; it only speeds up the credits.)
 - **Audio** is unlocked on the first user gesture (engine calls `audio.unlock()` on first input).
 
 ## Engine requirements (Wave 1 engine agent)
@@ -116,6 +116,34 @@ Each feature folder exposes an `index.ts` with a single `install(ctx)` function 
 - Region events: `engine.events.on('region:enter' | 'region:exit', { scene, id, flags })` — drive the helmet from `flags.atmosphere`.
 - Named NPCs: `art.character(NAMED_CHARACTERS.<name>)` from `src/art/characters` or the `npc_<name>` sprites; portraits `p_<name>`. Robot portraits `p_robot_<role>` (+`_alt`).
 - Art previews: `npx tsx tools/art/preview.ts --filter <prefix> --out <name>`; art smoke test `npx tsx tools/art/smoke.ts`. Audio check `npx tsx tools/audio/check.ts`; jukebox at `/tools/audio/jukebox.html`.
+
+## Battle rebuild: modules (2026-11-15)
+Real-time field combat is gone: `src/systems/combat` no longer exists. Battles are turn-based engagements
+(docs/BATTLES.md). The pieces:
+| Module | What |
+|---|---|
+| `src/contracts/battle.ts` | shared shapes: `RobotUnit`, `EngagementSetup` (incl. `firstStrike`), `SpeciesDef`, `BANNED_TERMS` |
+| `src/systems/battle` | the pure engine (no DOM, runs in Node): species (434), moves, stats, damage, AI, encounters, Guardians, Warden, boarders, `applyEngagement`, `applySignalLost`, `simulateEngagement` |
+| `src/systems/gates` | the eight gate types (moved out of the old combat module; scenes call them with their scene, party and `GameState`) |
+| `src/systems/chips` | Routine Chips: catalog, rules, `teachChip` |
+| `src/systems/shipcombat` | FTL-style ship fights; `breach.ts` adds boarding |
+| `src/systems/upgrades` | upgrades, Robot Bay repairs for every robot (`bayrepair.ts`), squad slots |
+| `src/ui/battle` | the engagement screen: stage, command bar, move animations, results; `openEngagement(engine, setup, opts)` |
+| `src/ui/squad.ts`, `sindex.ts` (+ `squaddraw`, `squadinfo`, `robotview`) | the Squad and Signal Index pages of the pause menu |
+| `src/art/battle` | battle backdrops, robot part overlays, recolors, move FX, icons |
+| `src/audio` | battle music and sfx (engagement, boss, win, lose) |
+| `src/game/signal.ts` | Signal lost: card, CORA, the night, wake in the bunk |
+| `src/game/field.ts` | field ability uses on encounter units (hold, lure, cloak, scan, first strike, mend); `src/scenes/planet/field.ts` runs them |
+| `src/game/formation.ts` | follower slots (moved from the old combat allies module) |
+| `src/game/autoready.ts` | autoplay squad readiness before bosses (debug) |
+| `src/game/migrate.ts` | save migration v1 → v2 (pure) |
+| `src/scenes/planet/encounters.ts`, `units.ts` | enemy spawns become visible encounter units |
+| `src/scenes/galaxy/threat.ts` | threat tags for the galaxy map |
+
+**Save v2** (`SAVE_VERSION` in `src/contracts/state.ts`): the named robot gains species, moves and status; each rescued
+crew robot is a full unit; `state.squad` holds up to 2 crew ids; `state.index` records seen and rebooted species. `load()`
+runs `migrate.ts` first, so v1 saves keep working (old crew become units of their base species).
+Dependency rule: `systems/battle` imports only contracts and itself; UI, scenes and `src/game` import from it, never the reverse.
 
 ## Budgets
 60 fps at 1080p on a mid-range GPU on `high`; draw calls < 400; one shadow-casting light; ≤ 8 point lights; total build < 8 MB; boot to title < 2 s.

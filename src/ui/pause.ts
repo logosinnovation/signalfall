@@ -7,7 +7,7 @@ import { ABILITIES, GATE_LABEL, ITEMS, SUIT_MODS, type AbilityDef, type ItemDef 
 import { ROLE_COLOR, ROLE_LABEL, SHIP_SYSTEMS, type Role, type ShipSystemId } from '../contracts/state';
 import { COMMS, ROLE_CARDS, ROLE_OBJECTIVES, SHARDS, getComm, getShard } from '../data/story';
 import {
-  GAMEPLAY_SCENES, count, gs, heal, itemDef, jingleSafe, load, removeItem, save, sfxSafe, syncHelmet,
+  FIELD_USES, GAMEPLAY_SCENES, count, gs, heal, itemDef, jingleSafe, load, removeItem, save, sfxSafe, syncHelmet,
 } from '../game';
 import { heardComms, readShards } from '../game/ext/ship';
 import { robotStats, robotUpgradeDef } from '../systems/upgrades/robot';
@@ -152,11 +152,19 @@ function drawCard(ui: UI, engine: Engine, r: Rect, c: Card, accent: string): voi
   ui.text(fit(ui, c.title, r.w - box - 14), tx, r.y + 5, { color: '#ffffff', shadow: true, markup: false });
   if (c.tag) ui.text(fit(ui, c.tag, r.w - box - 14, 'small'), tx, r.y + 19, { font: 'small', color: c.tagColor ?? accent, markup: false });
   let y = r.y + box + 10;
-  for (const [k, v, col] of c.stats ?? []) {
-    ui.text(k, r.x + 4, y + 2, { font: 'small', color: COLORS.muted });
-    ui.text(fit(ui, v, r.w - 84), r.x + 78, y, { color: col ?? COLORS.text, markup: false });
-    y += 11;
-  }
+  const st = c.stats ?? [];
+  // short detail panes (portrait screens): two stat columns so the body (and its field use) still shows
+  const two = st.length > 3 && !!c.body && r.w >= 180 && r.y + r.h - (y + st.length * 11 + 5) < 36;
+  const cw = two ? Math.floor(r.w / 2) : r.w;
+  st.forEach(([k, v, col], i) => {
+    const cx = r.x + (two ? (i % 2) * cw : 0), cy = y + (two ? Math.floor(i / 2) : i) * 11;
+    ui.text(k, cx + 4, cy + 2, { font: 'small', color: COLORS.muted });
+    const vx = two ? ui.measure(k, 'small') + 10 : 78;
+    // very narrow columns (portrait) set the values small too
+    const f = two && cw < 130 ? 'small' : 'body';
+    ui.text(fit(ui, v, cw - vx - 6, f), cx + vx, cy + (f === 'small' ? 2 : 0), { font: f, color: col ?? COLORS.text, markup: false });
+  });
+  y += (two ? Math.ceil(st.length / 2) : st.length) * 11;
   if (c.stats?.length) {
     ui.rect(r.x + 2, y + 1, r.w - 4, 1, accent, 0.3);
     y += 5;
@@ -171,6 +179,56 @@ function drawCard(ui: UI, engine: Engine, r: Rect, c: Card, accent: string): voi
 
 function emptyDetail(ui: UI, r: Rect, text: string): void {
   para(ui, text, r.x + 4, r.y + 6, r.w - 8, 8, COLORS.dim);
+}
+
+// ───────────────────────────── field uses ─────────────────────────────
+
+/** The FIELD stat row of a key-bound ability (none for gate-only ones), as the planet HUD names it. */
+function fieldStat(id: string): [string, string, string?][] {
+  const f = FIELD_USES[id];
+  return f ? [['FIELD', f.label, GOOD]] : [];
+}
+
+/** The gate description followed by what the ability does to encounter units in the field. */
+function withField(desc: string, id: string): string {
+  const f = FIELD_USES[id];
+  return f ? `${desc}  Field: ${f.text}` : desc;
+}
+
+// ───────────────────────────── engagement lock ─────────────────────────────
+
+/** Pages that only look (no actions) while the menu is open over an engagement, and why. */
+const ENGAGE_LOCK: Partial<Record<PageId, string>> = {
+  squad: 'Read-only during an engagement.',
+  inventory: 'No item use mid-engagement.',
+  save: 'No saving mid-engagement.',
+  load: 'No loading mid-engagement.',
+  quit: 'Finish the engagement first.',
+};
+
+function engagementLock(engine: Engine, menu: PauseMenu, p: Page): Page {
+  const why = ENGAGE_LOCK[p.id];
+  if (!why) return p;
+  const live = () => engine.ui.has('engagement');
+  return {
+    ...p,
+    // the squad and the bag stay browsable (not greyed); save, load and quit have nothing to show
+    dim: () => (live() && p.id !== 'squad' && p.id !== 'inventory') || !!p.dim?.(),
+    action: (row) => (live() ? null : p.action ? p.action(row) : null),
+    activate: (row) => {
+      if (!live()) return p.activate?.(row);
+      sfxSafe('ui_error');
+      menu.say(why, BAD);
+    },
+    detail: (ui, r, row) => {
+      p.detail(ui, r, row);
+      if (!live()) return;
+      ui.rect(r.x, r.y + r.h - 17, r.w, 16, '#0b0e1f', 1);
+      ui.rect(r.x, r.y + r.h - 17, r.w, 1, BAD, 0.4);
+      safeIcon(ui, 'i_alert', r.x + 4, r.y + r.h - 15);
+      ui.text(fit(ui, why, r.w - 24), r.x + 19, r.y + r.h - 13, { color: BAD, markup: false });
+    },
+  };
 }
 
 // ───────────────────────────── pages ─────────────────────────────
@@ -276,8 +334,8 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
         const a = d.a;
         drawCard(ui, engine, r, {
           icon: a.icon, title: a.name, tag: a.kind.toUpperCase(), tagColor: ac,
-          stats: [['KEY', d.key === 'Passive' ? 'Always on' : d.key === 'At a gate' ? 'Used at a gate' : (d.key ?? '-')], ['COOLDOWN', a.kind === 'passive' ? '-' : `${a.cooldown}s`], ['OPENS', a.solves.length ? a.solves.map((g) => GATE_LABEL[g]).join(', ') : 'Nothing; a combat tool']],
-          body: a.desc,
+          stats: [['KEY', d.key === 'Passive' ? 'Always on' : d.key === 'At a gate' ? 'Used at a gate' : (d.key ?? '-')], ['COOLDOWN', a.kind === 'passive' ? '-' : `${a.cooldown}s`], ['OPENS', a.solves.length ? a.solves.map((g) => GATE_LABEL[g]).join(', ') : 'No gates'], ...fieldStat(a.id)],
+          body: withField(a.desc, a.id),
         }, ac);
       } else if (d.kind === 'suit') {
         drawCard(ui, engine, r, {
@@ -371,9 +429,10 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
             ['UNLOCKS', `Robot level ${a.unlockLevel}`, a.unlocked ? GOOD : BAD],
             ['ENERGY', `${a.energy}`], ['COOLDOWN', `${a.cooldown}s`], ['TIER', tier, a.tier ? GOLD : undefined],
             ['KEY', d.i !== undefined && d.i < 4 ? `${ui.input.glyph(('ability' + (d.i + 1)) as 'ability1')}` : '-'],
-            ['OPENS', def?.solves.length ? def.solves.map((g) => GATE_LABEL[g]).join(', ') : 'Nothing; a combat tool'],
+            ['OPENS', def?.solves.length ? def.solves.map((g) => GATE_LABEL[g]).join(', ') : 'No gates'],
+            ...fieldStat(a.id),
           ],
-          body: a.mastery ? `${def?.desc ?? ''} ${a.mastery}` : def?.desc ?? '',
+          body: withField(a.mastery ? `${def?.desc ?? ''} ${a.mastery}` : def?.desc ?? '', a.id),
           foot: a.unlocked ? undefined : `Locked until level ${a.unlockLevel}.`, footColor: BAD,
         }, ac);
       } else if (d.kind === 'up' && d.u) {
@@ -724,7 +783,8 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
     },
   };
 
-  return [resume, status, robot, squadPage(engine, menu), indexPage(engine), inventory, crew, log, settings, saveP, loadP, quit];
+  const pages = [resume, status, robot, squadPage(engine, menu), indexPage(engine), inventory, crew, log, settings, saveP, loadP, quit];
+  return pages.map((p) => engagementLock(engine, menu, p));
 }
 
 // ───────────────────────────── shard reader ─────────────────────────────
@@ -1070,6 +1130,13 @@ function open(engine: Engine, page?: PageId): PauseMenu | null {
   active = m;
   engine.ui.push(m);
   return m;
+}
+
+/** Open the menu over a running engagement (the engagement calls this on the player's turn; the turn waits under
+ *  the menu, which keeps Squad / Signal Index read-only and blocks Save, Load, Quit and item use). */
+export function openPause(engine: Engine, page?: PageId): boolean {
+  if (!engine.ui.has('engagement') || engine.scenes.transitioning) return false;
+  return !!open(engine, page);
 }
 
 /** Why the pause menu may not open right now (null = it may). */

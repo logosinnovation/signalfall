@@ -1,4 +1,4 @@
-# SIGNALFALL — Acceptance Checklist (ticked 2026-11-14)
+# SIGNALFALL — Acceptance Checklist (ticked 2026-11-14; engagements added 2026-11-15)
 
 Every line was verified on the built single file (`dist/index.html`) unless noted. Sources: [B] Prox's brief, [D] our decision (docs/DECISIONS.md). Evidence key: **AP** = `__game.autoplay.full(role, { ending })` (all 4 roles × both endings, zero console errors), **SP** = spine autoplay (`runAll`, 45 checks per role), **CAP** = full-resolution capture reviewed by the creative lead, **T** = targeted browser test, **N** = Node test suite.
 
@@ -38,7 +38,7 @@ Every line was verified on the built single file (`dist/index.html`) unless note
 
 ## Roles
 - [x] [B] Four roles — Engineer, Scout, Scientist, Military Contractor — set mainly the player's own skills, plus the objective and the robot. — AP for every role
-- [x] [B] Each robot has unique abilities and tradeoffs; the Scout robot flies. — combat check (16 robot abilities), CAP
+- [x] [B] Each robot has unique abilities and tradeoffs; the Scout robot flies. — N: tests/battle/data.test.ts (kits), CAP
 - [x] [D] Each role's objective is tracked and pays off in an epilogue line. — T in play: Engineer (relays), Scout (Pathfinder clue, world 125: 0→1/4), Scientist (fragment analysis, world 14: 0→1/5), Military (nests cleared on a populated colony, world 7: 0→1/5, and 4→5 sets done); the ending passes `roleObjective.done` to the epilogue, and done/not-done epilogues differ for all four roles
 
 ## Look and feel
@@ -46,8 +46,36 @@ Every line was verified on the built single file (`dist/index.html`) unless note
 - [x] [B] Not the four-shade Game Boy green palette. — CAP
 - [x] [B] Names used exactly: Space Force, The Phoenix, Nova Galactica, Delta Centauri, Station X, outer worlds, Galactic Cruiser Series 3. — grep of game text (all present)
 
+## Engagements (turn-based battles; added 2026-11-15)
+Evidence: **N** = Node test (named), **AP** as above, **B** = browser check in the wave 5 pass. Items marked [ ] were not
+re-verified when this section was written; run the named check before release.
+- [x] [D] No real-time combat remains: `src/systems/combat` is gone, the Multi-Tool does not fire, enemies are visible units that start an engagement on touch. — code search, B
+- [x] [D] An engagement starts on touch (not during a cutscene or for 1.5 s after one), the battle screen slides in, the world freezes. — B
+- [x] [D] Win: XP is shared among robots that fought; the map unit is gone (Reboot beams the robot up; otherwise a salvage glint). — N: tests/battle/engine.test.ts, tests/slice/encounters.test.ts
+- [x] [D] Withdraw: allowed on ordinary encounters (the unit ignores you for 8 s), hidden where it is not allowed (Guardians, the Warden, boarding). — N: tests/battle/engine.test.ts (rules); the hidden button: code (`src/ui/battle/entries.ts`)
+- [x] [D] Lose: Signal lost (below). — N: tests/battle/engine.test.ts
+- [x] [D] Damage, types (x2 / x0.5 / x0), statuses, energy, stat stages, priority and Speed order follow docs/BATTLES.md; seeded and repeatable. — N: tests/battle/engine.test.ts, balance.test.ts
+- [x] [D] Reboot: only hushed robots at 35% integrity or less, 1 Logic Core per try; Salvage otherwise; wildlife and alien boarders never reboot. — N: tests/battle/engine.test.ts, species.test.ts
+- [x] [D] 434 species, every hushed and wildlife species lives on a real world; Halcyon keeps its three Kinetic species. — N: tests/battle/species.test.ts
+- [x] [D] Signal lost (squad down, hazard death, boarders, the Warden): CORA's card, the night passes, you wake in your bunk at 100% health, robots at 50% or more integrity, 10% scrap lost, items and the Index kept. — B (no Node test; `applySignalLost` is covered only by the autoplay)
+- [x] [D] The relay Guardian replaces the Reboot Defense; the squad is recharged first; no Withdraw. A loss leaves the relay unrestored. — N: tests/battle/bosses.test.ts (balance only); AP
+- [x] [D] Five Lighthouse Guardians (Mireth 16, Kessler's Drift 18, Pyre 24, Verdance 26, Ashfall 32), each with its own kit and pattern. — N: tests/battle/bosses.test.ts
+- [x] [D] The Warden: three phases (45, 47, 50) with phase beats; a failed try cracks its shell (-10% per try, at most -30%) and the squad is recharged. — N: tests/battle/bosses.test.ts (phases, balance); the crack itself: B
+- [x] [D] Boarding: only raider corvettes, gunships and Seeder sentinels breach, only with shields at 0; never twice in a row; win resumes the fight, lose is Signal lost; alien boarders from travel events. — N: tools/out/boarding-check.ts (breachcheck, a tool, not in the test folder), tests/battle/bosses.test.ts (boarding balance)
+- [x] [D] Squad: lead plus up to 2 rescued robots; set, clear, reorder and rename in the Squad page; the squad is capped at 3. — N: tests/ship/squad.test.ts
+- [x] [D] Signal Index: seen, rebooted and unseen entries, filters by sector, type and progress. — B
+- [x] [D] Robot Bay: Biogel 40%, Alloy Plate 20%, Sample 10%, each also clears the status; a night in the bunk repairs every robot. — N: tests/ship/squad.test.ts (repairs); the night: B
+- [x] [D] Training Sim: repeatable, modest XP, never causes Signal lost, leaves items and the Index alone. — B
+- [x] [D] Routine Chips: tiers, costs, level and type rules, forget a move when full, never forget the last 0-cost move. — N: tests/ship/chips.test.ts
+- [x] [D] Galaxy threat tags (COMFORTABLE, RISKY, DEADLY) follow the squad level against each world's band and Guardian. — N: tests/ship/threat.test.ts
+- [x] [D] Field abilities act on encounter units (hold, lure, cloak, scan, first strike, mend); first strike changes the engagement's start; gate use unchanged. — N: tests/slice/encounters.test.ts; B
+- [x] [D] Level gating: Halcyon is winnable by every starter at level 1 using only Halcyon's encounters. — N: tests/battle/balance.test.ts (Halcyon fixture)
+- [x] [D] Old v1 saves migrate to v2 and load. — N: tests/saves/migration.test.ts
+- [x] [D] No banned vocabulary in `src/`. — N: tests/battle/originality.test.ts
+- [ ] Whole game, all four roles, both endings, with the new engagements (autoplay full): re-run before release. — AP
+
 ## Finished-game criteria
-- [x] Title → ending playable for each of the four roles with zero console errors. — AP on the built file (served statically) and on `file://` in headless Edge; plus one real-time, real-key session (no stepping): the clock runs at 60 ticks/s, real keys go title → New Game, holding D walks, E opens and closes dialogue
+- [x] Title → ending playable for each of the four roles with zero console errors. — AP on the built file (served statically) and on `file://` in headless Edge; plus one real-key session (no stepping): the clock runs at 60 ticks/s, real keys go title → New Game, holding D walks, E opens and closes dialogue
 - [x] Both endings reachable (Silence the Lattice; Share the Sky with 3 Choir Fragments). — AP
 - [x] All 500 worlds generate, are pairwise distinct, and none can softlock any role with its partner. — N (galaxy + planetgen `--galaxy`; gate invariant at robot level 1)
 - [x] Authored maps have no dead ends (Earth, Phoenix, Nova arrival/suited/alarm/hub, Station X, ship, finale gates in order; only optional Hangar Nine NPCs are locked until the departure). — T (pathfinding to every interactable)

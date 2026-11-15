@@ -97,9 +97,10 @@ export function beamsIn(kind: string): boolean {
  * integrity or with a status. Called after the intro line: a jolt on the enemy and a banner with the numbers.
  */
 export function* firstStrikeBeat(v: View, b: BattleState): BGen {
-  // the planet's first strike (scenes/planet withFirstStrike) marks the intro; a unit still dented from an earlier
-  // engagement it escaped must not read as one
-  if (!/^first strike!/i.test(b.setup.intro ?? '')) return;
+  // the planet's first strike (scenes/planet withFirstStrike) sets setup.firstStrike; a unit still dented from an
+  // earlier engagement it escaped must not read as one. Older callers that leave the flag unset: the intro text decides.
+  const fs = b.setup.firstStrike ?? /^first strike!/i.test(b.setup.intro ?? '');
+  if (!fs) return;
   const e = activeE(b);
   const hurt = e.unit.integrity < e.maxIntegrity;
   const st = e.unit.status ?? null;

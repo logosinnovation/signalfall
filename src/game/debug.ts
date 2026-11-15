@@ -522,6 +522,8 @@ function trainSquad(d: Driver, goal: { lead?: number; min?: number }, label: str
 function readyFor(d: Driver, boss: EngagementSetup, label: string, goal: { lead: number; min: number }): void {
   const sq = d.ns<SquadNs>('squad');
   let g = { lead: Math.min(50, goal.lead), min: Math.min(50, goal.min) };
+  // a powered-down robot never takes the field in the Training Sim (so it never levels): sleep first, as a player would
+  restBunk(d);
   for (let k = 0; k < 6; k++) {
     bestSquadFor(boss, g.lead);
     trainSquad(d, g, `${label}${k ? ` +${k}` : ''}`);
@@ -866,14 +868,16 @@ function playFinale(d: Driver, ending: Ending): void {
     return i >= 0 ? i : 0;
   });
   // Signal lost at the Warden: wake in the bunk, rest, train harder, descend again (the finale resumes at the Warden)
-  for (let k = 1; k <= 3 && h.scene() === 'ship'; k++) {
+  for (let k = 1; k <= 5 && h.scene() === 'ship'; k++) {
     d.note(`the Warden won (Signal lost); retry ${k}`);
     d.pump('wake after the Warden');
     restBunk(d);
     readyFor(d, warden, `the Warden retry ${k}`, { lead: 50, min: Math.min(50, 46 + 2 * k) });
     descend(d);
     d.pump(`finale descent ${k + 1}`, 8000);
+    // the checkpoint lands at the core: walk up to the dais and speak with the Warden (as a player would)
     if (h.scene() === 'finale' && fin.stage() < 3) fin.toCore();
+    else if (h.scene() === 'finale') d.check(`speak with the Warden (retry ${k})`, d.interact('warden'));
     d.pump(`the core and the choice (retry ${k})`, 20000, () => h.scene() === 'ending' || (h.scene() === 'ship' && !d.engine.scenes.transitioning), (c) => {
       offered = c;
       const i = c.findIndex((x) => want.test(x));

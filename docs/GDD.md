@@ -72,7 +72,7 @@ The **player** carries the role's field skills (personal actions). The **robot**
 | Skill pool item (Prox) | Who has it |
 |---|---|
 | Problem solving | Every robot (Ask) |
-| Offensive capabilities | Military player (stronger Multi-Tool), Military robot (Cannon); every player has a basic Multi-Tool |
+| Offensive capabilities | Military robot (Cannon, Barrage: field first strikes and the hardest-hitting engagement kit); every robot has its own moves |
 | Defensive capabilities | Military robot (Shield Bubble), Engineer player (Barricade) |
 | Beyond-line-of-sight recon | Scout robot (Recon flight), Scout player (Pulse Scan) |
 | Biolab work | Scientist player (Analyze, Synthesize) |
@@ -84,21 +84,21 @@ The **player** carries the role's field skills (personal actions). The **robot**
 | Security and demolition | Military player (Breach Charge, disarm), Military robot (Demolish) |
 
 ### 4.2 Player kits (Decision)
-Every player: move, dash (short, brief invulnerability), **Multi-Tool** (pulse bolt, heat meter: overheats after rapid fire), interact, Ask robot.
+Every player: move, dash (short, brief invulnerability), interact, Ask robot, Partner Assist. The Multi-Tool is a tool, not a weapon: fights are turn-based engagements run by the robots (section 5.5).
 | Role | Passive | Skill A | Skill B | Objective (personal questline) |
 |---|---|---|---|---|
 | Engineer | Hack doors and terminals; Reboot robots instantly | **Patch**: repair machinery / restore power | **Barricade**: deploy temporary cover | **Rebuild the Lattice**: restore 6 relays to full strength → epilogue: you design the Long Array |
 | Scout | +15% move speed; sees **tracks** to hidden things | **Pulse Scan**: reveal secrets and enemies nearby | **Cloak**: 3 s unseen | **Find Pathfinder-1**: track the lost first survey team (clues on 4 worlds) |
 | Scientist | Hazard drain −50%; Analyze reveals weak points (+25% damage) | **Analyze**: scan enemies, samples, fragments | **Synthesize**: craft Rations/Medkits from goods | **Understand the Hush**: scan 5 Choir Fragments / Hush samples |
-| Military Contractor | Multi-Tool +25% damage; disarm traps | **Overcharge**: heavy blast | **Breach Charge**: explosive that opens rubble/walls and hurts enemies | **Secure the Frontier**: protect 5 colonies (clear threats) |
+| Military Contractor | Disarm traps; Command *Overcharge* in engagements | **Overcharge**: heavy blast | **Breach Charge**: explosive that opens rubble/walls and hurts enemies | **Secure the Frontier**: protect 5 colonies (clear threats) |
 
 ### 4.3 Robots (designs Proposed by Prox, kept; abilities and tradeoffs Decision)
-Robots gain XP and level up (max 10). Abilities unlock at levels 1, 1, 3, 6; passive at 1. Energy fuels abilities; Integrity is the robot's health.
+Robots gain XP and level up (max **50**). Field abilities unlock at levels 1, 1, 3, 6; passive at 1. In engagements each robot also learns about 12 moves between levels 1 and 50 (keeps 4). Energy fuels abilities and moves; Integrity is the robot's health. See docs/BATTLES.md.
 | Robot | Look | Abilities | Tradeoffs |
 |---|---|---|---|
 | Engineer | Orange boxy bot on treads, wrench arm | Construct (bridge, pontoon, platform or windbreak at build sites, costs scrap) · Repair (machines; patches partner's robot) · Lv3 Turret · Lv6 Fortify (shield wall) · Passive Heavy Lift | Slowest; ground-only (cannot cross gaps or liquid until it builds); building costs scrap; weak attack |
 | Scout | Violet winged jet, twin thrusters — **flies** | Tether (flies over a gap/water and anchors a line the player zips across) · Recon (flies ahead beyond line of sight, reveals map and enemies) · Lv3 Dart Strike · Lv6 Decoy · Passive Mark | Most fragile; flight battery drains, must land to recharge; carries nothing heavy; cannot change terrain |
-| Scientist | White and cyan hovering drone, large scanner lens | Weather (context: cool lava to rock, freeze water to ice bridge, calm storms, rain out fires) · Ration Synth (makes food that heals) · Experiment (bio-foam bridge, catalyst that dissolves rubble, bio-battery for dead machinery) · Lv3 Stasis Field · Lv6 Bloom (healing field) · Passive Analyze | No weapon (stun only); hovers low only (crosses shallow liquid, not gaps); shuts down briefly in electrical storms |
+| Scientist | White and cyan hovering drone, large scanner lens | Weather (context: cool lava to rock, freeze water to ice bridge, calm storms, rain out fires) · Ration Synth (makes food that heals) · Experiment (bio-foam bridge, catalyst that dissolves rubble, bio-battery for dead machinery) · Lv3 Stasis Field · Lv6 Bloom (healing field) · Passive Analyze | Weakest raw damage, best status and support kit; hovers low only (crosses shallow liquid, not gaps); shuts down briefly in electrical storms |
 | Military | Olive armored mech, shoulder cannon | Cannon (heavy shot) · Demolish (blast rubble, walls, topple pylons into bridges) · Lv3 Shield Bubble · Lv6 Barrage · Passive Intimidate (weak enemies hesitate) | Heavy and slow; loud (wakes enemies, no stealth); high energy cost and overheat; breaks thin ice and weak bridges |
 
 Flight (Decision): only the Scout robot flies. The Scientist drone keeps its low hover from the mockup but cannot cross gaps.
@@ -107,7 +107,7 @@ Flight (Decision): only the Scout robot flies. The Scientist drone keeps its low
 AI-controlled. Assigned at Station X. Always a different, complementary role: Engineer ↔ Scout, Scientist ↔ Military. Juno and their robot follow you on missions, fight, banter, and provide **Partner Assist**: their robot's terrain ability on a cooldown (about 45 s). Drop-in co-op is Proposed for later, not built.
 
 ### 4.5 One robot or many (Decision)
-One companion robot that grows (levels, components, upgrades). Rebooted hushed robots join the **ship's crew** and staff ship systems for bonuses. A collection loop without diluting the bond.
+Your named robot always leads. Rebooted hushed robots join the **ship's crew** as full robots (species, level, moves) and staff ship systems for bonuses; up to **2** of them can join your **squad** and battle beside the lead (Squad page in the pause menu, or the Robot Bay). Every robot species you see or reboot is logged in the **Signal Index** (434 species). A collection loop without diluting the bond.
 
 ## 5. Core systems
 
@@ -115,8 +115,8 @@ One companion robot that grows (levels, components, upgrades). Rebooted hushed r
 - Player health starts at **70%** and stays there until the first night aboard ship, which restores **100%**.
 - On missions health drops from enemy hits, hazards (heat, cold, toxic, radiation) without the right suit mod, and explosions.
 - Field healing is limited: Rations (+15) and Medkits (+35). Sleeping on the ship is the only full restore. The ship is one of the only places to recover health.
-- At 0 health on a mission your robot drags you back to the ship: you lose unbanked loot from that mission and your robot loses Integrity. No game over on planets.
-- The robot has **Integrity** (0–100) and **Energy**. Integrity is restored only in the ship's **Robot Healing Bay** using goods from planets. At 0 Integrity the robot enters standby: it still follows you and its combat abilities are offline, but it can still help open gates (no one can get stuck).
+- At 0 health on a mission, or when your whole squad powers down, you suffer **Signal lost**: CORA brings you home and you **wake in your bunk** with 100% health. Your robots return at 50% integrity at least, you lose 10% of your scrap, and the world stays as it was. No game over.
+- The robot has **Integrity** (0–100) and **Energy**. Integrity persists between engagements. It is restored in the ship's **Robot Healing Bay** using goods from planets (Biogel 40%, Alloy Plate 20%, Sample 10%), by a night in the bunk (every robot), or a little at a time by field abilities. At 0 Integrity a robot is powered down: it still follows you and can still help open gates (no one can get stuck).
 
 ### 5.2 The ship: Galactic Cruiser Series 3 (Decided + Decision)
 A walkable cutaway ship. Rooms: **Bridge** (galaxy map), **Quarters** (bunk: sleep → next day, health 100%, save), **Robot Healing Bay** (stores planet goods; repair/upgrade robot components), **Fabricator** (ship modification and suit mods, done "with the robot's help": the robot animates working), **Comms** (messages, decoded fragments, network status), **Engines**, **Shields**, **Weapons**, **Cargo**. Juno, their robot and rescued crew robots wander and staff rooms.
@@ -152,12 +152,25 @@ FTL carry-over (Decision): all four, adapted and restyled:
 | Storm front | Construct windbreak | — | Weather calm | Shield Bubble (Lv3) |
 
 - The machine-readable version of this table is `GATE_SOLUTIONS` in `src/contracts/gameplay.ts`. **Partner Assist** applies the partner role's solution. Invariant (tested): at robot level 1, every role together with its partner can pass every gate.
-- Restoring a relay: interact → **Signal Tuning** mini-game (match a waveform by turning two dials; role perks: Engineer auto-lock assist, Scientist clearer target, Scout wider tolerance, Military more time) → **Reboot Defense** (hushed robots converge for about 45 s while the relay boots; on hard worlds a passive player can take up to twice as long, bounded) → the comms come back: a clear transmission plays (story beat), the world's status turns Restored, and the colony opens trade.
+- Restoring a relay: interact → **Signal Tuning** mini-game (match a waveform by turning two dials; role perks: Engineer auto-lock assist, Scientist clearer target, Scout wider tolerance, Military more time) → the **relay Guardian** (a Guardian robot unfolds beside the tower; the relay's carrier recharges your squad first; no Withdraw; the five Lighthouse worlds have unique Lighthouse Guardians) → the comms come back: a clear transmission plays (story beat), the world's status turns Restored, and the colony opens trade.
 - Rewards for a restored relay: scrap, **2 fuel cells** (the colony tops off your tanks), components by difficulty.
 - Rewards: scrap, fuel, components, goods, robot XP, rescued crew, story.
 
-### 5.5 Field combat (Decision)
-Real-time top-down action. Multi-Tool bolts aim in your facing direction, or at the mouse. Dash has invulnerability frames. Robot fights automatically per its kit; abilities are on keys 1–4. Juno fights alongside. Enemies telegraph attacks (wind-up flash). Hushed enemy types: Crawler (melee), Drone (ranged, flying), Sentinel (turret), Brute (heavy mech), Seeder Warden-node (late game). Wildlife on some worlds (territorial, can be avoided). Defeated hushed robots: **Reboot** (rescue to crew) or **Salvage** (components); the prompts appear once no hostile is still fighting. Construct costs 3 scrap (2 when Mastered) but never blocks progress: with too little scrap the robot builds from salvage. The Scientist robot casts Ration Synth by itself out of combat. Partner Assist uses the partner robot at your robot's level.
+### 5.5 Engagements (Decision, reversed 2026-11-14)
+Turn-based. There is no real-time fighting. Enemy robots stand on planets as visible units; touching one starts an
+**engagement**: a battle screen slides in (side-on standoff, command bar: Moves, Command, Items, Swap, Withdraw). Robots
+have types, moves, energy and statuses; the full rules are in `docs/BATTLES.md`.
+- **Squad:** your named robot plus up to 2 rescued robots. Level gating: stronger robots guard farther worlds, and the
+  galaxy map tags each world COMFORTABLE, RISKY or DEADLY against your squad. Under-levelled squads lose and must train.
+- **Field abilities (keys 1-4, Q, F)** act on units before contact: hold, lure, cloak, scan, first strike, mend.
+- **Reboot** a weakened hushed robot (1 Logic Core) to add it to your crew, or **Salvage** it for components. Wildlife and
+  alien boarders cannot be rebooted.
+- **Never a dead state:** Withdraw (not from Guardians), the Training Sim in the Robot Bay, and Signal lost (wake in the bunk).
+- **Routine Chips** (Fabricator) teach shared moves; mutations make robots stranger the farther out you go.
+- **Partner Assist:** once per engagement Juno's robot fires its signature move. Construct costs 3 scrap (2 when Mastered)
+  but never blocks progress: with too little scrap the robot builds from salvage. The Scientist robot casts Ration Synth by itself.
+- **Boarding:** in ship combat, raiders and Seeder sentinels can breach when your shields are down; a turn-based engagement starts aboard.
+- **The Warden:** a 3-phase final engagement (level 50); every failed try cracks its shell a little.
 
 ### 5.6 Economy (Decision)
 - **Scrap**: currency and build material. **Fuel**: 1 per jump.
@@ -166,7 +179,8 @@ Real-time top-down action. Multi-Tool bolts aim in your facing direction, or at 
 - Sources: missions, caches, events, salvage, trade at restored colonies and Nova Galactica.
 
 ### 5.7 Upgrades
-- **Robot (Healing Bay)**: repair Integrity (Biogel, Alloy Plate); Chassis (+Integrity), Power Cell (+Energy), two upgrade tiers per ability (components).
+- **Robot (Healing Bay)**: repair Integrity for every robot (Biogel, Alloy Plate, Sample); Chassis (+Integrity), Power Cell (+Energy), two upgrade tiers per ability (components); the Training Sim.
+- **Routine Chips (Fabricator)**: press a chip from salvage to teach a robot one move (tiers 1-3, levels 5/12/22; the move's type must match the robot's).
 - **Ship (Fabricator)**: system levels (scrap), reactor, hull plating, weapons.
 - **Suit (Fabricator)**: Thermal Lining (heat), Insulation (cold), Rebreather (toxic), Rad Shield (radiation), Armor Weave (−20% damage), paint colors (cosmetic). The suit's look changes with paint.
 
@@ -178,7 +192,7 @@ Real-time top-down action. Multi-Tool bolts aim in your facing direction, or at 
 See `docs/STYLE.md` for art, audio and writing direction. Summary: HD-2D look — full-color modern pixel art (16 px = 1 world unit), tilted three-quarter perspective camera, real cast shadows (long, falling back-right), bloom, depth blur at the top and bottom of the frame, crafted lighting per area. Flat pixel sprites for characters and robots; pixel-textured 3D blocks for the world. Pixel UI. Procedural chip-and-synth music with modern effects.
 
 ## 7. Controls (Decision)
-Keyboard: WASD/arrows move · E/Space/Z interact and confirm · Esc/X cancel · Tab or Esc pause menu · Shift dash · J or left mouse fire · 1–4 robot abilities · Q and F player skills · R Partner Assist · H Ask robot · M map. Gamepad: standard layout. Mouse works in every menu, in the galaxy map and in ship combat.
+Keyboard: WASD/arrows move · E/Space/Z interact and confirm · Esc/X cancel · Tab or Esc pause menu · Shift dash · 1–4 robot abilities and, in engagements, moves · Q and F player skills · R Partner Assist · H Ask robot · M map. Gamepad: standard layout. Mouse works in every menu, in the galaxy map and in ship combat.
 
 ## 8. Save
-Autosave on scene changes, at every jump arrival and after each mission. Three manual slots (bunk or pause menu, not during combat). Continue loads the newest save.
+Autosave on scene changes, at every jump arrival and after each mission. Three manual slots (bunk or pause menu, not during an engagement or ship combat). Continue loads the newest save.

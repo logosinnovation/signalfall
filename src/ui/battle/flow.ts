@@ -97,7 +97,8 @@ export function* mainFlow(m: EngagementModal): BGen {
   m.apply();
   const res = m.result!;
   if (res.outcome === 'win') jingle('engagement_won');
-  else if (res.outcome === 'lose') jingle('signal_lost');
+  // a lost Training Sim round is not a Signal lost: no loss sting
+  else if (res.outcome === 'lose' && m.setup.kind !== 'training') jingle('signal_lost');
   m.results = resultsData(m.b, res, m.before, m.seenBefore);
   m.mode = 'results';
   m.resultsT = 0;

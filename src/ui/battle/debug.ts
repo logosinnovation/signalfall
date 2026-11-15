@@ -20,7 +20,7 @@ function backdropHere(engine: Engine): string {
   return sc?.world?.biome ?? sc?.biome ?? 'barren';
 }
 
-export interface OpenOpts { species?: string | string[]; seed?: number; integrityPct?: number; music?: string }
+export interface OpenOpts { species?: string | string[]; seed?: number; integrityPct?: number; music?: string; /** Override setup.firstStrike (default: on when integrityPct < 1). */ firstStrike?: boolean }
 
 export function sampleSetup(engine: Engine, kind: string = 'wild', level?: number, o: OpenOpts = {}): EngagementSetup {
   const seed = o.seed ?? 9001 + n++;
@@ -41,7 +41,8 @@ export function sampleSetup(engine: Engine, kind: string = 'wild', level?: numbe
   if (kind === 'tutorial') return { ...base, kind: 'tutorial', tutorial: true, enemies: list(['crawler']).map((s, i) => mk(s, i, 2)) };
   const enemies = list(['crawler']).map((s, i) => mk(s, i));
   // a dented lead reads as a field-ability first strike (same intro marker the planet uses)
-  const fs = o.integrityPct !== undefined && o.integrityPct < 1 ? { intro: 'First strike! The lead robot starts dented.' } : {};
+  const dented = o.integrityPct !== undefined && o.integrityPct < 1;
+  const fs = o.firstStrike !== undefined ? { firstStrike: o.firstStrike } : dented ? { intro: 'First strike! The lead robot starts dented.', firstStrike: true } : {};
   return { ...base, kind: 'wild', enemies, ...fs };
 }
 

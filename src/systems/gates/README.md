@@ -1,8 +1,8 @@
 # Gates and hazards on foot (`src/systems/gates`)
 
 Gate solutions (who opens which gate, the visual sequence for every ability × gate type, blocker props) and hazard
-zones. **No real-time combat needed:** a planet calls these with its scene, its party actors and the `GameState`.
-`src/systems/combat` re-exports the original names unchanged, so existing scenes keep compiling.
+zones. A planet calls these with its scene, its party actors and the `GameState`. (This folder used to be part of the retired
+real-time combat module; engagements live in `src/systems/battle`.)
 
 Import from `src/systems/gates` (the barrel). Node tools and tests import the pure files directly
 (`logic.ts`, `hazards.ts`, `labels.ts`, `choose.ts`): the barrel pulls in three.js and the engine.
@@ -35,8 +35,7 @@ if (pick) {
 - `runGateSolution` plays the sequence as cutscene `gate:<id>`, saves/restores `controlled` on the `hold` actors, and
   calls `onDone` even if the cutscene is cut short. Re-entering a solved map: `applySolvedGate` (instant end state).
 - Call `addGateBlockers(scene, site)` after `loadMap` for each unsolved gate. Sequence details (props read, events,
-  `gate:opened`, `actor.data.gateBusy`) are documented in `src/systems/combat/README.md` "Gates" and in the header of
-  `sequences.ts`.
+  `gate:opened`, `actor.data.gateBusy`) are documented in the header of `sequences.ts`.
 
 ## Hazards
 `hazardTick(scene, player, state, zone, dt)` drains `state.player.health` in a `heat`/`cold`/`toxic`/`radiation`

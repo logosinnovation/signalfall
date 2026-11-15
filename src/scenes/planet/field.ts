@@ -10,7 +10,7 @@ import { ABILITIES } from '../../contracts/gameplay';
 import { FIELD_USES, gs, type FieldUse } from '../../game';
 import { statsOf, unitFromCrew, unitFromLead, writeCrew, writeLead } from '../../systems/battle';
 import { PLAYER_SKILLS, ROBOT_SLOTS } from '../../systems/gates';
-import { addStrike } from './encounters';
+import { addStrike, NOTICE_RANGE } from './encounters';
 import { unitLabel, type EncounterUnit } from './units';
 import type { PlanetScene } from './scene';
 
@@ -44,6 +44,17 @@ export class FieldAbilities {
   last = { id: '', at: -9 };
 
   constructor(private sc: PlanetScene) {}
+
+  /** The HUD tooltip for the slot just used is up (3.5 s); other bottom-centre hints step aside meanwhile. */
+  tipShown(): boolean {
+    return !!this.last.id && this.now - this.last.at < 3.5;
+  }
+
+  /** A unit is close enough that the HUD shows the field-key line (fieldhud.ts). */
+  unitsClose(): boolean {
+    const p = this.sc.player;
+    return !!p && !!this.sc.units?.live.some((u) => Math.hypot(u.actors[0]!.x - p.x, u.actors[0]!.z - p.z) < NOTICE_RANGE + 3);
+  }
 
   private get now(): number {
     return this.sc.units?.time ?? 0;

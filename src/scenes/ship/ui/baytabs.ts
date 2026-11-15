@@ -39,7 +39,8 @@ function stock(ui: UI, x: number, y: number, w: number): void {
   const short = BAY_REPAIRS.map((r) => `${itemName(r.item).split(' ')[0]!.toUpperCase()} ${have(s, r.item)}`).join('  ');
   ui.text(ui.measure(long, 'small') <= w ? long : short, x, y, { font: 'small', color: COLORS.muted });
   const tip = 'PLANET GOODS REPAIR ROBOTS. A NIGHT IN THE BUNK REPAIRS EVERYONE FREE.';
-  ui.text(ui.measure(tip, 'small') <= w ? tip : 'A NIGHT IN THE BUNK REPAIRS ALL.', x, y + 9, { font: 'small', color: COLORS.muted });
+  const tipShort = ['A NIGHT IN THE BUNK REPAIRS ALL.', 'BUNK: FREE REPAIRS.'].find((t) => ui.measure(t, 'small') <= w) ?? 'BUNK: FREE REPAIRS.';
+  ui.text(ui.measure(tip, 'small') <= w ? tip : tipShort, x, y + 9, { font: 'small', color: COLORS.muted });
 }
 
 export function repairDetail(ui: UI, r: Rect, row: Row, accent: string): void {

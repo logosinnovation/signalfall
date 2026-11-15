@@ -14,17 +14,24 @@ export interface ResultsData {
   before: Record<string, { level: number; xp: number }>;
   units: RobotUnit[];
   newSpecies: string[];
+  /** A Training Sim round: nothing was at stake, a loss is not a Signal lost. */
+  training?: boolean;
 }
 
 export function resultsData(b: BattleState, res: EngagementResult, before: ResultsData['before'], seenBefore: string[]): ResultsData {
   return {
     res, before, units: b.player.map((f) => f.unit),
     newSpecies: res.seen.filter((id) => !seenBefore.includes(id)),
+    training: b.setup.kind === 'training',
   };
 }
 
 const TITLE: Record<string, [string, string]> = {
   win: ['ENGAGEMENT WON', GOOD], lose: ['SIGNAL LOST', BAD], withdrew: ['WITHDREW', '#ffb85c'],
+};
+/** Training Sim: a cleared or ended simulation, never a Signal lost. */
+const SIM_TITLE: Record<string, [string, string]> = {
+  win: ['SIM CLEARED', GOOD], lose: ['SIMULATION ENDED', '#7fd1ff'], withdrew: ['SIM ENDED', '#7fd1ff'],
 };
 
 export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void {
@@ -35,7 +42,7 @@ export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void 
   const h = 44 + rowsH + extra + 18;
   const x = Math.round((ui.w - w) / 2);
   const y = Math.round(Math.max(8, (ui.h - h) / 2 - 20 + (1 - k) * 20));
-  const [title, color] = TITLE[d.res.outcome] ?? ['ENGAGEMENT OVER', COLORS.text];
+  const [title, color] = (d.training ? SIM_TITLE : TITLE)[d.res.outcome] ?? ['ENGAGEMENT OVER', COLORS.text];
   ui.panel(x, y, w, h, { accent: color, solid: true, alpha: Math.min(1, k * 1.5) });
   ui.text(title, x + w / 2, y + 6, { font: 'big', align: 'center', color, shadow: true });
   if (w >= 340) ui.text(`${d.res.turns} turn${d.res.turns === 1 ? '' : 's'}`, x + w - 8, y + 8, { font: 'small', align: 'right', color: COLORS.muted });
@@ -68,8 +75,8 @@ export function drawResults(ui: UI, d: ResultsData, t: number, k: number): void 
   const lost = d.res.outcome === 'lose';
   if (lost) {
     // a loss is not a reward screen: say plainly what came home
-    const msg = salv.length ? 'Kept from before the squad went down:' : 'Nothing was recovered from the field.';
-    ui.text(fit(ui, msg, w - 16, 'small'), x + 8, yy + 3, { font: 'small', color: COLORS.dim });
+    const msg = d.training ? 'The simulation ended. Your squad is restored.' : salv.length ? 'Kept from before the squad went down:' : 'Nothing was recovered from the field.';
+    ui.text(fit(ui, msg, w - 16, 'small'), x + 8, yy + 3, { font: 'small', color: d.training ? '#7fd1ff' : COLORS.dim });
     yy += 13;
   } else if (salv.length) {
     ui.text('SALVAGE', x + 8, yy + 3, { font: 'small', color: COLORS.dim });

@@ -8,6 +8,7 @@ import {
   applyEngagement, greedyAction, resolveTurn, squadUnits, startEngagement, type BattleAction, type BattleState,
 } from '../../systems/battle';
 import { fit } from '../kit';
+import { openPause } from '../pause';
 import { currentMusic, restoreMusic, trackMusic } from './audio';
 import { drawBanner } from './banner';
 import { drawCaptain } from './captain';
@@ -121,6 +122,9 @@ export class EngagementModal implements Modal {
       else if (this.queued) {
         this.menu.picked = this.queued;
         this.queued = null;
+      } else if (inp.pressed('menu') && (!inp.pressed('cancel') || !this.menu.canBack()) && openPause(this.engine)) {
+        // Tab / Start (or Esc with nothing to step back from) pauses on the player's turn; the turn waits under it
+        inp.consume('menu', 'cancel');
       } else this.menu.update(ui, v);
     } else if (inp.pressed('confirm') || inp.pointer.pressed) v.hurry = true;
     // fast-forward: hold confirm (or dash / the pointer) while the turn plays

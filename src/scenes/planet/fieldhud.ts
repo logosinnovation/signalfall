@@ -44,9 +44,15 @@ export function drawFieldHud(ui: UI, sc: PlanetScene, field: FieldAbilities): vo
     }
   }
   if (!line) return;
-  const max = Math.min(ui.w - 40, 360);
-  const tw = Math.min(max, ui.measure(line, 'small') + 12);
+  // the gap between the bottom-left status panel and the bottom-right resources panel; a wider line is lifted above
+  // them, and a long one wraps with the panel growing upward so every line sits inside it
+  const free = ui.w - 280;
+  const max = Math.min(ui.w - 24, 480);
+  const l = ui.layout(line, 'small', max - 8);
+  const lh = 7 * Math.max(1, l.lines);
+  const tw = Math.min(max, l.width + 12);
   const tx = Math.round(ui.w / 2 - tw / 2);
-  ui.panel(tx, y0 - 18, tw, 14);
-  ui.text(line, ui.w / 2, y0 - 15, { font: 'small', align: 'center', color, maxWidth: max - 8 });
+  const bottom = tw > free ? Math.min(y0 - 4, ui.h - 58) : y0 - 4;
+  ui.panel(tx, bottom - lh - 7, tw, lh + 7);
+  ui.text(line, ui.w / 2, bottom - lh - 4, { font: 'small', align: 'center', color, maxWidth: max - 8 });
 }

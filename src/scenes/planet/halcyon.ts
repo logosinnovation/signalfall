@@ -205,6 +205,8 @@ export class Halcyon {
   hud(ui: UI): void {
     const sc = this.sc;
     if (sc.inCutscene || this.step === 'done' || ui.blocking) return;
+    // the field-key tooltip / line owns the bottom centre while it is up (narrow screens lift it to this row)
+    if (sc.field.tipShown() || (ui.w - 280 < 330 && sc.field.unitsClose())) return;
     const g = (a: Parameters<UI['input']['glyph']>[0]): string => ui.input.glyph(a);
     let text = '';
     switch (this.step) {
@@ -217,7 +219,7 @@ export class Halcyon {
       default: return;
     }
     const w = Math.min(ui.w - 20, ui.measure(text, 'small') + 20);
-    const x = Math.round(ui.w / 2 - w / 2), y = ui.h - 74;
+    const x = Math.round(ui.w / 2 - w / 2), y = ui.h - 78; // clear of the field strip and a two-line tooltip
     const a = 0.75 + 0.25 * Math.sin(this.t * 2.4);
     ui.panel(x, y, w, 16, { accent: sc.accent, alpha: 0.92 });
     ui.text(text, ui.w / 2, y + 4, { font: 'small', color: '#f2f5fb', align: 'center', alpha: a });

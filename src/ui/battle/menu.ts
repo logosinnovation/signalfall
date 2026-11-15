@@ -80,6 +80,11 @@ export class CommandMenu {
     return false;
   }
 
+  /** Would cancel step back a page (false at the root or on a forced page)? */
+  canBack(): boolean {
+    return !this.forced && this.stack.length > 0;
+  }
+
   back(): boolean {
     if (this.forced || !this.stack.length) return false;
     this.page = this.stack.pop()!;

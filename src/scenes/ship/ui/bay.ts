@@ -84,13 +84,16 @@ export class BayPanel extends ShipPanel {
     const li = integrityOf(s, 'lead');
     // integrity + energy
     const bx = tx + 132;
-    const bw = Math.max(80, r.x + r.w - 16 - bx);
+    // narrow screens: the bars shrink to the room left of the panel edge; the icons stand in for the labels
+    const barRoom = r.x + r.w - 16 - bx;
+    const bw = Math.max(40, barRoom);
+    const narrow = barRoom < 90;
     ui.icon('i_integrity', bx, py - 2);
-    ui.text('INTEGRITY', bx + 18, py + 2, { font: 'small', color: COLORS.dim });
+    if (!narrow) ui.text('INTEGRITY', bx + 18, py + 2, { font: 'small', color: COLORS.dim });
     ui.text(`${li.cur}/${li.max}`, bx + bw, py + 2, { font: 'small', align: 'right', color: li.cur < li.max * 0.3 ? BAD : COLORS.text });
     ui.bar(bx, py + 10, bw, 6, this.shownInt, li.max, '#a6e07a', { segments: 10 });
     ui.icon('i_energy', bx, py + 18);
-    ui.text('ENERGY', bx + 18, py + 22, { font: 'small', color: COLORS.dim });
+    if (!narrow) ui.text('ENERGY', bx + 18, py + 22, { font: 'small', color: COLORS.dim });
     ui.text(`${s.robot.energy}/${s.robot.energyMax}`, bx + bw, py + 22, { font: 'small', align: 'right', color: COLORS.text });
     ui.bar(bx, py + 30, bw, 6, this.shownEn, s.robot.energyMax, '#6fe6ff', { segments: 10 });
     // tiers
@@ -102,7 +105,12 @@ export class BayPanel extends ShipPanel {
     pips('CHASSIS', st.chassis, tx);
     pips('CELL', st.cell, tx + 70);
     const mastered = st.abilities.filter((a) => a.tier === 2).length;
-    ui.text(`ABILITIES ${st.abilities.filter((a) => a.tier > 0).length}/${st.abilities.length} TUNED • ${mastered} MASTERED`, bx, py + 42, { font: 'small', color: COLORS.muted });
+    // narrow screens: drop words until the line fits the panel (it used to run past the right edge)
+    const tuned = `${st.abilities.filter((a) => a.tier > 0).length}/${st.abilities.length}`;
+    const room = r.x + r.w - 8 - bx;
+    const line = [`ABILITIES ${tuned} TUNED • ${mastered} MASTERED`, `${tuned} TUNED • ${mastered} MASTERED`, `${tuned} TUNED • ${mastered} MAX`]
+      .find((t) => ui.measure(t, 'small') <= room) ?? `${tuned} TUNED`;
+    ui.text(line, bx, py + 42, { font: 'small', color: COLORS.muted });
   }
 
   rows(): Row[] {
