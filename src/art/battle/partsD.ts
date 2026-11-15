@@ -48,8 +48,8 @@ export const wings: PartDef = {
 export const tank_treads: PartDef = {
   id: 'tank_treads', material: 'metal', pad: [0.12, 0, 0.12, 0],
   draw(c) {
-    const s = c.sil, th = bySize(c, 3, 4, 5, 6), y0 = s.y1 - th + 1;
-    const wd = Math.round(s.w * 0.3);
+    const s = c.sil, th = Math.max(2, Math.min(bySize(c, 3, 4, 5, 6), Math.round(s.h * 0.28))), y0 = s.y1 - th + 1;
+    const wd = Math.round(s.w * (c.size < 2 ? 0.2 : 0.3));
     const blocks: [number, number][] = c.view === 'right' ? [[s.x0 - 1, s.x1 + 1]] : [[s.x0 - 1, s.x0 + wd], [s.x1 - wd, s.x1 + 1]];
     for (const [a, b] of blocks) {
       for (let y = y0; y <= s.y1; y++) {

@@ -17,15 +17,12 @@ export const drill_nose: PartDef = {
       }
       px(c.front, p.x + l, p.y, c.m.g[2], true);
     } else if (c.view === 'down') {
-      const x = Math.round(c.sil.cx), y = Math.round(c.sil.y0 + c.sil.h * 0.6), r = bySize(c, 2, 3, 4, 5);
+      // seen from the front the drill is a short cone pointing at the viewer: lower-center, glowing tip, dark spiral
+      const x = Math.round(c.sil.cx), y = Math.round(c.sil.y0 + c.sil.h * 0.68), r = bySize(c, 2, 3, 3, 4);
+      ball(c.front, x, y, r + 1, r + 1, c.metal.d);
       ball(c.front, x, y, r, r, c.m.r);
-      for (let k = 1; k < r; k++) {
-        for (let a = 0; a < 12; a++) {
-          const th = (a / 12) * 6.28 + (c.t & 1) * 0.26;
-          if ((a + k) & 1) px(c.front, x + Math.cos(th) * k, y + Math.sin(th) * k, c.m.r[1]!);
-        }
-      }
-      px(c.front, x, y, c.m.g[2], true);
+      for (let a = 0; a < 8; a++) { const th = (a / 8) * 6.28 + (c.t & 1) * 0.4; px(c.front, x + Math.cos(th) * r, y + Math.sin(th) * r, c.m.g[1]!, true); }
+      px(c.front, x, y, c.m.g[2], true); px(c.front, x - 1, y - 1, c.m.r[4]!);
     } else {
       const p = botPt(c, 0, 2);
       poly(c.back, [[p.x - 2, p.y], [p.x, p.y + 3], [p.x + 2, p.y]], c.m.r);
@@ -89,11 +86,11 @@ export const thruster_pack: PartDef = {
       block(c.front, x, y);
       taper(c.front, x, y + h / 2, x - fl, y + h / 2, h * 0.6, 1, c.m.g, true);
     } else {
-      const L = c.view === 'up' ? c.front : c.back;
+      const L = c.front;
       for (const sd of [-1, 1] as const) {
         const p = c.view === 'up'
           ? { x: Math.round(s.cx + sd * s.w * 0.25), y: s.y0 + Math.round(s.h * 0.55) }
-          : { ...sidePt(c, sd, 0.15, 1), y: sidePt(c, sd, 0.15, 1).y - 3 };
+          : { x: sidePt(c, sd, 0.3, -1).x + sd * Math.ceil(w / 2), y: sidePt(c, sd, 0.3, 0).y };
         block(L, p.x - Math.floor(w / 2), p.y);
         taper(L, p.x, p.y + h, p.x, p.y + h + fl, w, 1, c.m.g, true);
       }

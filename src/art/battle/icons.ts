@@ -2,6 +2,7 @@
 import type { PixelImage } from '../../contracts/art';
 import { type Color, PAL, RampSet, autoOutline, circle, createImage, line, plot, polygon, rect, stamp } from '../lib/index';
 import { defineIcon } from '../lib/registry';
+import { ICON_DEFS_B } from './iconsB';
 
 const RS = new RampSet([PAL.steel, PAL.cyan, PAL.amber, PAL.orange, PAL.violet, PAL.red, PAL.green, PAL.magenta, PAL.olive]);
 const W = '#f4f8ff';
@@ -163,7 +164,7 @@ function corroded(g: PixelImage): void {
 const DEFS: Record<string, (g: PixelImage) => void> = {
   i_type_kinetic: kinetic, i_type_thermal: thermal, i_type_cryo: cryo, i_type_ion: ion, i_type_signal: signal,
   i_status_overheat: overheat, i_status_frozen: frozen, i_status_shorted: shorted, i_status_jammed: jammed,
-  i_status_corroded: corroded,
+  i_status_corroded: corroded, ...ICON_DEFS_B,
 };
 export const BATTLE_ICON_IDS: readonly string[] = Object.keys(DEFS);
 

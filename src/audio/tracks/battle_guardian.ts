@@ -1,0 +1,76 @@
+// Guardian engagement theme: G phrygian, 112 bpm, sawlead over fm bass, taiko and urgent drums. The call, darkened.
+
+import type { TrackDef } from '../notation';
+import { CALL } from './story';
+
+export const guardian: TrackDef = {
+  id: 'guardian',
+  bpm: 112,
+  key: 43,
+  mode: 'phrygian',
+  seed: 77,
+  inst: { lead: 'sawlead', harm: 'brass', pad: 'pad:0.4', bass: 'sub', drive: 'fmbass', arp: 'pulse:0.125', fx: 'bell' },
+  shift: { lead: 12, harm: 12 },
+  mix: {
+    lead: { g: 0.75, rev: 0.3, del: 0.2 },
+    harm: { g: 0.4, rev: 0.3 },
+    pad: { g: 0.6 },
+    arp: { g: 0.42, del: 0.4 },
+    bass: { g: 1 },
+    drive: { g: 0.8 },
+    fx: { g: 0.6 },
+  },
+  tiers: { arp: [0.3, 0.7], harm: [0.4, 0.7] },
+  phrases: {
+    call: CALL,
+    gm: "call b3'e 2'e 1'e 2'e b3'q 5q  b2'e 1'e 7e 1'e 5q 4q  5e 5e b7e 1'e b2'q 1'q",
+    gn: "call@1 5'e b6'e 5'e 4'e 5'q 2'q  b3'q 2'q 1'q 7q  b2'h 1'h",
+    go: "5q 5e 1'e 5q 1'q  b6q b6e 1'e b6q 4'q  5q 5e 7e 5q b2'q  1'h b2'q 1'q",
+    gp: "1'q. 5e 1'q 5q  b6q. 5e 4q b6q  5q. 4e b3q 4q  5h b2'q 7q",
+    gq: "1e 1e 1e re b2e 1e 1e re  1e 1e 1e re b2e 1e 7,e 1e  b6,e b6,e b6,e re 1e b6,e b6,e re  5,e 5,e 5,e re b6,e 5,e 4,e 5,e",
+  },
+  sections: {
+    intro: { chords: '0m 1M 0m 5dim', bass: 'heartbeat', pad: 'swell', drums: 'taiko', fill: 4, fx: 'call .3' },
+    A: {
+      chords: '0m 1M 0m 5dim 0m 1M 8M 7M',
+      lead: 'gm gn',
+      bass: 'ostinato',
+      drive: 'pulse4',
+      pad: 'push',
+      drums: 'urgent',
+      arp: 'up',
+    },
+    B: {
+      chords: '8M 7M 0m 1M 8M 7M 1M 7sus4',
+      lead: 'go gp',
+      harm: 'go gp',
+      bass: 'drive',
+      pad: 'push',
+      drums: 'rush',
+      arp: 'broken',
+      crash: true,
+    },
+    A2: {
+      chords: '0m 1M 0m 5dim 0m 1M 8M 7M',
+      lead: 'gm gn',
+      harm: 'gm gn',
+      bass: 'ostinato',
+      drive: 'pulse4',
+      pad: 'push',
+      drums: 'urgent',
+      arp: 'gallop',
+      crash: true,
+    },
+    C: {
+      chords: '0m 1M 8M 7M',
+      lead: 'gq',
+      bass: 'gallop',
+      pad: 'stab',
+      drums: 'epic',
+      arp: 'up',
+      crash: true,
+    },
+  },
+  form: ['intro', 'A', 'B', 'A2', 'C', 'B'],
+  loopFrom: 1,
+};

@@ -400,6 +400,132 @@ const R: Record<SfxId, Recipe> = {
     for (let i = 0; i < ns.length; i++) F(s, hz(ns[i]), 3, 1, 0.5, 0.12, { t: i * 0.085, rev: 0.4 });
     T(s, 'sine', hz(57), hz(57), 0.8, 0.1, { t: 0.1, hold: 0.4, a: 0.05, r: 0.3 });
   },
+
+  // ---------------------------------------------------------------- engagements
+  battle_start: (s) => {
+    N(s, 'white', 'bandpass', 400, 5000, 0.45, 0.2, { a: 0.1, q: 1 });
+    N(s, 'white', 'highpass', 2000, 5000, 0.2, 0.14, { t: 0.4 });
+    T(s, 'sawtooth', 100, 400, 0.45, 0.1, { lp: 1500, a: 0.1 });
+    T(s, 'sine', 90, 40, 0.3, 0.32, { t: 0.42 });
+    F(s, 1500, 3.5, 1, 0.4, 0.07, { t: 0.45, rev: 0.4 });
+  },
+  battle_end: (s) => {
+    N(s, 'white', 'bandpass', 4000, 300, 0.4, 0.16, { q: 1 });
+    T(s, 'sine', 400, 120, 0.3, 0.14);
+    F(s, 900, 2.76, 1.2, 0.35, 0.08, { t: 0.1, rev: 0.4 });
+  },
+  hit_kinetic: (s) => {
+    N(s, 'white', 'bandpass', 1800, 900, 0.06, 0.3, { q: 1 });
+    T(s, 'sine', 180, 55, 0.14, 0.4);
+    T(s, 'square', 500, 150, 0.05, 0.1, { lp: 2500 });
+  },
+  hit_thermal: (s) => {
+    N(s, 'white', 'highpass', 1500, 5000, 0.35, 0.18, { a: 0.03 });
+    T(s, 'sawtooth', 500, 90, 0.3, 0.16, { lp: 2000 });
+    N(s, 'brown', 'lowpass', 600, 120, 0.25, 0.3);
+    T(s, 'sine', 120, 50, 0.2, 0.3);
+  },
+  hit_cryo: (s) => {
+    F(s, 2200, 3.5, 2, 0.4, 0.14, { rev: 0.4 });
+    F(s, 3300, 2.76, 1.5, 0.3, 0.1, { t: 0.03, rev: 0.4 });
+    N(s, 'white', 'highpass', 5000, 5000, 0.08, 0.2);
+    T(s, 'sine', 160, 70, 0.14, 0.26);
+  },
+  hit_ion: (s) => {
+    T(s, 'square', 2400, 200, 0.14, 0.15, { lp: 6000 });
+    N(s, 'white', 'bandpass', 3000, 600, 0.18, 0.2, { q: 2, trem: [60, 0.8] });
+    T(s, 'sine', 140, 60, 0.16, 0.3);
+  },
+  hit_signal: (s) => {
+    T(s, 'sine', 880, 880, 0.2, 0.15, { rev: 0.3 });
+    T(s, 'sine', 1320, 1320, 0.2, 0.12, { t: 0.06, rev: 0.3 });
+    N(s, 'white', 'bandpass', 2500, 1500, 0.15, 0.14, { q: 3, trem: [40, 0.9] });
+    T(s, 'sine', 150, 60, 0.12, 0.26);
+  },
+  hit_overload: (s) => {
+    N(s, 'white', 'lowpass', 5000, 150, 0.7, 0.4, { rev: 0.4 });
+    T(s, 'sine', 120, 30, 0.6, 0.55);
+    T(s, 'sawtooth', 600, 80, 0.35, 0.18, { lp: 3000 });
+    N(s, 'white', 'highpass', 3000, 3000, 0.08, 0.3);
+    F(s, 1760, 3.5, 1.5, 0.6, 0.12, { t: 0.08, rev: 0.5 });
+    F(s, 2637, 3.5, 1.5, 0.6, 0.09, { t: 0.14, rev: 0.5 });
+  },
+  hit_dampened: (s) => {
+    N(s, 'brown', 'lowpass', 500, 150, 0.12, 0.26);
+    T(s, 'sine', 100, 55, 0.14, 0.3);
+  },
+  hit_direct: (s) => {
+    N(s, 'white', 'highpass', 4000, 4000, 0.05, 0.34);
+    T(s, 'square', 1800, 300, 0.07, 0.16, { lp: 5000 });
+    T(s, 'sine', 200, 50, 0.2, 0.42);
+    F(s, 2400, 3.5, 2, 0.3, 0.1, { t: 0.02, rev: 0.3 });
+  },
+  move_miss: (s) => {
+    N(s, 'white', 'bandpass', 3000, 700, 0.18, 0.16, { a: 0.03, q: 1 });
+    T(s, 'sine', 700, 350, 0.15, 0.07);
+  },
+  move_charge: (s) => {
+    T(s, 'sawtooth', 120, 600, 0.6, 0.1, { lp: 2500, a: 0.1 });
+    T(s, 'sine', 240, 1200, 0.6, 0.14, { a: 0.1 });
+    N(s, 'white', 'bandpass', 500, 4000, 0.6, 0.1, { a: 0.2, q: 2 });
+  },
+  status_overheat: (s) => {
+    N(s, 'white', 'highpass', 3000, 7000, 0.5, 0.14, { a: 0.05 });
+    T(s, 'sawtooth', 300, 150, 0.4, 0.1, { lp: 1200, trem: [18, 0.6] });
+    T(s, 'sine', 1800, 2200, 0.3, 0.07, { t: 0.1 });
+  },
+  status_frozen: (s) => {
+    F(s, 3000, 3.5, 1.5, 0.5, 0.1, { rev: 0.5 });
+    F(s, 4500, 2.76, 1, 0.4, 0.07, { t: 0.06, rev: 0.5 });
+    N(s, 'white', 'highpass', 6000, 6000, 0.12, 0.15);
+    T(s, 'sine', 90, 60, 0.3, 0.18, { t: 0.1 });
+  },
+  status_shorted: (s) => {
+    for (let i = 0; i < 4; i++) T(s, 'square', 1800 - i * 300, 600, 0.04, 0.1, { t: i * 0.05, lp: 5000 });
+    N(s, 'white', 'bandpass', 2500, 1800, 0.25, 0.14, { q: 2, trem: [50, 0.9] });
+  },
+  status_jammed: (s) => {
+    T(s, 'square', 700, 700, 0.1, 0.1, { lp: 2500 });
+    T(s, 'square', 700, 700, 0.1, 0.1, { t: 0.14, lp: 2500 });
+    N(s, 'white', 'bandpass', 1500, 1500, 0.3, 0.14, { q: 0.8, t: 0.1 });
+    T(s, 'sawtooth', 110, 90, 0.2, 0.1, { t: 0.2, lp: 500 });
+  },
+  status_corroded: (s) => {
+    N(s, 'pink', 'bandpass', 4000, 1200, 0.45, 0.18, { q: 1.5, trem: [30, 0.7] });
+    T(s, 'sawtooth', 250, 120, 0.4, 0.08, { lp: 900 });
+    N(s, 'white', 'highpass', 5000, 5000, 0.2, 0.08, { t: 0.2 });
+  },
+  stat_up: (s) => {
+    const ns = [67, 72, 76];
+    for (let i = 0; i < ns.length; i++) T(s, 'triangle', hz(ns[i]), hz(ns[i]), 0.15, 0.16, { t: i * 0.06, rev: 0.25 });
+    F(s, hz(91), 3.5, 1, 0.3, 0.06, { t: 0.18, rev: 0.4 });
+  },
+  stat_down: (s) => {
+    const ns = [76, 71, 65];
+    for (let i = 0; i < ns.length; i++) T(s, 'triangle', hz(ns[i]), hz(ns[i]) * 0.97, 0.18, 0.15, { t: i * 0.07, lp: 2500 });
+    T(s, 'sine', 110, 60, 0.2, 0.15, { t: 0.15 });
+  },
+  battle_swap: (s) => {
+    N(s, 'white', 'bandpass', 1200, 3500, 0.12, 0.16, { a: 0.02, q: 1 });
+    N(s, 'white', 'bandpass', 3500, 800, 0.14, 0.14, { t: 0.12, q: 1 });
+    T(s, 'sine', 400, 800, 0.1, 0.1);
+    T(s, 'sine', 800, 400, 0.12, 0.1, { t: 0.12 });
+  },
+  battle_withdraw: (s) => {
+    N(s, 'white', 'bandpass', 3000, 400, 0.45, 0.16, { q: 0.8 });
+    T(s, 'triangle', 600, 200, 0.4, 0.12);
+    T(s, 'sine', 300, 100, 0.3, 0.1, { t: 0.2 });
+  },
+  xp_tick: (s) => {
+    T(s, 'square', 1500, 1500, 0.03, 0.09, { lp: 6000 });
+    T(s, 'sine', 3000, 3000, 0.04, 0.05);
+  },
+  core_launch: (s) => {
+    T(s, 'sine', 300, 1800, 0.35, 0.16, { a: 0.02 });
+    N(s, 'white', 'bandpass', 1000, 4500, 0.3, 0.14, { a: 0.03, q: 1 });
+    T(s, 'sine', 120, 50, 0.2, 0.3);
+    F(s, 2200, 3.5, 1, 0.35, 0.07, { t: 0.3, rev: 0.4 });
+  },
 };
 
 /** Cosmetic pitch variation (fraction either way), per id. Musical cues stay close to pitch. */
@@ -428,6 +554,11 @@ const JITTER: Partial<Record<SfxId, number>> = {
   ship_laser: 0.06,
   tool_fire: 0.07,
   hit_enemy: 0.08,
+  stat_up: 0.005,
+  stat_down: 0.005,
+  xp_tick: 0.01,
+  hit_kinetic: 0.06,
+  hit_direct: 0.04,
   turret: 0.05,
   dog_bark: 0.08,
 };

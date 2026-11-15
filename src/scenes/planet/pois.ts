@@ -174,7 +174,7 @@ function fragment(sc: PlanetScene, p: PlanetPoi): void {
 function nest(sc: PlanetScene, p: PlanetPoi): void {
   if (isTaken(sc.worldIndex, p.id)) return;
   const group = p.group ?? p.id;
-  const guardsDown = (): boolean => (sc.nestGroups.get(group) ?? []).every((e) => e.state === 'disabled' || e.state === 'gone' || e.state === 'rebooting' || e.state === 'leaving');
+  const guardsDown = (): boolean => !sc.units?.live.some((u) => u.plan.group === group);
   sc.addInteractable({
     id: `poi:${p.id}`, x: p.x, z: p.z + 0.9, radius: 1.6, label: sc.peaceful ? 'Strip the dormant cradle for parts' : 'Power down the charging cradle',
     enabled: () => sc.restored || guardsDown(),

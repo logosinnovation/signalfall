@@ -2,7 +2,7 @@
 // galaxy, the viewscreen shows the world below or Nova's hangar while docked), Quarters (bunk: sleep, heal, save),
 // Robot Healing Bay (the robot docks in the cradle), Fabricator (the robot works the bench), Comms, Cargo, crew
 // stations (Engines, Shields, Weapons, Sensors), and the Shuttle Bay drop pod (descend per docs/FLOW.md).
-// Arrival states: first boarding (docked), { arrived }, { returned }, { evac }, { spawn }, { resume }.
+// Arrival states: first boarding (docked), { arrived }, { returned }, { evac }, { signalLost } (wake in the bunk), { spawn }, { resume }.
 
 import {
   camFollow, camPan, camZoom, choose, say, shake, tween, walkTo,
@@ -14,7 +14,9 @@ import type { JingleId, MusicId, SfxId } from '@/contracts/audio';
 import type { ShipSystemId } from '@/contracts/state';
 import {
   GameScene, autosave, emitChange, gs, isFlag, jingleSafe, log, nextMorning, save, setFlag, setHealth, setObjective, sfxSafe,
+  type SignalLostWake,
 } from '@/game';
+import { restoreUnit, unitFromCrew, unitFromLead, writeCrew, writeLead } from '@/systems/battle';
 import { CORA_QUIPS, getBeat, getComm, getShard, pickComm, runBeat, type Beat } from '@/data/story';
 import { getWorld, sectorOf } from '@/systems/galaxy';
 import { recordComm, recordShard, heardComms, bump } from '@/game/ext/ship';
@@ -33,6 +35,8 @@ export interface ShipParams {
   arrived?: boolean;
   returned?: number;
   evac?: number;
+  /** Signal lost: wake in the bunk (src/game/signal.ts). */
+  signalLost?: SignalLostWake;
   spawn?: string;
   resume?: boolean;
   dev?: boolean;
@@ -52,6 +56,23 @@ const BIOME_SKY: Record<Biome, [string, string]> = {
   gas: ['#e8c48a', '#8a5a2a'], desert: ['#eed6a4', '#9b7250'], jungle: ['#46913f', '#1f6d2c'], barren: ['#a5a2b3', '#454257'],
   toxic: ['#b8d84a', '#3a4a1a'], crystal: ['#c8f8ff', '#6a3fb5'],
 };
+
+/** A night in the bunk repairs every robot aboard (engagement integrity, energy, status). */
+function repairAllRobots(): void {
+  const s = gs();
+  try {
+    const lead = unitFromLead(s);
+    restoreUnit(lead);
+    writeLead(s, lead);
+    for (const c of s.ship.crew) {
+      const u = unitFromCrew(c);
+      restoreUnit(u);
+      writeCrew(c, u);
+    }
+  } catch (e) {
+    console.warn('[ship] robot repair failed', e);
+  }
+}
 
 function audio(fn: () => void): void {
   try {
@@ -101,7 +122,7 @@ export class ShipScene extends GameScene {
     this.loadGameMap(buildMap({ viewSprite: view, sky, night: nightTime }), { pressurized: true });
 
     const at = p.spawn
-      ?? (p.boarding ? 'airlock' : p.arrived ? 'bridge' : p.returned !== undefined ? 'shuttle' : p.evac !== undefined ? 'bunk' : undefined)
+      ?? (p.boarding ? 'airlock' : p.arrived ? 'bridge' : p.returned !== undefined ? 'shuttle' : p.evac !== undefined || p.signalLost ? 'bunk' : undefined)
       ?? (p.resume && s.location.scene === 'ship' ? s.location.spawn : undefined)
       ?? (this.docked ? 'airlock' : 'start');
     this.spawnParty(at, { partner: false });
@@ -127,6 +148,7 @@ export class ShipScene extends GameScene {
 
     // arrival states
     if (!isFlag('cora_met')) this.cutscene(this.firstBoarding(), 'cora');
+    else if (p.signalLost) this.cutscene(this.signalWake(p.signalLost), 'signal_lost');
     else if (p.evac !== undefined) this.cutscene(this.evacWake(p.evac), 'evac');
     else if (p.returned !== undefined) this.cutscene(this.welcomeBack(p.returned), 'returned');
     else if (p.arrived) this.cutscene(this.arrival(), 'arrived');
@@ -304,6 +326,32 @@ export class ShipScene extends GameScene {
     setObjective(`Rest in your bunk, then repair {robot} in the {c:violet}Healing Bay{/c}`);
   }
 
+  /** Signal lost: CORA brought everyone home; wake in the bunk (health 100%, robots at the floor, scrap lost). */
+  private *signalWake(w: SignalLostWake): Co {
+    const s = gs();
+    this.night.a = 1;
+    this.night.text = 'Signal lost';
+    this.night.sub = w.world > 0 ? `Recovered from ${worldName(w.world)} • Day ${s.clock.day}` : `Day ${s.clock.day}`;
+    this.ui.hudVisible = false;
+    if (this.player) this.teleportPlayer(P.sleepAt.x, P.sleepAt.z, 'down');
+    this.snapParty();
+    this.player?.play('ko', { then: 'hold' });
+    yield this.engine.fast ? 0 : 1.6;
+    sfxSafe('wake');
+    yield* this.nightUp(1.6);
+    this.player?.play(null);
+    this.ui.hudVisible = true;
+    this.particles.burst('sparkles', P.sleepAt.x, 0.8, P.sleepAt.z, 10, { radius: 0.6, color: '#6fe6ff' });
+    if (w.scrapLost > 0) this.ui.toast(`Recovery cost: -${w.scrapLost} scrap`, 'i_scrap', 5);
+    yield* say('cora', [
+      'Good morning. You are in your bunk, and everyone came home.',
+      'Your robots are at half integrity. The Robot Bay can do the rest, or a proper night of sleep.',
+    ]);
+    yield* say('robot', w.reason === 'hazard' ? 'You stopped answering. Please do not do that again.' : 'We will be ready next time. I have been running the fight back in my head.');
+    yield* this.greetNewCrew();
+    setObjective('Repair your robots in the {c:violet}Robot Bay{/c}, or sleep in your {c:amber}bunk{/c}');
+  }
+
   private *greetNewCrew(): Co {
     const s = gs();
     const seen = Number(s.ext[EXT_CREW_SEEN] ?? 0) || 0;
@@ -376,6 +424,7 @@ export class ShipScene extends GameScene {
     setHealth(100);
     nextMorning();
     s.robot.energy = s.robot.energyMax;
+    repairAllRobots();
     let patched = 0;
     if (!first) {
       const staffed = s.ship.crew.filter((c) => c.station).length;

@@ -53,7 +53,7 @@ export function gateDoer(party: GateParty, ability: string, byPartner: boolean):
 export function payGateScrap(state: GameState, cost: number): { paid: boolean; text: string } {
   if (state.ship.scrap >= cost) {
     state.ship.scrap -= cost;
-    return { paid: true, text: `Construct: −${cost} scrap` };
+    return { paid: true, text: `Construct: -${cost} scrap` };
   }
   return { paid: false, text: 'Low on scrap: built from salvage' };
 }

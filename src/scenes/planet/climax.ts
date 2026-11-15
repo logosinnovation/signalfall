@@ -1,6 +1,7 @@
-// The relay climax: SIGNAL TUNING -> REBOOT DEFENSE -> RESTORED. One code path for play and tests:
-// restoreRelay(scene, { skipTuning, skipDefense }) — in fast mode (tests) both skips default on, so the whole climax
-// runs inside one cutscene and the scripted playthrough can pump it to the end. The RESTORED sequence writes the
+// The relay climax: SIGNAL TUNING -> RELAY GUARDIAN (an engagement) -> RESTORED. One code path for play and tests:
+// restoreRelay(scene, { skipTuning, skipGuardian, force }) — in fast mode (tests) tuning is skipped by default; the
+// Guardian is always fought (auto-resolved in fast mode) unless skipGuardian. Losing it is Signal lost (the relay
+// stays unrestored). The whole climax runs inside one cutscene, so the scripted playthrough can pump it. The RESTORED sequence writes the
 // state first (restored worlds, stats, role objective, lighthouses, phases, rewards), then plays the show: a beam of
 // light into the sky, the jingle, the comm clearing into a transmission beat, colonists celebrating.
 
@@ -16,13 +17,16 @@ import { bankLedger, bumpRoleObjective, restoreRewards } from './mission';
 import { CELEBRATE, dollSpeaker, playBeat } from './beats';
 import { runTuning } from './tuning';
 import { lootText } from './pois';
-import { Defense, defenseOpts } from './defense';
+import { fightGuardian, type ForcedOutcome } from './engage';
 import { lighthouseSpot } from './layouts';
 import type { PlanetScene } from './scene';
 
 export interface RestoreOpts {
   skipTuning?: boolean;
-  skipDefense?: boolean;
+  /** Debug only: restore without the Guardian engagement. */
+  skipGuardian?: boolean;
+  /** Debug only: force the Guardian engagement's outcome. */
+  force?: ForcedOutcome;
 }
 
 const TUNE_FAILS = 'planet.tuneFails';
@@ -33,19 +37,14 @@ export function* relayInteract(sc: PlanetScene): Co {
     yield* say('robot', `Carrier steady. ${sc.world.name} is talking again.`);
     return;
   }
-  if (sc.defense) {
-    yield* say('robot', 'Reboot in progress. Keep the machines off the tower!');
-    return;
-  }
   yield* restoreRelay(sc, {});
 }
 
-/** Run the climax from the relay console. In fast mode tuning and defense are skipped unless told otherwise. */
+/** Run the climax from the relay console. In fast mode tuning is skipped unless told otherwise. */
 export function* restoreRelay(sc: PlanetScene, o: RestoreOpts): Co {
   if (sc.restored || sc.climaxRunning) return;
   const fast = sc.engine.fast;
   const skipTuning = o.skipTuning ?? fast;
-  const skipDefense = o.skipDefense ?? fast;
   sc.climaxRunning = true;
   const R = sc.layout.relay;
   const role: Role = gs().player.role ?? 'engineer';
@@ -81,32 +80,20 @@ export function* restoreRelay(sc: PlanetScene, o: RestoreOpts): Co {
     sc.relayFx.lightBase();
     sc.particles.burst('sparkles', R.x, 2.5, R.z, 30, { radius: 1.2, color: '#6fe6ff' });
     if (!fast) yield* camZoom(1, 0.4);
-    // ── REBOOT DEFENSE ──
-    if (!skipDefense && sc.combat) {
-      yield* say('robot', getHint(gs().robot.role ?? role, 'reboot_defense', sc.worldIndex));
-      if (sc.halcyon) yield* sc.halcyon.beforeDefense();
-      sc.defense = new Defense(sc, sc.combat, sc.layout, defenseOpts(sc.world.difficulty, sc.isHalcyon), sc.world.seed);
-      sc.ui.toast('Defend the relay while it reboots!', 'i_relay');
-      sc.setMissionObjective();
-      if (sc.player) yield* camFollow(sc.player, 0.5);
-      return; // the scene ticks the defense; finishDefense runs when the ring is full
+    // ── RELAY GUARDIAN ──
+    if (!o.skipGuardian) {
+      sc.setMissionObjective('guardian');
+      const won = yield* fightGuardian(sc, o.force);
+      if (!won) {
+        sc.setMissionObjective();
+        if (sc.player && !sc.leaving) yield* camFollow(sc.player, 0.5);
+        return;
+      }
     }
     yield* restoredSequence(sc);
   } finally {
-    if (!sc.defense) sc.climaxRunning = false;
+    sc.climaxRunning = false;
   }
-}
-
-/** Called by the scene when the defense ring fills. */
-export function* finishDefense(sc: PlanetScene, d: Defense): Co {
-  // the machines that converged on the tower stand down
-  for (const e of sc.combat?.enemies ?? []) {
-    if (e.state === 'gone') continue;
-    sc.particles.burst('sparkles', e.actor.x, 0.8, e.actor.z, 10, { radius: 0.4, color: '#6fe6ff' });
-  }
-  void d;
-  yield* restoredSequence(sc);
-  sc.climaxRunning = false;
 }
 
 /** The world's thanks speaker (inline, paper-doll portrait when a colonist exists). */
@@ -167,8 +154,7 @@ export function* restoredSequence(sc: PlanetScene): Co {
   const R = sc.layout.relay;
   const s = gs();
   // the hushed machines stand down as the carrier comes back
-  for (const e of sc.combat?.enemies ?? []) if (e.state !== 'gone') sc.particles.burst('sparkles', e.actor.x, 0.8, e.actor.z, 12, { radius: 0.4, color: '#6fe6ff' });
-  sc.combat?.clearEnemies();
+  sc.calmUnits();
   // ── the beam ──
   yield* sc.look(R.x, R.z + 1, 0.7);
   if (!fast) yield* camZoom(1.25, 0.8);

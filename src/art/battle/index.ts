@@ -15,3 +15,5 @@ export function installBattleArt(): void {
 }
 /** Alias so this folder also matches the `install()` convention of the other art folders. */
 export const install = installBattleArt;
+export { battleFx, BATTLE_FX_IDS } from './fx';
+export type { BattleFx } from './fx';

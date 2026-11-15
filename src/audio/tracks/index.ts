@@ -2,6 +2,9 @@ import type { MusicId } from '../../contracts/audio';
 import type { TrackDef } from '../notation';
 import * as story from './story';
 import * as field from './field';
+import * as battle from './battle';
+import { guardian } from './battle_guardian';
+import { warden } from './battle_warden';
 
 const ALL: Record<MusicId, TrackDef> = {
   title: story.title,
@@ -17,6 +20,9 @@ const ALL: Record<MusicId, TrackDef> = {
   planet_hot: field.planet_hot,
   planet_strange: field.planet_strange,
   combat: field.combat,
+  engagement: battle.engagement,
+  guardian,
+  warden,
   shipcombat: field.shipcombat,
   finale: field.finale,
   ending: field.ending,

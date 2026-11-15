@@ -1,35 +1,38 @@
 // The planet mission scene { world }: the core gameplay loop. Lands the party (shuttle cutscene), builds the
-// generated or authored layout, runs field combat and banks its rewards, gates (own ability or Partner Assist),
-// zones, points of interest, colonists, Lighthouse keepers, trade at restored colonies, the relay climax (SIGNAL
-// TUNING -> REBOOT DEFENSE -> RESTORED) and leaving by the landing beacon. Halcyon (world 1) runs the tutorial.
+// generated or authored layout, places encounter units (touch one: a turn-based engagement, units.ts/engage.ts),
+// gates (own ability or Partner Assist), zones and hazards (health 0 = Signal lost), points of interest, colonists,
+// Lighthouse keepers, trade at restored colonies, the relay climax (SIGNAL TUNING -> RELAY GUARDIAN -> RESTORED) and
+// leaving by the landing beacon. Halcyon (world 1) runs the tutorial. No real-time combat on planets.
 
 import {
   banner, camFollow, camPan, choose, fadeOut, say, sfx, walkTo, type Actor, type Co, type Engine, type Interactable, type UI,
 } from '../../engine';
 import { ABILITIES, GATE_LABEL, type GateSite, type Hazard, type WorldInfo } from '../../contracts/gameplay';
-import { PARTNER_ROLE, ROLE_COLOR, type CrewMember, type Role } from '../../contracts/state';
+import { PARTNER_ROLE, ROLE_COLOR, type Role } from '../../contracts/state';
 import { SECTOR_NAMES } from '../../contracts/gameplay';
 import {
-  attachCombat, addGateBlockers, applySolvedGate, canSolve, constructScrap, performGateSolution, sequenceFor, ROBOT_SLOTS, PLAYER_SKILLS,
-  type CombatController, type EnemyHandle,
-} from '../../systems/combat';
+  addGateBlockers, applySolvedGate, canSolve, constructScrap, gateDoer, hazardTick, payGateScrap, performGateSolution, pickGateSolution, sequenceFor,
+} from '../../systems/gates';
+import { ROBOT_SLOTS, PLAYER_SKILLS } from '../../systems/combat/defs';
 import { getStoryline, LIGHTHOUSES, WORLD } from '../../systems/galaxy';
 import type { Storyline } from '../../systems/galaxy';
 import { regionAt, type PlanetLayout, type PlanetPoi } from '../../systems/planetgen';
 import { gateContext, getHint, lighthouseBeat, pickBanter, type BanterContext, type HintContext } from '../../data/story';
 import {
-  GameScene, addRobotXp, autosave, gs, isFlag, log, partnerRole, setObjective, textVars,
+  GameScene, addRobotXp, autosave, gs, isFlag, log, partnerRole, setObjective, signalLost, signalLostActive, textVars, type SignalLostReason,
 } from '../../game';
 import { KEEPERS, layoutFor, lighthouseSpot, worldInfo, type KeeperDef } from './layouts';
 import {
-  bankLedger, isRestored, isTaken, ledger, ledgerAdd, ledgerCount, loseLedger, markTaken, worldMission, type WorldMission,
+  bankLedger, isRestored, isTaken, ledger, ledgerCount, worldMission, type WorldMission,
 } from './mission';
-import { dollSpeaker, EVAC_LINES, GATE_WAIT, HALCYON_EARLY_LEAVE, playBeat } from './beats';
+import { dollSpeaker, GATE_WAIT, HALCYON_EARLY_LEAVE, playBeat } from './beats';
 import { Shuttle } from './shuttle';
 import { RelayFx } from './relayfx';
 import { Zones } from './zones';
-import { Defense } from './defense';
-import { relayInteract, finishDefense } from './climax';
+import { relayInteract } from './climax';
+import { planEncounters } from './encounters';
+import { EncounterUnits } from './units';
+import { engageUnit } from './engage';
 import { setupPois } from './pois';
 import { Halcyon } from './halcyon';
 
@@ -63,11 +66,15 @@ export class PlanetScene extends GameScene {
   storyline!: Storyline;
   role: Role = 'engineer';
   partnerRole: Role = 'scout';
-  combat: CombatController | null = null;
+  /** Encounter units on the map (null on a restored world). */
+  units: EncounterUnits | null = null;
+  /** Debug: engagements resolve automatically (greedy policy) even outside fast mode. */
+  autoEngage = false;
+  /** The relay Guardian on the map during its build-up. */
+  guardianActor: Actor | null = null;
   relayFx!: RelayFx;
   shuttle: Shuttle | null = null;
   zones: Zones | null = null;
-  defense: Defense | null = null;
   halcyon: Halcyon | null = null;
   keeper: KeeperDef | null = null;
   keeperActor: Actor | null = null;
@@ -81,14 +88,12 @@ export class PlanetScene extends GameScene {
   gates: GateRt[] = [];
   relayIt: Interactable | null = null;
   colonistActors: Actor[] = [];
-  readonly nestGroups = new Map<string, EnemyHandle[]>();
   /** Things to stop on teardown. */
   readonly disposers: (() => void)[] = [];
   private offs: (() => void)[] = [];
   private askN = 0;
   private banterT = 55;
   private banterN = 0;
-  private lastAggro = false;
   private midPlayed = false;
   private t = 0;
 
@@ -150,20 +155,14 @@ export class PlanetScene extends GameScene {
       this.run(this.relayFx.beamUp(), 'beam');
     }
 
-    // combat
-    const pl = this.player!, rb = this.robot!;
-    this.combat = attachCombat(this, {
-      state: s, player: pl, robot: rb, partner: this.juno ?? undefined, partnerRobot: this.partnerBot ?? undefined,
-      role: this.role, partnerRole: this.partnerRole, landingZone: { x: L.x, z: L.z },
-    });
-    if (this.partner) this.partnerPaused = true; // combat's partner brains drive Juno and their robot
-    if (!this.restored) this.spawnEnemies();
+    // encounter units (Juno and both robots simply follow: no combat brains)
+    if (!this.restored) this.spawnUnits();
 
     this.setupGates();
     this.setupKeeper();
     setupPois(this);
     this.zones = new Zones(this, this.layout, (id) => this.gateSolved(id), () => this.restored, this.role);
-    this.listen();
+
 
     // relay + beacon (stable ids: autoplay fires them from anywhere)
     const R = this.layout.relay;
@@ -185,10 +184,10 @@ export class PlanetScene extends GameScene {
     }
   }
 
-  setMissionObjective(): void {
+  setMissionObjective(mode?: 'guardian'): void {
     const R = this.layout.relay;
-    if (this.relayIt) this.relayIt.def.label = this.restored ? 'Relay console' : this.defense ? 'Relay rebooting: defend it' : 'Restore the relay';
-    if (this.defense && !this.restored) setObjective('Defend the {c:cyan}relay{/c} while it reboots', { scene: 'planet', x: R.x, z: R.z });
+    if (this.relayIt) this.relayIt.def.label = this.restored ? 'Relay console' : 'Restore the relay';
+    if (mode === 'guardian' && !this.restored) setObjective('Beat the {c:magenta}relay Guardian{/c}', { scene: 'planet', x: R.x, z: R.z });
     else if (!this.restored) setObjective(`Restore the {c:cyan}${this.world.name} relay{/c}`, { scene: 'planet', x: R.x, z: R.z });
     else {
       const b = this.layout.pois.find((q) => q.kind === 'beacon') ?? this.layout.landing;
@@ -196,17 +195,28 @@ export class PlanetScene extends GameScene {
     }
   }
 
-  private spawnEnemies(): void {
-    const c = this.combat!;
-    const d = this.world.difficulty;
-    const hpMul = 0.85 + 0.15 * (d - 1), dmgMul = 0.8 + 0.12 * (d - 1);
-    for (const e of this.layout.enemies) {
-      const h = c.spawnEnemy(e.id, e.x, e.z, { group: e.group, hpMul, dmgMul });
-      if (e.group.startsWith('nest')) {
-        const arr = this.nestGroups.get(e.group) ?? [];
-        arr.push(h);
-        this.nestGroups.set(e.group, arr);
-      }
+  /** Wild encounter units: fresh on every landing (encounters.ts maps the spawns onto engagements). */
+  private spawnUnits(): void {
+    const L = this.layout.landing;
+    const plans = planEncounters(this.world, this.layout.enemies, {
+      landing: this.mission.landings, tutorialDone: isFlag('halcyon_tutorial_engaged'), origin: { x: L.x, z: L.z },
+    });
+    this.units = new EncounterUnits(this, plans, (u) => this.engage(u));
+  }
+
+  /** Start an engagement with a unit (touch or interact). */
+  engage(u: import('./units').EncounterUnit): void {
+    if (this.inCutscene || this.leaving || u.st.gone) return;
+    this.cutscene(engageUnit(this, u), `engage:${u.plan.id}`);
+  }
+
+  /** The relay is back: every unit stands down and leaves (no engagement). */
+  calmUnits(): void {
+    const us = this.units;
+    if (!us) return;
+    for (const u of us.live) {
+      for (const a of u.actors) this.particles.burst('sparkles', a.x, 0.8, a.z, 12, { radius: 0.4, color: '#6fe6ff' });
+      us.remove(u);
     }
   }
 
@@ -315,41 +325,29 @@ export class PlanetScene extends GameScene {
     return best;
   }
 
-  /** Solve a gate: the player's own solution, or the partner's (assist or when the player has none). */
+  /**
+   * Solve a gate: the player's own solution, or the partner's (assist or when the player has none). Field abilities
+   * are free (Construct keeps its scrap cost); a powered-down robot still opens gates on reserve power (no dead ends).
+   */
   solveGate(g: GateRt, assist: boolean, abilityOverride?: string): boolean {
     if (g.solved || this.inCutscene) return false;
-    const cs = canSolve(g.site, this.role, this.partnerRole, gs().robot.level);
-    let ability: string | undefined;
-    let byPartner = false;
-    if (abilityOverride) ability = abilityOverride;
-    else if (!assist && cs.own) ability = cs.own;
-    else if (cs.assist) {
-      ability = cs.assist;
-      byPartner = true;
-    } else if (cs.own) ability = cs.own;
-    if (!ability) {
+    const s = gs();
+    const pick = pickGateSolution(g.site, this.role, this.partnerRole, s.robot.level, { assist, ability: abilityOverride });
+    if (!pick) {
       this.ui.toast(GATE_WAIT, 'i_lock');
       return false;
     }
+    const { ability, byPartner } = pick;
     const def = ABILITIES.find((a) => a.id === ability);
-    if (!byPartner && def?.owner === 'robot' && this.combat && !this.combat.tryUseAbility(ability, { ignoreCooldown: true, silent: true })) {
-      // a gate never blocks the mission: a drained robot burns reserve power instead
-      const s = gs();
-      s.robot.energy = 0;
-      this.ui.toast(`${s.robot.name || 'Your robot'}: low energy, running ${def.name} on reserve power`, def.icon);
-      sfx('ui_error');
+    if (!byPartner && def?.owner === 'robot' && s.robot.integrity <= 0) {
+      this.ui.toast(`${s.robot.name || 'Your robot'}: powered down, running ${def.name} on reserve power`, def.icon);
     }
     if (ability === 'construct') {
-      const s = gs();
       const cost = byPartner ? 3 : constructScrap(s); // Mastered Construct builds for 1 less scrap
-      if (s.ship.scrap >= cost) {
-        s.ship.scrap -= cost;
-        this.ui.toast(`Construct: -${cost} scrap`, 'i_scrap');
-      } else this.ui.toast('Low on scrap: built from salvage', 'i_scrap');
+      this.ui.toast(payGateScrap(s, cost).paid ? `Construct: -${cost} scrap` : 'Low on scrap: built from salvage', 'i_scrap');
     }
-    const doer = byPartner
-      ? def?.owner === 'robot' ? this.partnerBot ?? this.robot! : this.juno ?? this.player!
-      : def?.owner === 'robot' ? this.robot! : this.player!;
+    const party = { player: this.player!, robot: this.robot!, partner: this.juno, partnerRobot: this.partnerBot };
+    const doer = gateDoer(party, ability, byPartner);
     if (byPartner) this.ui.toast(`${this.partnerFirst}: "I've got this one."`, `i_role_${this.partnerRole}`);
     g.solved = true;
     if (g.it) this.removeInteractable(g.it.id);
@@ -390,7 +388,7 @@ export class PlanetScene extends GameScene {
     return n;
   }
 
-  /** Ability keys and R pressed next to an unsolved gate open it (before combat sees the press). */
+  /** Ability keys and R pressed next to an unsolved gate open it (the [R] key would otherwise do nothing here). */
   private gateKeys(): void {
     if (!this.controlActive) return;
     const g = this.nearestGate(3.2);
@@ -490,46 +488,6 @@ export class PlanetScene extends GameScene {
     return null;
   }
 
-  // ───────────────────────────── combat events ─────────────────────────────
-  private listen(): void {
-    const ev = this.engine.events;
-    const on = <T>(name: string, fn: (p: T) => void): void => {
-      this.offs.push(ev.on<T>(name, fn));
-    };
-    on<{ amount: number }>('combat:xp', (p) => addRobotXp(Math.max(0, Math.round(p.amount))));
-    on<{ loot: Record<string, number>; scrap: number; fled?: boolean }>('combat:salvaged', (p) => {
-      ledgerAdd(this.worldIndex, p.loot, p.scrap);
-      // a raider or animal that ran off dropped its loot: that is not a salvaged robot
-      if (!p.fled) gs().stats.robotsSalvaged++;
-      const n = Object.values(p.loot ?? {}).reduce((a, b) => a + b, 0);
-      if (n > 0 || p.scrap) this.ui.toast(`${p.fled ? 'Dropped' : 'Salvaged'}: ${n} part${n === 1 ? '' : 's'}${p.scrap ? ` + ${p.scrap} scrap` : ''} (unbanked)`, 'i_scrap');
-    });
-    on<{ enemy: string; crew: CrewMember; x: number; z: number }>('combat:rebooted', (p) => {
-      const s = gs();
-      const crew: CrewMember = { ...p.crew, sprite: `crew_${p.enemy}` };
-      s.ship.crew.push(crew);
-      s.stats.robotsRebooted++;
-      this.ui.toast(`${crew.name} joins the crew`, 'i_crew');
-      log('mission', `Rebooted ${crew.name} on ${this.world.name}; it joined the crew.`);
-      if (!this.engine.fast) this.banter('reboot');
-    });
-    on<{ enemy: string }>('combat:disabled', () => {
-      gs().stats.enemiesDisabled++;
-      this.halcyon?.onDisabled();
-    });
-    on<{ x: number; z: number }>('combat:downed', () => this.evac());
-    on<{ aggro: boolean }>('combat:aggro', (p) => {
-      try {
-        this.audio.setIntensity(p.aggro ? 1 : 0);
-      } catch {
-        /* audio optional */
-      }
-      if (p.aggro && !this.lastAggro && !this.engine.fast && !this.inCutscene) this.banter('combat_start');
-      if (!p.aggro && this.lastAggro && !this.engine.fast && !this.defense) this.banter('combat_win');
-      this.lastAggro = p.aggro;
-    });
-  }
-
   /** Juno / their robot: one short line as a toast (never blocks play). */
   banter(ctx: BanterContext): void {
     const b = pickBanter(this.partnerRole, ctx, this.banterN++ + this.worldIndex);
@@ -540,57 +498,26 @@ export class PlanetScene extends GameScene {
     this.banterT = 60 + (this.banterN % 3) * 15;
   }
 
-  // ───────────────────────────── evac ─────────────────────────────
-  evac(): void {
-    if (this.evacuating || this.leaving) return;
+  // ───────────────────────────── Signal lost ─────────────────────────────
+  /** Your health reached 0 (hazards) or the squad went down outside an engagement: CORA brings you home. */
+  lost(reason: SignalLostReason = 'hazard'): void {
+    if (this.evacuating || this.leaving || signalLostActive()) return;
     this.evacuating = true;
-    this.defense = null;
     this.climaxRunning = false;
-    this.cutscene(this.evacCo(), 'evac');
-  }
-
-  private *evacCo(): Co {
-    const s = gs();
-    const p = this.player!, r = this.robot!;
-    this.ui.flash('#ff5a5f', 0.4);
-    p.play('ko', { then: 'hold' });
-    this.combat?.clearEnemies();
-    yield 0.6;
-    yield* say('robot', EVAC_LINES[this.role]);
-    // the robot drags you back to the shuttle
-    const L = this.layout.landing;
-    if (this.follower) this.follower.paused = true;
-    yield* walkTo(r, p.x + 0.6, p.z, { timeout: 1.2 });
-    const drag = this.run(
+    const self = this;
+    this.cutscene(
       (function* (): Co {
-        for (;;) {
-          p.place(r.x - 0.55, r.z + 0.1);
-          yield null;
-        }
+        self.player?.play('ko', { then: 'hold' });
+        bankLedger(); // CORA recovers you with your pack
+        yield* signalLost(self.engine, reason);
       })(),
-      'drag',
+      'signal_lost',
     );
-    yield* walkTo(r, L.x + 0.8, L.z + 1.2, { timeout: this.engine.fast ? 0.1 : 3.5 });
-    drag.cancel();
-    yield* fadeOut(this.engine.fast ? 0.05 : 0.8);
-    const lost = loseLedger(this.worldIndex);
-    s.robot.integrity = Math.max(0, s.robot.integrity - 20);
-    s.stats.evacuations++;
-    this.combat?.revive(30);
-    s.player.health = Math.max(s.player.health, 30);
-    log('mission', `Evacuated from ${this.world.name}.${lost ? ` Lost ${lost} unbanked salvage stack${lost === 1 ? '' : 's'}.` : ''}`);
-    if (lost) this.ui.toast(`Unbanked salvage lost (${lost})`, 'i_alert');
-    this.engine.goto('ship', { evac: this.worldIndex }, 'fade');
-    yield 1;
   }
 
   // ───────────────────────────── leaving ─────────────────────────────
   *leave(): Co {
     if (this.leaving || this.evacuating) return;
-    if (this.defense) {
-      yield* say('robot', 'Not now. The relay is mid-reboot. If we leave, it all falls quiet again.');
-      return;
-    }
     if (!this.restored && this.isHalcyon && gs().story.phase <= 1) yield* say('robot', HALCYON_EARLY_LEAVE);
     const n = ledgerCount(this.worldIndex);
     const prompt = n ? `Return to the ship? Your salvage (${n}) is banked aboard.` : 'Return to the ship?';
@@ -613,18 +540,15 @@ export class PlanetScene extends GameScene {
     const s = gs();
     const g = this.nearestGate(6);
     if (g) return gateContext(g.site.type);
-    if (this.defense) return 'reboot_defense';
     if (this.zones?.hazard) return 'hazard';
     if (s.player.health < 35) return 'low_health';
     if (s.robot.integrity < 30) return 'low_integrity';
     if (s.robot.energy < 25) return 'low_energy';
-    if (this.combat?.aggro) return 'combat';
     const p = this.player!;
     const R = this.layout.relay;
     if (!this.restored && Math.hypot(R.x - p.x, R.z - p.z) < 9) return 'relay';
     const frag = this.layout.pois.find((q) => q.kind === 'fragment' && !isTaken(this.worldIndex, q.id));
     if (frag && Math.hypot(frag.x - p.x, frag.z - p.z) < 10) return 'fragment';
-    if (this.combat?.enemies.some((e) => e.state === 'disabled')) return 'rescue';
     if (this.restored) return 'explore';
     return this.askN % 3 === 2 ? 'role_objective' : 'explore';
   }
@@ -654,17 +578,11 @@ export class PlanetScene extends GameScene {
       this.input.consume('ask');
       this.cutscene(this.ask(), 'ask');
     }
-    this.combat?.update(dt);
+    const touched = this.units?.update(dt) ?? null;
+    if (touched && !this.leaving && !this.evacuating) this.engage(touched);
     this.refreshGateLabels();
-    this.zones?.update(dt, (h: Hazard, d: number) => this.combat?.hazardTick(h, d) ?? 0);
-    if (this.defense) {
-      this.defense.update(dt);
-      if (this.defense.done && !this.inCutscene) {
-        const d = this.defense;
-        this.defense = null;
-        this.cutscene(finishDefense(this, d), 'restored');
-      }
-    }
+    this.zones?.update(dt, (h: Hazard, d: number) =>
+      this.player ? hazardTick(this, this.player, gs(), h, d, { onDepleted: () => this.lost('hazard') }) : 0);
     this.halcyon?.tick(dt);
     // lighthouse mid beat: the first time the party is past the first gate
     if (this.keeper && !this.midPlayed && !this.restored && this.controlActive && this.player) {
@@ -680,7 +598,7 @@ export class PlanetScene extends GameScene {
       }
     }
     // idle banter
-    if (this.controlActive && !this.combat?.aggro && !this.engine.fast) {
+    if (this.controlActive && !this.engine.fast) {
       this.banterT -= dt;
       if (this.banterT <= 0) this.banter(this.zones?.dark ? 'night' : this.restored ? 'relay' : 'idle');
     }
@@ -703,8 +621,6 @@ export class PlanetScene extends GameScene {
         r.energy = en;
       }
     }
-    this.combat?.drawUI(ui);
-    if (this.defense) this.defense.draw(ui);
     if (!this.inCutscene) {
       const n = ledgerCount(this.worldIndex);
       if (n > 0) {
@@ -727,14 +643,13 @@ export class PlanetScene extends GameScene {
     } catch {
       /* audio optional */
     }
-    this.combat?.dispose();
-    this.combat = null;
+    this.units?.dispose();
+    this.units = null;
     this.zones?.dispose();
     this.relayFx?.dispose();
     this.shuttle?.dispose();
     for (const d of this.disposers) d();
     this.disposers.length = 0;
-    this.defense = null;
   }
 
   /** Autosave helper after big moments (only outside cutscenes it matters). */

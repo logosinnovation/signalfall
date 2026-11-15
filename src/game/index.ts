@@ -14,6 +14,7 @@ export { GameScene, type PartyOpts } from './scene';
 export { spawnPlayer, spawnRobot, spawnPartner, refreshPlayerSprite, syncHelmet, type PartnerPair } from './actors';
 export { registerCast, refreshDynamicSpeakers, npcLook, SPEAKER_IDS, type SpeakerId } from './cast';
 export { applyChapter, setRole, CHAPTERS, type ChapterId } from './chapters';
+export { signalLost, signalLostActive, type SignalLostReason, type SignalLostWake } from './signal';
 
 let installed = false;
 

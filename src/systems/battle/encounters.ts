@@ -84,7 +84,7 @@ export function encountersFor(world: WorldInfo, seed: number): EngagementSetup[]
     }
     out.push({
       kind: halcyon && i === 0 ? 'tutorial' : 'wild', enemies, backdrop: world.biome, canWithdraw: true, canReboot: enemies.some((u) => species(u.species).rebootable),
-      music: 'combat', seed: hashSeed('wild', seed, world.index, i), tutorial: halcyon && i === 0 ? true : undefined,
+      music: 'engagement', seed: hashSeed('wild', seed, world.index, i), tutorial: halcyon && i === 0 ? true : undefined,
     });
   }
   if (!halcyon && (world.conflict === 'raiders' || rint(r, 0, 99) < 20)) out.push(raiderSetup(world, r, hashSeed('raid', seed, world.index)));
@@ -99,7 +99,7 @@ function raiderSetup(world: WorldInfo, r: RngHolder, seed: number): EngagementSe
   const n = world.sector >= 2 ? 3 : 2;
   const enemies = Array.from({ length: n }, (_, k) => enemy(pick(r, raiders).id, Math.max(2, hi - 1), hashSeed(seed, k)));
   return {
-    kind: 'raider', enemies, backdrop: world.biome, canWithdraw: true, canReboot: false, music: 'combat', seed,
+    kind: 'raider', enemies, backdrop: world.biome, canWithdraw: true, canReboot: false, music: 'engagement', seed,
     commander: { name: pick(r, RAIDER_NAMES), sprite: 'enemy_raider' },
     intro: 'Scavengers! Their robots step out first.',
     rewards: { scrap: 10 + 5 * world.sector },
@@ -122,7 +122,7 @@ export function guardianFor(world: WorldInfo): EngagementSetup {
   const escorts = halcyon ? 0 : world.sector >= 2 ? 2 : 1;
   for (let k = 0; k < escorts; k++) enemies.unshift(createUnit(pick(r, hushed).id, Math.max(1, level - 2), hashSeed('ge', world.index, k)));
   return {
-    kind: 'guardian', enemies, backdrop: world.biome, canWithdraw: false, canReboot: false, music: 'combat',
+    kind: 'guardian', enemies, backdrop: world.biome, canWithdraw: false, canReboot: false, music: 'guardian',
     seed: hashSeed('guardian-fight', world.index, world.seed),
     intro: 'The relay Guardian unfolds. There is no backing out of this one.',
     rewards: { scrap: 15 + 10 * world.sector, items: { logic: 1 } },
@@ -141,7 +141,7 @@ export function trainingSetup(squad: RobotUnit[], seed: number): EngagementSetup
   const sp = pick(r, pool);
   return {
     kind: 'training', enemies: [createUnit(sp.id, level, hashSeed('simu', seed), { nickname: `Sim ${sp.name}`, quirks: false })],
-    backdrop: 'sim', canWithdraw: true, canReboot: false, music: 'combat', seed: hashSeed('training', seed),
+    backdrop: 'sim', canWithdraw: true, canReboot: false, music: 'engagement', seed: hashSeed('training', seed),
     intro: 'Training Sim online. Simulated hostiles: nothing here can really hurt you.',
   };
 }

@@ -27,8 +27,11 @@ export const armor_plates: PartDef = {
 export const shell: PartDef = {
   id: 'shell', material: 'rust', pad: [0.2, 0.3, 0.2, 0],
   draw(c) {
-    const s = c.sil, L = c.view === 'up' ? c.front : c.back;
-    const cx = c.view === 'right' ? s.cx - s.w * 0.12 : s.cx, rx = s.w * 0.58, ry = s.h * 0.62, cy = s.y0 + ry * 0.75;
+    const s = c.sil;
+    const sm = c.size < 2, cx = c.view === 'right' ? s.cx - s.w * (sm ? 0.18 : 0.12) : s.cx;
+    // small chassis: a lighter dome carried high and behind so the body stays readable
+    const rx = s.w * (sm ? 0.5 : 0.58), ry = s.h * (sm ? (c.view === 'up' ? 0.4 : 0.42) : 0.62), cy = s.y0 + ry * (sm ? 0.55 : 0.75);
+    const L = c.view === 'up' && c.size >= 2 ? c.front : c.back;
     ball(L, cx, cy, rx, ry, c.m.r);
     for (const k of [-0.5, 0, 0.5]) ln(L, cx + k * rx, cy - ry * 0.85 * (1 - Math.abs(k) * 0.4), cx + k * rx * 1.15, cy + ry * 0.6, c.m.r[1]!);
     ln(L, cx - rx * 0.6, cy - ry * 0.55, cx - rx * 0.2, cy - ry * 0.85, c.m.r[4]!);

@@ -15,7 +15,7 @@ const bg = backdrop('magma', 427, 240);   // PixelImage
 
 `installBattleArt()` is NOT yet called from `src/art/index.ts` (integrator: add it to INSTALLERS, or call it from the
 overlay before using `art.icon('i_type_cryo')`). Icons are 12x12 and are then served by `art.icon(id)`:
-`i_type_kinetic|thermal|cryo|ion|signal`, `i_status_overheat|frozen|shorted|jammed|corroded`.
+`i_type_kinetic|thermal|cryo|ion|signal`, `i_status_overheat|frozen|shorted|jammed|corroded`, plus the command-bar icons `i_reset_chip` (item), `i_cmd_field_repair|scan|expose|overcharge` (role Commands), `i_assist`, `i_withdraw`, `i_swap`, `i_moves`, `i_items`.
 
 ### composeSpecies(recipe)
 - `base`: `enemy_*`, `robot_*` or `crew_*` sprite id. For `enemy_X` with a `crew_X` twin, `hushed: false` returns the
@@ -43,7 +43,7 @@ overlay before using `art.icon('i_type_cryo')`). Icons are 12x12 and are then se
 | Aerial | -90..180 | wings, thruster_pack, extra_legs |
 
 Tier 3-4 species can stack 3-4 parts; small chassis (swarmling) look best with 1-2. Pair the hue with `sat 0.8..1.2`.
-Combining `shell` with other parts hides the body: use it alone or with `coral_growth`.
+Combining `shell` with other parts hides the body: use it alone or with `coral_growth`. On small chassis (size class 0-1) `shell` is a lighter dome carried high and, from behind, drawn behind the body; `tank_treads` are capped at 28% of body height.
 
 ### Parts (28, `PART_IDS`)
 crystal_spikes, spines, antenna_array, horns, vent_stacks, radar_dish, solar_fins, signal_halo, choir_crystals,
@@ -61,6 +61,16 @@ parts follow the animation frame number.
   (the 3x robot rule in BATTLES.md). Results are cached per (id, w, h); do not mutate the returned image (clone first).
 - `sim` is the holographic grid (Training Sim), `ship` the cruiser interior with a viewport (boarding), `nova` and
   `cantor` are the special places.
+
+### battleFx(id) (fx.ts)
+`battleFx(id): { frames: PixelImage[]; fps: number; ax: number; ay: number } | null`, cached, null for unknown ids (`BATTLE_FX_IDS`).
+Frames are 1x pixels (16..48 px, 4..10 frames, alpha 0/255); draw them at 3x like the robots, one-shot, at `fps`.
+`(ax, ay)` is the frame pixel to place on the target: its body center, except `level_up_rays` and `swap_beam`
+(its feet / ground contact). Ids: impact_kinetic, burst_thermal, embers (loop-friendly rising motes), shards_cryo, frost,
+arc_ion, ring_signal, glitch, heal_sparkle, shield_hex, buff_up, debuff_down, core_projectile (spinning Logic Core, loop it
+while it travels), sync_ring, restore_burst, powerdown_sparks, level_up_rays, swap_beam, charge_glow (loop while charging).
+Files: `fxreg.ts` (registry), `fxkit.ts` (disc/ring/ray/spark helpers), `fxA|B|C.ts` (effects), `fx.ts` (public).
+Contact sheets: `npx tsx tools/out/art-battle/fxsheet.ts [ids]` -> fx_dark.png / fx_light.png; `iconsheet.ts`; `fixsheet.ts`.
 
 ## Files
 `compose.ts` (recipe to sheet), `recolor.ts` (palette mutation, hushed/restored), `crop.ts`, `kit.ts` + `prim.ts` (part toolkit),

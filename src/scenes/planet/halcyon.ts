@@ -1,17 +1,18 @@
 // Halcyon (world 1): the authored tutorial. The shuttle drops onto the meadow, Mayor Brandt hurries over, Tamsin
 // has seen everything. Contextual key hints walk the player through moving, talking, a gate their own role opens
-// (the chasm), a gate only Juno can open (Partner Assist), a small hushed fight (fire, dash, reboot), the tuning
-// mini-game and a short defense. Restoring the relay ends Phase 1 (the climax applies the state). Tutorial cutscenes
+// (the chasm), a gate only Juno can open (Partner Assist), a first engagement (the tutorial: moves, Reboot with a
+// Logic Core), the tuning mini-game and the relay Guardian (level 6). Restoring the relay ends Phase 1 (the climax applies the state). Tutorial cutscenes
 // never wait on gameplay input, so the scripted playthrough can pump them.
 
 import { banner, camFollow, say, walkTo, type Actor, type Co, type UI } from '../../engine';
 import type { GateSite } from '../../contracts/gameplay';
-import { getBeat, getHint, pickBanter } from '../../data/story';
+import { getBeat, getHint } from '../../data/story';
 import { gs, isFlag, setFlag } from '../../game';
 import { playBeat } from './beats';
+import { topUpKit } from './engage';
 import type { PlanetScene } from './scene';
 
-type Step = 'move' | 'follow' | 'gate_own' | 'gate_assist' | 'fight' | 'reboot' | 'relay' | 'defend' | 'done';
+type Step = 'move' | 'follow' | 'gate_own' | 'gate_assist' | 'fight' | 'relay' | 'guardian' | 'done';
 
 export class Halcyon {
   brandt: Actor | null = null;
@@ -65,6 +66,10 @@ export class Halcyon {
       if (sc.player) b.face(sc.player);
     }
     yield* playBeat(getBeat('halcyon_brandt_intro'));
+    // the quartermaster's kit: the supplies the first engagements are tuned for
+    topUpKit();
+    yield* say('partner', 'Before I forget: the quartermaster packed us a kit. Three Logic Cores, three Biogel. Cores are for Reboots, gel patches robots.');
+    sc.ui.toast('Kit: 3 Logic Cores • 3 Biogel', 'i_crew', 4);
     if (sc.player) yield* camFollow(sc.player, 0.6);
     yield* banner('Halcyon', `${sc.world.designation} • Terran colony • Near Reach`);
     sc.setMissionObjective();
@@ -114,24 +119,26 @@ export class Halcyon {
       this.step = 'gate_assist';
     } else if (site === this.gate1) {
       yield* say('partner', byPartner ? 'Told you. Teamwork. Write that down somewhere.' : 'Look at you. Nice.');
-      sc.ui.toast(`Partner Assist [R] recharges, and in a fight it sends ${sc.partnerFirst}'s robot in`, `i_role_${sc.partnerRole}`, 4.5);
+      sc.ui.toast(`In an engagement, ${sc.partnerFirst}'s robot can step in once: Partner Assist`, `i_role_${sc.partnerRole}`, 4.5);
       this.step = 'fight';
     }
   }
 
-  onDisabled(): void {
-    if (this.seen.has('disabled')) return;
-    this.seen.add('disabled');
-    this.step = 'reboot';
-    this.sc.ui.toast('Powered-down machine: hold E to Reboot it (it joins your crew) or Salvage it for parts', 'i_crew', 6);
+  /** After a won engagement (first time: a short tutorial toast). */
+  onEngaged(rebooted: boolean): void {
+    if (this.step === 'fight') this.step = 'follow';
+    if (this.seen.has('engaged')) return;
+    this.seen.add('engaged');
+    this.sc.ui.toast(rebooted ? 'Rebooted robots join your crew; with room, they join your squad too' : 'Robots that are not rebooted are salvaged for parts', 'i_crew', 5);
   }
 
   *beforeTuning(): Co {
     yield* say('partner', 'Okay, {player}. Dial it in. Match the amber wave with yours, and hold it.');
   }
 
-  *beforeDefense(): Co {
-    yield* say('partner', 'Something is coming up the ridge. Keep them off the tower while it boots!');
+  *beforeGuardian(): Co {
+    this.step = 'guardian';
+    yield* say('partner', ['That thing has been sitting on the relay this whole time. Big, slow, and in our way.', 'No backing out of this one, {player}. The tower will top your squad up first. Go!']);
   }
 
   tick(dt: number): void {
@@ -159,17 +166,15 @@ export class Halcyon {
       this.step = 'gate_assist';
       once('gate1', () => this.gateIntro(g1, true));
     }
-    const foe = sc.combat?.enemies.find((e) => e.state !== 'disabled' && e.state !== 'gone' && Math.hypot(e.actor.x - p.x, e.actor.z - p.z) < 10);
-    if (foe) once('fight', () => this.fightIntro(foe.actor));
+    const foe = sc.units?.live.find((u) => Math.hypot(u.actors[0]!.x - p.x, u.actors[0]!.z - p.z) < 8);
+    if (foe) once('fight', () => this.fightIntro(foe.actors[0]!));
     if (g0 && sc.gateSolved(g0.id) && !this.seen.has('mid')) {
       const d0 = Math.hypot(g0.far.x - p.x, g0.far.z - p.z);
       if (d0 > 4) once('mid', () => playBeat(getBeat('halcyon_mid')));
     }
     const R = sc.layout.relay;
-    if (sc.defense) this.step = 'defend';
+    if (sc.climaxRunning) this.step = 'guardian';
     else if (Math.hypot(R.interact.x - p.x, R.interact.z - p.z) < 7) this.step = 'relay';
-    else if (this.step === 'relay' && sc.combat?.enemies.some((e) => e.state === 'disabled')) this.step = 'reboot';
-    else if (this.step === 'reboot' && !sc.combat?.enemies.some((e) => e.state === 'disabled')) this.step = 'follow';
     this.hintT += dt;
   }
 
@@ -188,7 +193,7 @@ export class Halcyon {
     const sc = this.sc;
     yield* sc.look(a.x, a.z, 0.7);
     yield* say('robot', getHint(gs().robot.role ?? sc.role, 'hushed', 0));
-    yield* say('partner', pickBanter(sc.partnerRole, 'combat_start', 0).t);
+    yield* say('partner', 'Walk up to it when you are ready. We engage on our terms: one move at a time.');
     if (sc.player) yield* camFollow(sc.player, 0.5);
     this.step = 'fight';
   }
@@ -204,10 +209,8 @@ export class Halcyon {
       case 'follow': text = `Follow the objective to the relay   •   Ask your robot for a hint: ${g('ask')}`; break;
       case 'gate_own': text = `Stand at the gate marker and press ${g('interact')}: your robot can open this one`; break;
       case 'gate_assist': text = `Some gates need ${sc.partnerFirst}: press ${g('assist')} (Partner Assist) at the marker`; break;
-      case 'fight': text = `Fire: ${g('fire')} or left mouse   •   Dash: ${g('dash')}   •   Abilities: 1-4, ${g('skillA')}, ${g('skillB')}`; break;
-      case 'reboot': text = `Hold ${g('interact')} on a powered-down machine to Reboot or Salvage it`; break;
+      case 'fight': text = `Walk into a robot (or press ${g('interact')} beside it) to start an Engagement`; break;
       case 'relay': text = `Use the relay console (${g('interact')}) to tune the carrier`; break;
-      case 'defend': text = `Keep the machines off the tower until the ring fills   •   Fire: ${g('fire')}   •   Partner Assist: ${g('assist')}`; break;
       default: return;
     }
     const w = Math.min(ui.w - 20, ui.measure(text, 'small') + 20);

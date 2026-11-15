@@ -15,6 +15,9 @@ export const MUSIC_IDS = [
   'planet_hot',     // Magma / Desert / Barren exploration
   'planet_strange', // Gas Giant / Toxic exploration
   'combat',         // field combat
+  'engagement',     // turn-based robot engagement: driving, catchy, built on the signal motif
+  'guardian',       // Guardian / Lighthouse Guardian engagement: heavier, darker, urgent
+  'warden',         // the Warden, final multi-phase engagement: huge, choir-tinged
   'shipcombat',     // ship-to-ship combat
   'finale',         // Cantor's Deep: the Choir — ethereal and huge
   'ending',         // ending: the motif resolved
@@ -24,6 +27,7 @@ export type MusicId = (typeof MUSIC_IDS)[number];
 
 export const JINGLE_IDS = [
   'role_locked', 'item_get', 'level_up', 'relay_restored', 'mission_complete', 'discovery', 'game_over', 'save',
+  'engagement_won', 'robot_rebooted', 'signal_lost',
 ] as const;
 export type JingleId = (typeof JINGLE_IDS)[number];
 
@@ -47,6 +51,10 @@ export const SFX_IDS = [
   // ship
   'jump_charge', 'jump_warp', 'ship_laser', 'ship_missile', 'ship_ion', 'ship_hit', 'ship_shield_hit',
   'hull_breach', 'system_down', 'system_repaired',
+  // engagements (turn-based battles)
+  'battle_start', 'battle_end', 'hit_kinetic', 'hit_thermal', 'hit_cryo', 'hit_ion', 'hit_signal', 'hit_overload',
+  'hit_dampened', 'hit_direct', 'move_miss', 'move_charge', 'status_overheat', 'status_frozen', 'status_shorted',
+  'status_jammed', 'status_corroded', 'stat_up', 'stat_down', 'battle_swap', 'battle_withdraw', 'xp_tick', 'core_launch',
 ] as const;
 export type SfxId = (typeof SFX_IDS)[number];
 

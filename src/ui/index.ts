@@ -3,6 +3,8 @@
 import type { Engine } from '../engine';
 import { installPause } from './pause';
 import { openShop } from './shop';
+import { installBattleDebug } from './battle/debug';
+import { trackMusic } from './battle/audio';
 
 export { openShop, type ShopOpts, type ShopStock } from './shop';
 
@@ -13,6 +15,8 @@ export function install(engine: Engine): void {
   if (installed) return;
   installed = true;
   installPause(engine);
+  trackMusic(engine);
+  installBattleDebug(engine);
   const base = (engine.debugNamespaces.ui ?? {}) as Record<string, unknown>;
   engine.registerDebug('ui', {
     ...base,

@@ -7,11 +7,12 @@
 
 import type { Engine, SaveSlot, WorldScene } from '../engine';
 import { ROLES, type Role } from '../contracts/state';
-import { addItem, emitChange, gs, hasItem, isFlag, latestSave, load, save, setFlag, setHealth } from './game';
+import { addItem, count, emitChange, gs, hasItem, isFlag, latestSave, load, save, setFlag, setHealth } from './game';
 import { applyChapter, setRole } from './chapters';
 import { syncHelmet } from './actors';
 import { P as SHIP_P } from '../scenes/ship/map';
-import { criticalPath, getGalaxy, LIGHTHOUSES, quietOpen, shortestPath, WORLD } from '../systems/galaxy';
+import { criticalPath, getGalaxy, getWorld, LIGHTHOUSES, quietOpen, shortestPath, WORLD } from '../systems/galaxy';
+import { guardianFor, worldBand } from '../systems/battle';
 
 interface Hook {
   scene(): string;
@@ -30,13 +31,22 @@ interface Hook {
 
 /** Owner debug namespaces the autoplay uses (all optional: a missing one is a failure, never a throw). */
 interface MissionNs {
-  info(): { active: boolean; restored?: boolean; defense?: number | null; gates?: { id: string; solved: boolean }[]; pois?: { id: string; kind: string; taken: boolean }[] };
+  info(): {
+    active: boolean; restored?: boolean; climax?: boolean; guardian?: boolean; enemies?: number;
+    gates?: { id: string; solved: boolean }[]; pois?: { id: string; kind: string; taken: boolean }[];
+  };
   goto(target: string): boolean;
-  clearEnemies(): boolean;
-  restoreRelay(o?: { skipTuning?: boolean; skipDefense?: boolean }): boolean;
+  solveGates(): number;
+  /** Resolves every encounter unit through engagements (auto); returns the units queued. */
+  clearEnemies(): number;
+  restoreRelay(o?: { skipTuning?: boolean; skipGuardian?: boolean }): boolean;
+  fightGuardian(o?: { force?: 'withdrew' | 'lose' }): boolean;
   tune(): boolean;
-  finishDefense(): boolean;
   complete(): boolean;
+}
+interface SquadNs {
+  levels(): { uid: string; species: string; level: number; integrity: number }[];
+  train(o?: { lead?: number; min?: number; n?: number; max?: number }): boolean;
 }
 interface SpaceNs {
   jump(index: number, opts?: { event?: string | boolean; instant?: boolean; legal?: boolean; warden?: boolean }): boolean;
@@ -409,7 +419,7 @@ function spinePrologue(d: Driver, role: Role): void {
   d.waitScene('planet');
 }
 
-/** Halcyon on the real planet flow: gates (strict interact), relay with SIGNAL TUNING + REBOOT DEFENSE, beacon home. */
+/** Halcyon on the real planet flow: gates (strict interact), wild engagements, relay with SIGNAL TUNING + the Guardian, beacon home. */
 function spineHalcyon(d: Driver): void {
   const h = d.hook, s = gs;
   const m = d.ns<MissionNs>('mission');
@@ -430,19 +440,25 @@ function spineHalcyon(d: Driver): void {
     if (d.interact(`gate:${g.id}`)) d.pump(`gate ${g.id}`);
   });
   d.check('Halcyon gates opened', (m.info().gates ?? []).every((g) => g.solved), JSON.stringify(m.info().gates));
-  // the relay: tuning, then the reboot defense, then RESTORED
+  // wild robots: every encounter unit through an engagement (auto); the first is the tutorial
+  d.check('kit before the first engagement: 3 Logic Cores, 3 Biogel', count('logic') >= 3 && count('biogel') >= 3, `logic ${count('logic')} biogel ${count('biogel')}`);
+  const reboot0 = s().stats.robotsRebooted;
+  if (!clearUnits(d, m, 'Halcyon')) descendAfterLoss(d, 'Halcyon wild');
+  d.check('Halcyon tutorial engagement played', isFlag('halcyon_tutorial_engaged'));
+  d.check('rebooted a robot on Halcyon', s().stats.robotsRebooted > reboot0 && s().ship.crew.length > 0, `rebooted ${s().stats.robotsRebooted}`);
+  d.check('a rebooted robot joined the squad', s().squad.length > 0, JSON.stringify(s().squad));
+  // the relay: tuning, then the relay Guardian (level 6), then RESTORED (Signal lost -> rest, train, retry)
   d.pump('settle before the relay');
   m.goto('relay');
   d.tick(2);
   d.check('relay console in reach', !!h.interactables().find((i) => i.id === 'relay'));
-  m.restoreRelay({ skipTuning: false, skipDefense: false });
+  m.restoreRelay({ skipTuning: false });
   d.pump('signal tuning', 3000, () => h.modal() === 'signal_tuning');
   d.check('signal tuning opened', h.modal() === 'signal_tuning');
   m.tune();
-  d.pump('reboot defense', 3000, () => !!m.info().defense);
-  d.check('reboot defense started', m.info().defense !== null && m.info().defense !== undefined);
-  m.finishDefense();
-  d.pump('relay restored', 6000, () => !!m.info().restored && !d.world()?.inCutscene && !d.engine.dialogue.open);
+  d.pump('relay Guardian', 6000, () => (!!m.info().restored || h.scene() === 'ship') && !d.world()?.inCutscene && !d.engine.dialogue.open);
+  if (!m.info().restored) relayRetry(d, m, WORLD.HALCYON);
+  d.check('relay Guardian beaten, relay restored', !!m.info().restored);
   d.pump('after the relay');
   d.check('phase 2 after the relay', s().story.phase === 2 && !s().galaxy.navLocked && s().galaxy.restored.includes(1));
   d.check('robot leveled up', s().robot.level >= 2, `lv ${s().robot.level}`);
@@ -463,6 +479,74 @@ function leavePlanet(d: Driver, m: MissionNs): void {
   d.tick(2);
   if (!d.interact('shuttle')) return;
   d.pump('lift off', 3000, () => d.hook.scene() === 'ship', (c) => Math.max(0, c.findIndex((x) => /lift off/i.test(x))));
+}
+
+// ───────────────────────────── engagements (planets) ─────────────────────────────
+
+/** Resolve every encounter unit on the planet (auto). False when an engagement was lost (Signal lost -> the ship). */
+function clearUnits(d: Driver, m: MissionNs, label: string): boolean {
+  d.pump(`settle before the robots on ${label}`);
+  const n = m.clearEnemies();
+  d.pump(`engagements on ${label}`, 20000, () => (d.hook.scene() === 'ship' || !d.world()?.inCutscene) && !d.engine.dialogue.open && !d.engine.scenes.transitioning);
+  d.pump(`after the engagements on ${label}`);
+  if (d.hook.scene() === 'ship') {
+    d.note(`${label}: an engagement was lost (Signal lost: woke in the bunk)`);
+    return false;
+  }
+  d.check(`${label}: ${n} encounter unit(s) resolved`, (m.info().enemies ?? 0) === 0, `left ${m.info().enemies}`);
+  return true;
+}
+
+/** Training Sim engagements (auto) until the squad reaches the goal (honest XP; nothing lost). */
+function trainSquad(d: Driver, goal: { lead?: number; min?: number }, label: string): void {
+  const sq = d.ns<SquadNs>('squad');
+  if (!sq) {
+    d.failures.push('__game.squad is not installed');
+    return;
+  }
+  const before = sq.levels().map((u) => u.level).join('/');
+  d.pump(`settle before training (${label})`);
+  if (!sq.train({ ...goal, max: 600 })) return;
+  d.pump(`training (${label})`, 60000, () => !d.world()?.inCutscene && !d.engine.dialogue.open);
+  d.note(`training for ${label}: squad ${before} -> ${sq.levels().map((u) => u.level).join('/')}`);
+}
+
+/** Sleep in the bunk (full robot repair). */
+function restBunk(d: Driver): void {
+  if (d.hook.scene() !== 'ship') return;
+  d.interact('bunk');
+  d.pump('sleep', 4000, undefined, (c) => Math.max(0, c.findIndex((x) => /^sleep$/i.test(x))));
+}
+
+/** After Signal lost: rest, then back down to the planet. */
+function descendAfterLoss(d: Driver, label: string): void {
+  d.waitScene('ship');
+  d.pump(`wake after ${label}`);
+  restBunk(d);
+  descend(d);
+  d.waitScene('planet');
+  d.pump(`landing again after ${label}`);
+}
+
+/** The relay Guardian lost: rest, train harder, land again and retry (bounded). */
+function relayRetry(d: Driver, m: MissionNs, world: number): void {
+  const w = getWorld(world);
+  const g = w ? guardianFor(w).enemies.at(-1)!.level : 6;
+  for (let k = 1; k <= 3 && !m.info().restored; k++) {
+    d.note(`world ${world}: the relay Guardian (L${g}) won; retry ${k}`);
+    d.waitScene('ship');
+    d.pump('wake');
+    restBunk(d);
+    trainSquad(d, { lead: g + 2 * k, min: g - 2 + k }, `Guardian retry ${k}`);
+    descend(d);
+    d.waitScene('planet');
+    d.pump(`landing on ${world} (retry ${k})`);
+    m.solveGates();
+    d.tick(2);
+    m.fightGuardian();
+    d.pump(`Guardian retry ${k}`, 8000, () => (!!m.info().restored || d.hook.scene() === 'ship') && !d.world()?.inCutscene && !d.engine.dialogue.open);
+    d.pump('after the Guardian');
+  }
 }
 
 function runAutoplay(engine: Engine, role: Role): AutoplayResult {
@@ -679,12 +763,19 @@ function visitWorld(d: Driver, world: number, lighthouse: boolean, wantFragment:
   }
   const lh0 = s().story.lighthousesRestored.length;
   const fr0 = s().story.choirFragments;
+  // level gating, the honest way: Training Sim aboard until the squad matches the world's band (and its Guardian)
+  const wi = getWorld(world);
+  if (wi) {
+    const [lo, hi] = worldBand(wi);
+    const g = guardianFor(wi).enemies.at(-1)!.level;
+    trainSquad(d, lighthouse ? { lead: g + 2, min: g - 1 } : { lead: hi, min: lo }, `world ${world}`);
+  }
   descend(d);
   if (!d.check(`landed on world ${world}`, h.scene() === 'planet' && m.info().active, h.scene())) return;
   d.pump(`landing on ${world}`);
   d.robotBeside(`planet ${world}`);
   d.check(`partner on world ${world}`, !!d.world()?.actor('juno'));
-  m.clearEnemies();
+  if (!clearUnits(d, m, `world ${world}`)) descendAfterLoss(d, `world ${world} wild`);
   if (wantFragment && s().story.choirFragments < 3) {
     const frag = (m.info().pois ?? []).find((q) => q.kind === 'fragment' && !q.taken);
     if (frag) {
@@ -699,6 +790,10 @@ function visitWorld(d: Driver, world: number, lighthouse: boolean, wantFragment:
     d.pump('settle before the relay');
     m.complete();
     d.pump(`lighthouse ${world} restored`, 12000, () => h.scene() === 'ship' && !d.engine.scenes.transitioning);
+    if (!s().galaxy.restored.includes(world)) {
+      relayRetry(d, m, world);
+      if (m.info().restored) leavePlanet(d, m);
+    }
     d.check(`Lighthouse ${world} restored`, s().story.lighthousesRestored.length === lh0 + 1 && s().galaxy.restored.includes(world));
   } else {
     leavePlanet(d, m);

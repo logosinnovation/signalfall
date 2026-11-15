@@ -95,6 +95,7 @@ function saveBlocker(engine: Engine): string | null {
   const id = engine.scenes.id;
   if (!GAMEPLAY_SCENES.includes(id)) return 'Saving is not available here.';
   if (combatAggro) return 'You cannot save during combat.';
+  if (engine.ui.has('engagement')) return 'You cannot save during an engagement.';
   if (sceneObj(engine)?.inCutscene) return 'You cannot save during a cutscene.';
   return null;
 }
@@ -193,7 +194,7 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
       const st = s.stats;
       const items: [string, number][] = [
         ['Jumps', st.jumps], ['Worlds visited', st.worldsVisited], ['Relays restored', st.relaysRestored],
-        ['Robots rebooted', st.robotsRebooted], ['Machines disabled', st.enemiesDisabled], ['Evacuations', st.evacuations],
+        ['Robots rebooted', st.robotsRebooted], ['Machines disabled', st.enemiesDisabled], ['Signals lost', st.evacuations],
       ];
       const colW = Math.floor((r.w - 8) / 2);
       items.forEach(([k, v], i) => {
