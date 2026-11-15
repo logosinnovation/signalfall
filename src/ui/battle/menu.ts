@@ -31,6 +31,12 @@ export class CommandMenu {
     this.picked = null;
   }
 
+  /** Put the cursor on the first entry that can be picked (forced swap / learn pages). */
+  focusFirstOpen(v: View): void {
+    const i = this.list(v).findIndex((e) => !e.off);
+    if (i >= 0) this.idx[this.page] = i;
+  }
+
   list(v: View): Entry[] {
     return entries(v.b, this.page, this.item);
   }
@@ -154,11 +160,13 @@ export class CommandMenu {
     this.rootRects = [];
     const bw = Math.floor((L.bar.w - (root.length - 1) * 4) / root.length);
     const g = ui.input.glyph.bind(ui.input);
+    // one style for the whole bar: if any label does not fit, every button goes icon-over-label
+    const tight = root.some((en) => 14 + ui.measure(en.label) > bw - 6);
     if (showBar) root.forEach((en, i) => {
       const r = { x: L.bar.x + i * (bw + 4), y: L.bar.y, w: bw, h: L.bar.h };
       this.rootRects.push(r);
       const sel = active && (this.page === 'root' ? this.sel() === i : this.rootSel === i);
-      drawButton(ui, active ? en : { ...en, off: en.off ?? 'busy' }, r, sel, v.t, i === 0 && active ? g('ability1') + '-4' : ROOT_KEYS[i] ?? '');
+      drawButton(ui, active ? en : { ...en, off: en.off ?? 'busy' }, r, sel, v.t, i === 0 && active ? g('ability1') + '-4' : ROOT_KEYS[i] ?? '', tight);
     });
     if (this.page === 'root' || !active) return;
     // page cards
@@ -167,7 +175,8 @@ export class CommandMenu {
     const cols = this.cols(v, n);
     const rows = Math.ceil(n / cols);
     const gap = 4;
-    const ch = Math.min(46, Math.floor((L.cards.h + (L.narrow ? 0 : 0) - (rows - 1) * gap) / Math.max(1, rows)));
+    // narrow screens: compact two-line move cards keep the robots in view
+    const ch = L.narrow && this.page === 'moves' ? 30 : Math.min(46, Math.floor((L.cards.h - (rows - 1) * gap) / Math.max(1, rows)));
     const top = L.strip.y - 3 - rows * ch - (rows - 1) * gap;
     const cw = Math.min(this.page === 'moves' || this.page === 'learn' ? 170 : 150, Math.floor((L.cards.w - (cols - 1) * gap) / cols));
     this.rects = [];

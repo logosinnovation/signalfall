@@ -8,8 +8,8 @@ import type { EngagementModal } from './modal';
 import { syncVis } from './model';
 import { resultsData } from './results';
 import { GOLD } from '../kit';
+import { beamsIn, enemyArrival } from './intros';
 
-const BOSS = new Set(['guardian', 'lighthouse', 'warden']);
 
 function* entry(m: EngagementModal): BGen {
   const v = m.v;
@@ -21,25 +21,16 @@ function* entry(m: EngagementModal): BGen {
   yield* tween(v, 0.28, (k) => (v.wipe = k));
   playBattleMusic(musicFor(m.setup));
   m.mode = 'stage';
-  const boss = BOSS.has(m.setup.kind);
-  v.e.dx = boss ? 0 : 240;
-  v.e.beam = boss ? 0 : 1;
+  const kind = m.setup.kind;
+  const beam = beamsIn(kind);
+  v.e.dx = beam ? 0 : 240;
+  v.e.beam = beam ? 0 : 1;
   v.p.beam = 0;
   v.wipeDir = -1;
   yield* tween(v, 0.34, (k) => (v.wipe = 1 - k));
   v.wipe = 0;
   v.wipeDir = 1;
-  if (boss) {
-    // Guardians teleport in with a heavy beam and a quake
-    v.fx.play('swap_beam', v.L.ex, v.L.ground);
-    v.fx.play('ring_signal', v.L.ex, v.L.ground - 40);
-    sfx('explosion_big', { volume: 0.6 });
-    yield* tween(v, 0.6, (k) => (v.e.beam = k));
-    v.quake = 7;
-    v.tint = { color: '#ff3d6a', t: 0, dur: 0.5 };
-  } else {
-    yield* tween(v, 0.45, (k) => (v.e.dx = 240 * (1 - k) * (1 - k)));
-  }
+  yield* enemyArrival(v, kind, v.e.name);
   v.e.dx = 0;
   v.e.beam = 1;
   sfx('battle_swap', { volume: 0.6 });
@@ -88,6 +79,7 @@ export function* mainFlow(m: EngagementModal): BGen {
     const ph = m.b.phase;
     m.menu.reset(ph === 'swap' ? 'swap' : ph === 'learn' ? 'learn' : 'root', ph !== 'choose');
     if (ph === 'learn') learnHeader(m);
+    if (ph === 'swap' || ph === 'learn') m.menu.focusFirstOpen(v);
     if (ph === 'swap') yield* say(v, 'Choose who steps in next.', 0);
     m.awaiting = true;
     yield () => m.menu.picked !== null;

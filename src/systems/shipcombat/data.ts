@@ -172,3 +172,24 @@ export function shipClass(id: string): ShipClassDef {
 export function isShipClassId(id: string): id is ShipClassId {
   return (SHIP_CLASS_IDS as readonly string[]).includes(id);
 }
+
+// ───────────────────────────── Boarding ─────────────────────────────
+
+/** Who comes through a breach (matches systems/battle BoardingSource). */
+export type BoarderSource = 'raider' | 'seeder' | 'alien';
+
+/**
+ * Boarding-capable ship classes (ShipClassDef has no field for it, so it lives here). These hulls carry breaching
+ * pods: when your shields stay down they can put boarders aboard (see breach.ts). Hushed drones/pickets and the
+ * Warden Ark never board.
+ */
+export const BOARDING: Readonly<Partial<Record<ShipClassId, BoarderSource>>> = {
+  raider_corvette: 'raider',
+  raider_gunship: 'raider',
+  seeder_sentinel: 'seeder',
+};
+
+/** The boarder source for a ship class, or null when it cannot board. */
+export function boardingSource(id: string): BoarderSource | null {
+  return isShipClassId(id) ? BOARDING[id] ?? null : null;
+}

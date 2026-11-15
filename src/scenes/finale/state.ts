@@ -3,13 +3,16 @@
 
 import { GATE_TYPES, type GateType } from '../../contracts/gameplay';
 import { PARTNER_ROLE, ROLES, type Role } from '../../contracts/state';
-import { canSolve } from '../../systems/combat';
+import { canSolve } from '../../systems/gates';
 import { WORLD } from '../../systems/galaxy';
 import { applyChapter, emitChange, gs, isFlag, setFlag } from '../../game';
 
 export const CANTOR = WORLD.CANTOR as number;
 
-/** Progress through the finale: 0 landing, 1 outer lattice cleared, 2 gate one, 3 gate two (core open), 4 Warden heard. */
+/**
+ * Progress through the finale: 0 landing, 1 outer lattice quiet, 2 gate one, 3 gate two (core open: the Warden
+ * checkpoint; Signal lost there resumes at the core), 4 Warden beaten and heard (the choice).
+ */
 export type FinaleStage = 0 | 1 | 2 | 3 | 4;
 const K_STAGE = 'finale.stage';
 const K_GATES = 'finale.gates';
@@ -32,6 +35,8 @@ export function solvedGates(): Record<string, string> {
 export function resetFinaleProgress(): void {
   delete gs().ext[K_STAGE];
   delete gs().ext[K_GATES];
+  // the lattice packs (lattice.ts) and the Warden checkpoint (warden.ts)
+  for (const k of ['finale.lattice', 'finale.landings', 'finale.wardenTries', 'finale.wardenBeaten']) delete gs().ext[k];
 }
 
 export function playerRole(): Role {

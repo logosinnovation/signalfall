@@ -4,6 +4,7 @@ import { move } from './data';
 import { expectedDamage, hitChance } from './damage';
 import { canHaveStatus } from './effects';
 import { activeE, activeP } from './fighter';
+import { scriptedMove, scriptedOnly } from './boss_script';
 import { rnd } from './rng';
 import type { BattleAction, BattleState, Fighter } from './types';
 
@@ -54,10 +55,12 @@ export function scoreMove(user: Fighter, target: Fighter, mv: MoveDef): number {
 }
 
 /** Best move for `user` against `target` (noise from the battle RNG when `noise` > 0). */
-export function bestMove(s: BattleState, user: Fighter, target: Fighter, noise = 0): string {
+export function bestMove(s: BattleState, user: Fighter, target: Fighter, noise = 0, exclude: readonly string[] = []): string {
   let best = '';
   let bestV = -Infinity;
-  for (const id of usableMoves(user)) {
+  const all = usableMoves(user);
+  const free = all.filter((id) => !exclude.includes(id));
+  for (const id of free.length ? free : all) {
     let v = scoreMove(user, target, move(id));
     if (noise > 0) v *= 1 - noise / 2 + rnd(s) * noise;
     if (v > bestV) {
@@ -71,5 +74,8 @@ export function bestMove(s: BattleState, user: Fighter, target: Fighter, noise =
 /** Enemy AI: expected damage, status value, healing when low. */
 export function chooseEnemyAction(s: BattleState): BattleAction {
   const boss = s.setup.kind === 'guardian' || s.setup.kind === 'lighthouse' || s.setup.kind === 'warden';
-  return { kind: 'move', move: bestMove(s, activeE(s), activeP(s), boss ? 0.05 : 0.3) };
+  const f = activeE(s);
+  const scripted = scriptedMove(s, f);
+  if (scripted) return { kind: 'move', move: scripted };
+  return { kind: 'move', move: bestMove(s, f, activeP(s), boss ? 0.05 : 0.3, scriptedOnly(f)) };
 }

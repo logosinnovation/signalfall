@@ -27,6 +27,9 @@ export interface Fighter {
   fought: boolean;
   /** Enemy side: defeat already processed (XP/salvage given). */
   out?: boolean;
+  /** Boss script (boss_script.ts): actions taken so far and guard moves used. */
+  scriptTurn?: number;
+  guardUses?: number;
 }
 
 export type BattlePhase = 'choose' | 'swap' | 'learn' | 'over';
@@ -94,7 +97,8 @@ export type TurnEvent =
   | { t: 'heal'; target: Ref; amount: number; integrity: number; max: number; text: string }
   | { t: 'energy'; target: Ref; amount: number; energy: number; max: number; text: string }
   | { t: 'powered_down'; target: Ref; text: string }
-  | { t: 'swap'; side: Side; from: string; to: string; index: number; text: string }
+  /** phase: the Warden's phase number (2, 3) when an enemy swap is a phase change (stage it big). */
+  | { t: 'swap'; side: Side; from: string; to: string; index: number; text: string; phase?: number }
   | { t: 'reboot_try'; target: Ref; chance: number; text: string }
   | { t: 'reboot_ok'; target: Ref; unit: RobotUnit; text: string }
   | { t: 'reboot_fail'; target: Ref; text: string }

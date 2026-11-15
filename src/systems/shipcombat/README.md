@@ -271,3 +271,29 @@ The dev page, `http://localhost:5173/tools/shipcombat/dev.html`, adds `window.__
 | `start(enemy, 'fresh' \| 'crewed' \| 'mid' \| 'late', seed)` | Starts a fight. |
 | `last()` | Returns the last result. |
 | `state()` | Returns the ship state. |
+
+## Boarding (breach.ts, src/scenes/shipcombat/boarding.ts)
+
+Design: docs/BATTLES.md "Boarding". Boarding-capable hulls are listed in `BOARDING` (data.ts): `raider_corvette` and
+`raider_gunship` send raider crews, `seeder_sentinel` sends hushed machines. Drones, pickets and the Warden Ark never board.
+
+- **Windows**: a window opens when your shields have sat at 0 layers for `BREACH_TUNE.arm` (2.5 s, longer than one
+  layer's recharge) after the first 10 s. Each window gets one roll (`chance` 22%).
+- **Warning beat**: a hit plays the siren, a banner and a red "pods inbound" strip with a 3 s countdown. If your
+  shields come back during it, the pods glance off (repelled, 25 s cooldown).
+- **Aboard**: the sim and orders stop (`boarding` flag; the engagement modal also freezes the scene like the pause
+  menu) and `openEngagement(engine, boardingSetup(source, boardingLevel(sector, seed), seed), { worldIndex })` runs.
+  The level is the lower half of `SECTOR_LEVELS` for the fight's sector (`ShipCombatParams.sector`, set by travel from
+  the jump's destination; otherwise the ship's current world). Reboot is possible for Seeder boarders only.
+- **Win**: the fight resumes where it was, plus `boardingSalvage()` scrap. **Lose**: `yield* signalLost(engine, 'boarding')`.
+- **Never twice in a row**: after a breach the shields must come back up and 60 s must pass; at most 1 breach per
+  fight in sectors 0-1, 2 from sector 2. `breach.ts` has its own RNG, so `simulate()` and the balance numbers are unchanged.
+- Rates over 30 seeds (autopilot): fresh ship vs corvette 23% of fights, mid-game ship vs gunship 3%, vs sentinel 20%.
+- Check: `npx tsx tools/out/boarding-check.ts [n]` runs `checkBreaches()` (breachcheck.ts): only capable hulls warn
+  or breach, shields at 0 on every breach, the cap and cooldown hold, no breach twice in a row, the fight itself is
+  unchanged, deterministic, and breaches do happen.
+- Hooks on `__game.shipcombat`: `dropShields()`, `breach()` (start the warning), `breachNow()` (land now);
+  `snapshot().breach` gives `{ source, phase, count, max, warnT, boarding, sector }`.
+
+Travel events can bring alien boarders too: `src/data/events/defs_e.ts` (outcome `boarding: 'alien'`, built with
+`board()`), run by `src/scenes/travel/boarders.ts`.

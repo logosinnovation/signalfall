@@ -7,6 +7,7 @@ import {
 } from '../../systems/battle';
 import { activeEngagement, openEngagement } from './index';
 import { syncVis } from './model';
+import { bossSetup, prepSquad, type PrepOpts } from './debug2';
 
 let lastResult: EngagementResult | null = null;
 let n = 0;
@@ -28,6 +29,8 @@ export function sampleSetup(engine: Engine, kind: string = 'wild', level?: numbe
   const mk = (sp: string, i: number, l = lv): RobotUnit => createUnit(sp, l, seed + i * 17, { uid: `dbg_${sp}_${i}`, quirks: true, integrityPct: o.integrityPct });
   const list = (def: string[]) => (o.species ? (Array.isArray(o.species) ? o.species : [o.species]) : def);
   const base = { seed, backdrop: backdropHere(engine), canReboot: true, canWithdraw: true };
+  const boss = bossSetup(kind, lv, seed, typeof o.species === 'string' ? o.species : undefined);
+  if (boss) return boss;
   if (kind === 'training') return { ...trainingSetup(squadUnits(gs()), seed), ...(o.species ? { enemies: list([]).map((s, i) => mk(s, i)) } : {}) };
   if (kind === 'guardian') {
     return { ...base, kind: 'guardian' as EngagementKind, canWithdraw: false, canReboot: false, enemies: list(['sentinel']).map((s, i) => ({ ...mk(s, i, lv + 2), upgrades: ['guardian_core'] })), intro: 'The relay\'s Guardian wakes. Its optics burn magenta.' };
@@ -53,13 +56,15 @@ export function installBattleDebug(engine: Engine): void {
       return true;
     },
     isOpen: () => !!m(),
+    /** Ready the live squad (level, crew in the squad, full repair) before opening a sample. */
+    prep: (o?: PrepOpts) => prepSquad(o),
     result: () => lastResult,
     state: () => {
       const x = m();
       if (!x) return null;
       const b = x.b, p = activeP(b), e = activeE(b);
       return {
-        mode: x.mode, phase: b.phase, awaiting: x.awaiting, turn: b.turn, line: x.v.line, page: x.menu.page,
+        mode: x.mode, phase: b.phase, awaiting: x.awaiting, turn: b.turn, line: x.v.line, page: x.menu.page, banner: x.v.banner?.text ?? null, dt: x.v.dt, rate: x.v.rate,
         player: { uid: p.unit.uid, species: p.unit.species, level: p.unit.level, integrity: p.unit.integrity, max: p.maxIntegrity, energy: p.unit.energy, status: p.unit.status ?? null, moves: p.unit.moves },
         enemy: { uid: e.unit.uid, species: e.unit.species, level: e.unit.level, integrity: e.unit.integrity, max: e.maxIntegrity, status: e.unit.status ?? null },
         squad: b.player.map((f) => ({ uid: f.unit.uid, integrity: f.unit.integrity })),

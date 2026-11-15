@@ -3,6 +3,7 @@ import { COLORS, type UI } from '../../engine';
 import { backdrop } from '../../art/battle/index';
 import { PX } from './layout';
 import { drawRobot } from './sprite';
+import { scaleFor, tierOf } from './scale';
 import type { View } from './view';
 
 export function drawStage(ui: UI, v: View): void {
@@ -16,8 +17,10 @@ export function drawStage(ui: UI, v: View): void {
   ui.rect(0, 64, L.w, 6, '#05060f', 0.14);
   // the floor under the command bar darkens toward the bottom
   ui.rect(0, L.strip.y - 8, L.w, L.h - L.strip.y + 8, '#05060f', 0.35);
-  v.pBox = drawRobot(ui, v.p, L.px + qx, L.ground + qy, v.t);
-  v.eBox = drawRobot(ui, v.e, L.ex + qx, L.ground + qy, v.t);
+  const kind = v.b.setup.kind;
+  const et = tierOf(kind, 'enemy');
+  v.pBox = drawRobot(ui, v.p, L.px + qx, L.ground + qy, v.t, scaleFor(v.p.sheet, 'normal', L));
+  v.eBox = drawRobot(ui, v.e, L.ex + qx, L.ground + qy, v.t, scaleFor(v.e.sheet, et, L), et);
   v.fx.draw(ui);
   if (v.tint) {
     const k = 1 - v.tint.t / v.tint.dur;

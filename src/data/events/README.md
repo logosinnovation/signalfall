@@ -1,6 +1,6 @@
 # src/data/events: travel events
 
-90 `EventDef`s (80 random plus 10 chain-only steps) and the pure helpers a travel scene needs. No engine imports, no side effects at import.
+94 `EventDef`s (84 random plus 10 chain-only steps) and the pure helpers a travel scene needs. No engine imports, no side effects at import.
 Tests: `npx tsx tests/events/events.test.ts`.
 
 ```ts
@@ -34,3 +34,10 @@ else if (applied.next) show(nextEvent(out));                    // chains
 Distress `dist_child_radio` > `chain_child_radio_two`; `dist_false_beacon` > `chain_bait_ambush`; `mer_robot_tinker` > `chain_tinker_commission`;
 `ref_lighthouse_family` > `chain_family_escort` > `chain_family_gift`; `hp_listening_post` > `chain_post_reboot`;
 `rel_survey_probe` > `chain_probe_signal` > `chain_probe_vault`; `q_threshold` > `q_dead_air` > `q_listening_dark`.
+
+## Alien boarders (defs_e.ts)
+Four events where something living gets aboard: `brd_hold_scratching` (sectors 0-2), `brd_hull_mites`, `brd_warm_pod` and
+`brd_vent_hum` (1-3), tag `boarders`. An outcome built with `board(text, extras)` carries `boarding: 'alien'` (EventOutcome has
+no slot for it; `boardingOf(outcome)` reads it) and `applyOutcome` returns it as `AppliedOutcome.boarding`. The travel scene then runs
+an engagement aboard with `boardingSetup('alien', level, seed)` at the destination sector's level: win and the jump goes on, lose and
+Signal lost takes over. Every role has a non-fight way out, and choice 0 never fights (autoplay takes the first open choice).

@@ -62,6 +62,8 @@ function strike(s: BattleState, user: Fighter, target: Fighter, mv: MoveDef, ev:
     if (mv.type === 'thermal' && target.unit.status === 'frozen') cureStatus(target, ev, 'thawed out');
     if (mv.category === 'physical' && hasTrait(target, 'static_skin') && !user.unit.status && chance(s, 0.2)) {
       applyStatus(s, user, 'shorted', ev, true);
+    } else if (mv.category === 'physical' && hasTrait(target, 'caustic_hide') && !user.unit.status && chance(s, 0.2)) {
+      applyStatus(s, user, 'corroded', ev, true);
     }
   }
   if (hits > 1) ev.push({ t: 'text', text: `Hit ${landed} time${landed === 1 ? '' : 's'}.` });

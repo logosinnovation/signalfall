@@ -24,6 +24,7 @@ import { EventModal, ResultModal, SHOP_CHOICE, summaryLines } from './panels';
 import { drawSheet, sheetOf } from './sprites';
 import { playBeat } from './story';
 import { strandedFlow } from './stranded';
+import { alienBoarders } from './boarders';
 
 export { strandedFlow } from './stranded';
 export { playBeat } from './story';
@@ -384,7 +385,8 @@ export class TravelScene implements Scene {
     const s = gs();
     const id = (SHIP_CLASS_IDS as readonly string[]).includes(enemy) ? enemy : 'hushed_drone';
     const seed = mix(this.rng.int(0, 0x7fffffff), s.stats.jumps);
-    this.engine.goto('shipcombat', { state: s, enemy: id, seed, returnTo: { scene: 'travel', params: { resume } } }, 'fade');
+    const sector = getGalaxy(s.galaxy.seed)[this.to]?.sector ?? 0;
+    this.engine.goto('shipcombat', { state: s, enemy: id, seed, sector, returnTo: { scene: 'travel', params: { resume } } }, 'fade');
   }
 
   private *loseFlow(r: TravelResume): Co {
@@ -433,7 +435,12 @@ export class TravelScene implements Scene {
         yield* openShop(this.engine, { title: ev.title, stock: merchantStock(sector, ev.id), sellRate: 0.5 });
         continue;
       }
-      const res: { combat: string | null; next: string | null; nextEv: EventDef | null } = yield* this.resolve(ev, pick, step);
+      const res: { combat: string | null; boarding: boolean; next: string | null; nextEv: EventDef | null } = yield* this.resolve(ev, pick, step);
+      if (res.boarding) {
+        this.eventId = null;
+        const fight = yield* alienBoarders(this.engine, sector, mix(this.rng.int(0, 0x7fffffff), s.stats.jumps));
+        if (fight === 'lose') return 'left';
+      }
       if (res.combat) {
         this.eventId = null;
         this.startCombat(res.combat, { id: this.tid, from: this.from, to: this.to, relay: this.relay, kind: 'event', next: res.next, step: step + 1, enemy: res.combat });
@@ -446,7 +453,7 @@ export class TravelScene implements Scene {
     return 'done';
   }
 
-  private *resolve(ev: EventDef, index: number, step: number): Co<{ combat: string | null; next: string | null; nextEv: EventDef | null }> {
+  private *resolve(ev: EventDef, index: number, step: number): Co<{ combat: string | null; boarding: boolean; next: string | null; nextEv: EventDef | null }> {
     const s = gs();
     const out = resolveChoice(ev, index, () => this.rng.next(), s);
     const applied: AppliedOutcome = applyOutcome(s, out);
@@ -458,13 +465,13 @@ export class TravelScene implements Scene {
     }
     if (d.crew > 0) sfxSafe('robot_reboot');
     const tint = SECTOR_TINT[getGalaxy(s.galaxy.seed)[this.to]?.sector ?? 0]!.accent;
-    const alert = applied.combat ? 'HOSTILE CONTACT!  BATTLE STATIONS' : null;
+    const alert = applied.combat ? 'HOSTILE CONTACT!  BATTLE STATIONS' : applied.boarding ? 'INTRUDERS ABOARD!  SQUAD TO THE CORRIDORS' : null;
     const lines = summaryLines(applied);
     if (!lines.length && !alert) lines.push({ icon: 'i_star', text: 'Nothing gained, nothing lost.', color: '#a9b4c9' });
     const rm = this.engine.ui.push(new ResultModal(this.engine, step > 0 ? `${ev.title.toUpperCase()}` : 'OUTCOME', applied.text, lines, alert, alert ? '#ff5a5f' : tint));
     yield { until: () => rm.closed };
     if (applied.combat) audio(() => this.engine.audio.sfx('alarm_siren', { volume: 0.5 }));
-    return { combat: applied.combat, next: applied.next, nextEv: applied.next ? nextEvent(out) ?? null : null };
+    return { combat: applied.combat, boarding: !!applied.boarding, next: applied.next, nextEv: applied.next ? nextEvent(out) ?? null : null };
   }
 
   private *arrive(): Co {

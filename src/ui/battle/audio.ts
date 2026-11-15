@@ -85,3 +85,15 @@ export function jingle(id: string): void {
 export function hitSfx(type: string): string {
   return `hit_${type}`;
 }
+
+/** Re-strike the battle track from the top (Warden phase swell). */
+export function restartBattleMusic(id: MusicId): void {
+  suppress = true;
+  try {
+    E?.audio.playMusic(id, { fade: 0.2, restart: true });
+  } catch (e) {
+    console.warn('[battle] music restart failed', e);
+  } finally {
+    suppress = false;
+  }
+}

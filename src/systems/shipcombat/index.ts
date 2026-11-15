@@ -7,6 +7,7 @@ import { type Battle, type BattleResult, createBattle, flee, step } from './sim'
 
 export * from './data';
 export * from './sim';
+export * from './breach';
 export { PERSONALITY, runAi, autopilot, crewOrders } from './ai';
 export type { Personality } from './ai';
 export { rollLoot, applyBattle, NO_LOOT } from './rewards';

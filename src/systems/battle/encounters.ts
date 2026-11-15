@@ -1,10 +1,11 @@
 // Encounter tables: wild engagements per world, relay Guardians, and the ship's Training Sim.
 import { BATTLE_TYPES, SECTOR_LEVELS, type EngagementSetup, type RobotUnit, type SpeciesDef } from '../../contracts/battle';
-import type { WorldInfo } from '../../contracts/gameplay';
+import type { SectorId, WorldInfo } from '../../contracts/gameplay';
 import { allSpecies, species } from './data';
 import { hashSeed, makeRng, pick, rint, type RngHolder } from './rng';
 import { effectiveness } from './traits';
 import { createUnit } from './units';
+import { boarderMinLevel } from './species_extra';
 
 /** Lighthouse world index → Guardian level (docs/BATTLES.md "Gating"). */
 export const LIGHTHOUSE_GUARDIAN_LEVEL: Readonly<Record<number, number>> = { 2: 16, 3: 18, 4: 24, 5: 26, 6: 32 };
@@ -31,10 +32,18 @@ export function worldBand(world: WorldInfo): [number, number] {
   return [lo, lo + width];
 }
 
-/** Base-form species that can appear on a world (this wave: tier 0 only). */
+/** Mutation tiers met in each sector (docs/BATTLES.md "Mutations"): base forms at home, Choir-touched tier 4 in the Quiet. */
+export const SECTOR_TIERS: Readonly<Record<SectorId, readonly number[]>> = { 0: [0], 1: [1], 2: [1, 2], 3: [2, 3], 4: [3, 4] };
+
+/** True if species `s` may be met in `sector` by tier (base forms that never lived at home, e.g. Seeders, keep their own sectors). */
+export function tierFits(s: SpeciesDef, sector: SectorId): boolean {
+  return SECTOR_TIERS[sector].includes(s.tier) || (s.tier === 0 && !s.sectors.includes(0));
+}
+
+/** Species that can appear on a world: the sector's mutation tiers, biome and origin. */
 export function speciesPool(world: WorldInfo, origins: SpeciesDef['origin'][] = ['hushed', 'wildlife']): SpeciesDef[] {
   const ok = (s: SpeciesDef): boolean =>
-    s.tier === 0 && origins.includes(s.origin) && s.sectors.includes(world.sector) && (s.biomes === 'any' || s.biomes.includes(world.biome));
+    tierFits(s, world.sector) && origins.includes(s.origin) && s.sectors.includes(world.sector) && (s.biomes === 'any' || s.biomes.includes(world.biome));
   let pool = allSpecies().filter(ok);
   if (world.index === HALCYON) pool = pool.filter((s) => HALCYON_SPECIES.includes(s.id));
   return pool.length ? pool : [species('crawler')];
@@ -95,7 +104,7 @@ const RAIDER_NAMES = ['Vesk', 'Old Mara', 'Tallow', 'Brisk Danno', 'Kettle', 'Sa
 
 function raiderSetup(world: WorldInfo, r: RngHolder, seed: number): EngagementSetup {
   const [, hi] = worldBand(world);
-  const raiders = allSpecies().filter((s) => s.origin === 'raider' && s.tier === 0);
+  const raiders = allSpecies().filter((s) => s.origin === 'raider' && s.tier === 0 && boarderMinLevel(s.id) <= hi);
   const n = world.sector >= 2 ? 3 : 2;
   const enemies = Array.from({ length: n }, (_, k) => enemy(pick(r, raiders).id, Math.max(2, hi - 1), hashSeed(seed, k)));
   return {
@@ -111,10 +120,10 @@ export function guardianFor(world: WorldInfo): EngagementSetup {
   const r = makeRng(hashSeed('guardian', world.index, world.seed));
   const lh = LIGHTHOUSE_GUARDIAN_LEVEL[world.index];
   const level = world.index === 499 || world.special === 'cantor' ? WARDEN_LEVEL : world.index === HALCYON ? 6 : lh ?? worldBand(world)[1] + 2;
-  const hushed = speciesPool(world, ['hushed']).filter((s) => s.id !== 'swarmling');
+  const hushed = speciesPool(world, ['hushed']).filter((s) => s.base !== 'swarmling');
   // Guardians never carry a ×4 weakness (one lucky type would skip the gate).
   const solid = (x: SpeciesDef): boolean => BATTLE_TYPES.every((t) => effectiveness(t, x.types, x.traits) < 4);
-  const heavy = hushed.filter((x) => ['brute', 'sentinel', 'seeder', 'crawler'].includes(x.id) && solid(x));
+  const heavy = hushed.filter((x) => ['brute', 'sentinel', 'seeder', 'crawler'].includes(x.base) && solid(x));
   const sp = world.index === HALCYON ? species('crawler') : pick(r, heavy.length ? heavy : hushed);
   const halcyon = world.index === HALCYON;
   const lead = createUnit(sp.id, level, hashSeed('g', world.index), { nickname: `Relay Guardian`, upgrades: halcyon ? [] : [...GUARDIAN_UPGRADES] });

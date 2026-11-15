@@ -9,6 +9,7 @@ import {
 } from '../../systems/battle';
 import { fit } from '../kit';
 import { currentMusic, restoreMusic, trackMusic } from './audio';
+import { drawBanner } from './banner';
 import { Runner } from './co';
 import { mainFlow } from './flow';
 import { FxLayer } from './fxplay';
@@ -62,6 +63,7 @@ export class EngagementModal implements Modal {
       engine, b: this.b, p, e, L: layoutOf(engine.ui), fx: new FxLayer(), t: 0, line: '', reveal: 0, lineColor: COLORS.text,
       quake: 0, tint: null, wipe: 0, wipeDir: 1, hudAlpha: 0, hurry: false, revealed: false,
       pBox: { cx: 0, cy: 0, top: 0, w: 0, h: 0 }, eBox: { cx: 0, cy: 0, top: 0, w: 0, h: 0 }, overlay: null, instant: false,
+      dt: 1 / 60, rate: 1, banner: null,
     };
     this.prevMusic = currentMusic();
     this.frozen = freezeScene(engine);
@@ -120,7 +122,15 @@ export class EngagementModal implements Modal {
         this.queued = null;
       } else this.menu.update(ui, v);
     } else if (inp.pressed('confirm') || inp.pointer.pressed) v.hurry = true;
-    this.run.speed = inp.down('confirm') || this.auto ? 2.5 : 1;
+    // fast-forward: hold confirm (or dash / the pointer) while the turn plays
+    const ff = !this.awaiting && (inp.down('confirm') || inp.down('dash') || inp.pointer.down);
+    v.rate = this.auto ? 3 : ff ? 2.6 : 1;
+    v.dt = Math.min(1 / 20, dt);
+    if (v.banner) {
+      v.banner.t += dt * v.rate;
+      if (v.banner.t >= v.banner.dur) v.banner = null;
+    }
+    this.run.speed = v.rate;
     this.run.tick(dt);
     inp.consume('confirm', 'cancel', 'menu', 'interact');
   }
@@ -146,6 +156,7 @@ export class EngagementModal implements Modal {
       this.menu.draw(ui, v, this.awaiting);
     }
     v.overlay?.(ui, v);
+    drawBanner(ui, v);
     if (this.mode === 'results' && this.results) {
       ui.rect(0, 0, ui.w, ui.h, '#05060f', Math.min(0.55, this.resultsT * 2));
       drawResults(ui, this.results, this.resultsT, Math.min(1, this.resultsT * 4));

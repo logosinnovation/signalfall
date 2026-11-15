@@ -51,3 +51,18 @@ export function link(
 ): EventDef {
   return { id, title, text, choices, weight: 0, sectors, tags: ['chain', ...tags] };
 }
+
+/** Who an outcome puts aboard (the travel scene runs the engagement). EventOutcome has no slot for it, so it rides along. */
+export type BoardingKind = 'alien';
+export type BoardOutcome = EventOutcome & { boarding?: BoardingKind };
+
+/** Outcome that ends in an engagement aboard: board('Text.', { items: { sample: 1 } }). */
+export function board(text: string, extras: OutcomeExtras = {}): EventOutcome {
+  const out: BoardOutcome = { text, ...extras, boarding: 'alien' };
+  return out;
+}
+
+/** The boarders an outcome brings aboard, or null. */
+export function boardingOf(outcome: EventOutcome): BoardingKind | null {
+  return (outcome as BoardOutcome).boarding === 'alien' ? 'alien' : null;
+}

@@ -3,6 +3,7 @@ import { MAX_LEVEL } from '../../contracts/battle';
 import { move, species } from './data';
 import { capName, nameOf } from './fighter';
 import { levelForXp, statsOf, xpYieldOf } from './stats';
+import { WARDEN_PHASE_LINES } from './species_boss';
 import type { BattleState, Fighter, TurnEvent } from './types';
 import { movesLearnedAt } from './units';
 
@@ -71,6 +72,12 @@ export function nextEnemy(s: BattleState, ev: TurnEvent[]): boolean {
   s.ea = i;
   const e = s.enemy[i]!;
   if (!s.seen.includes(e.unit.species)) s.seen.push(e.unit.species);
+  if (s.setup.kind === 'warden' && i > 0) {
+    const line = WARDEN_PHASE_LINES[i - 1] ?? 'The Warden changes.';
+    ev.push({ t: 'text', text: line });
+    ev.push({ t: 'swap', side: 'enemy', from, to: e.unit.uid, index: i, text: `${nameOf(e).replace(/^the /, 'The ')} rises.`, phase: i + 1 });
+    return true;
+  }
   ev.push({ t: 'swap', side: 'enemy', from, to: e.unit.uid, index: i, text: `${nameOf(e).replace(/^the /, 'The ')} moves in.` });
   return true;
 }

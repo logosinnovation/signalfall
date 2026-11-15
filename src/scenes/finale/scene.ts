@@ -1,15 +1,22 @@
 // The finale scene: Cantor's Deep. Three acts on one authored map:
-//   (a) landing + the outer lattice (warden nodes, seeders, swarmlings) with field combat,
-//   (b) two crossings: one your team opens, one only your partner can (managed gates -> performGateSolution),
-//   (c) the core: the Warden speaks through your robot, and the choice. The choice hands off to 'ending'.
+//   (a) landing + the outer lattice: three Choir-touched encounter units (turn-based engagements, lattice.ts), each
+//       guarding a warden node; beat all three and the lattice goes quiet,
+//   (b) two crossings: one your team opens, one only your partner can (src/systems/gates, gates.ts),
+//   (c) the core: the Warden engagement (warden.ts; the checkpoint after Signal lost), then the Warden speaks through
+//       your robot, and the choice. The choice hands off to 'ending'.
 // Progress persists in state.ext['finale.*'], so Continue / re-entry resumes at the right act.
 
 import type { Actor, Engine, UI } from '../../engine';
 import { PARTNER_ROLE, type Role } from '../../contracts/state';
-import { attachCombat, addGateBlockers, applySolvedGate, canSolve, type CombatController } from '../../systems/combat';
-import { GameScene, addRobotXp, gs, isFlag, setFlag, setObjective } from '../../game';
+import { canSolve } from '../../systems/gates';
+import { GameScene, gs, isFlag, setFlag, setObjective } from '../../game';
+import type { EncounterUnit } from '../planet/units';
 import { Shuttle } from '../planet/shuttle';
-import { buildFinaleMap, LATTICE_ENEMIES, SPOTS, type FinaleLayout } from './map';
+import { buildFinaleMap, SPOTS, type FinaleLayout } from './map';
+import { Lattice, latticeQuiet } from './lattice';
+import { engageLattice, type ForcedOutcome } from './engage';
+import { wardenTries } from './warden';
+import { FinaleGates } from './gates';
 import { ChoirFx } from './fx';
 import {
   CANTOR, canonicalFinaleState, finaleStage, finaleStateReady, gameComplete, partnerRoleOf, pickGates, playerRole, setFinaleStage, solvedGates,
@@ -21,13 +28,22 @@ export interface FinaleParams {
   dev?: boolean;
   /** Debug: start at the core. */
   core?: boolean;
+  /** Debug: force the Warden engagement's outcome. */
+  forceWarden?: 'win' | 'withdrew' | 'lose';
 }
 
 export class FinaleScene extends GameScene {
   role: Role = 'engineer';
   partnerRole: Role = 'scout';
   layout!: FinaleLayout;
-  combat: CombatController | null = null;
+  lattice: Lattice | null = null;
+  gates: FinaleGates | null = null;
+  /** Engagements resolve instantly with the greedy policy (debug; engine.fast does the same). */
+  autoEngage = false;
+  /** Debug: force the Warden engagement's outcome (skips the screen). */
+  forceWarden: ForcedOutcome | null = null;
+  /** The Warden's eye is up out of the clouds. */
+  eyeRisen = false;
   fx: ChoirFx | null = null;
   shuttle: Shuttle | null = null;
   warden: Actor | null = null;
@@ -38,7 +54,6 @@ export class FinaleScene extends GameScene {
   wardenBusy = false;
   t = 0;
   askN = 0;
-  private offs: (() => void)[] = [];
 
   constructor(e: Engine) {
     super(e, 'finale');
@@ -69,6 +84,7 @@ export class FinaleScene extends GameScene {
     });
     this.loadGameMap(this.layout.map);
     if (p.core) setFinaleStage(3);
+    this.forceWarden = p.forceWarden ?? null;
     const stage = this.revisit ? 4 : finaleStage();
     const atCore = stage >= 3 && !this.revisit;
     this.spawnParty(atCore ? 'core' : 'landing', { facing: 'up' });
@@ -86,20 +102,13 @@ export class FinaleScene extends GameScene {
     if (this.revisit && s.story.ending === 'share') this.warden.play('calm');
     if (this.revisit && s.story.ending !== 'share') this.warden.hide();
 
-    // combat + managed gates
+    // the outer lattice (encounter units guarding the warden nodes) and the two crossings
     const solved = solvedGates();
-    const done = this.layout.gates.filter((g) => this.revisit || solved[g.id]).map((g) => g.id);
-    this.combat = attachCombat(this, {
-      state: s, player: this.player!, robot: this.robot!, partner: this.juno ?? undefined, partnerRobot: this.partnerBot ?? undefined,
-      role: this.role, partnerRole: this.partnerRole, gates: this.layout.gates, solvedGates: done, landingZone: SPOTS.landing,
-    });
+    const done: Record<string, string> = {};
+    for (const g of this.layout.gates) if (this.revisit || solved[g.id]) done[g.id] = solved[g.id] ?? this.answerFor(g.id);
     if (this.partner) this.partnerPaused = true;
-    for (const g of this.layout.gates) {
-      if (done.includes(g.id)) applySolvedGate(this, g, solved[g.id] ?? this.answerFor(g.id));
-      else addGateBlockers(this, g);
-    }
-    if (!this.revisit && stage < 1) for (const e of LATTICE_ENEMIES) this.combat.spawnEnemy(e.id, e.x, e.z, { group: e.group, hpMul: 1.15, dmgMul: 1.05 });
-    this.listen();
+    this.gates = new FinaleGates(this, done);
+    if (!this.revisit && stage < 1) this.lattice = new Lattice(this, (u) => this.engage(u));
 
     this.addInteractable({ id: 'beacon', x: SPOTS.beacon.x, z: SPOTS.beacon.z, radius: 1.7, label: 'Landing beacon: return to the ship', handler: () => Acts.beacon(this) });
     this.addInteractable({ id: 'warden', x: SPOTS.dais.x, z: SPOTS.dais.z + 2.6, radius: 2.2, label: 'Speak with the Warden', handler: () => Acts.talkWarden(this) });
@@ -128,56 +137,25 @@ export class FinaleScene extends GameScene {
   setActObjective(): void {
     const st = finaleStage();
     const [g1, g2] = this.layout.gates;
+    const wi = this.interactables.get('warden');
+    if (wi) wi.def.label = !this.revisit && st < 4 ? 'Face the Warden' : 'Speak with the Warden';
     if (this.revisit) setObjective("Cantor's Deep is at peace • the beacon returns you to the ship", { scene: 'finale', x: SPOTS.beacon.x, z: SPOTS.beacon.z });
     else if (st < 1) setObjective('Silence the {c:magenta}warden nodes{/c} on the outer lattice', { scene: 'finale', x: SPOTS.lattice.x, z: SPOTS.lattice.z });
     else if (st < 2) setObjective('Cross toward the {c:cyan}core{/c}', { scene: 'finale', x: g1.use.x, z: g1.use.z });
     else if (st < 3) setObjective(`Open the way with {partner}: Partner Assist [R]`, { scene: 'finale', x: g2.use.x, z: g2.use.z });
-    else if (st < 4) setObjective('Reach the {c:magenta}core{/c} of the lattice', { scene: 'finale', x: SPOTS.core.x, z: SPOTS.core.z });
+    else if (st < 4) setObjective(wardenTries() > 0 ? 'Face the {c:magenta}Warden{/c} at the dais' : 'Reach the {c:magenta}core{/c} of the lattice', { scene: 'finale', x: SPOTS.core.x, z: SPOTS.core.z });
     else setObjective('Speak with the {c:magenta}Warden{/c} • or return to the ship by the beacon', { scene: 'finale', x: SPOTS.dais.x, z: SPOTS.dais.z + 2.6 });
   }
 
-  private listen(): void {
-    const ev = this.engine.events;
-    const on = <T>(name: string, fn: (p: T) => void): void => {
-      this.offs.push(ev.on<T>(name, fn));
-    };
-    on<{ amount: number }>('combat:xp', (q) => addRobotXp(Math.max(0, Math.round(q.amount))));
-    on<{ enemy: string }>('combat:disabled', () => {
-      gs().stats.enemiesDisabled++;
-    });
-    on<{ scrap: number; fled?: boolean }>('combat:salvaged', (q) => {
-      if (!q.fled) gs().stats.robotsSalvaged++;
-      if (q.scrap) gs().ship.scrap += q.scrap;
-    });
-    on<{ crew: { id: string; name: string } & Record<string, unknown>; enemy: string }>('combat:rebooted', (q) => {
-      const s = gs();
-      s.ship.crew.push({ ...(q.crew as unknown as (typeof s.ship.crew)[number]), sprite: `crew_${q.enemy}` });
-      s.stats.robotsRebooted++;
-      this.ui.toast(`${q.crew.name} joins the crew`, 'i_crew');
-    });
-    on<{ x: number; z: number }>('combat:downed', () => {
-      if (!this.leaving) this.cutscene(Acts.downed(this), 'downed');
-    });
-    on<{ aggro: boolean }>('combat:aggro', (q) => {
-      try {
-        this.audio.setIntensity(q.aggro ? 1 : 0);
-      } catch {
-        /* audio optional */
-      }
-    });
-    on<{ id: string; ability: string; assist: boolean }>('combat:gate', (q) => {
-      solvedGates()[q.id] = q.ability;
-      addRobotXp(15);
-      this.run(Acts.afterGate(this, q.id, q.assist), `after:${q.id}`);
-    });
+  /** Start an engagement with a lattice pack (touch or interact). */
+  engage(u: EncounterUnit, force?: ForcedOutcome): void {
+    if (this.inCutscene || this.leaving || u.st.gone) return;
+    this.cutscene(engageLattice(this, u, force), `engage:${u.plan.id}`);
   }
 
-  /** Every lattice node down and nothing hostile left in act one. */
+  /** Every lattice pack beaten (every warden node quiet). */
   latticeClear(): boolean {
-    const c = this.combat;
-    if (!c) return true;
-    const nodes = c.enemies.filter((e) => e.id === 'warden_node');
-    return nodes.every((e) => e.state === 'disabled' || e.state === 'rebooting' || e.state === 'leaving' || e.state === 'gone') && !c.aggro;
+    return latticeQuiet();
   }
 
   protected override tick(dt: number): void {
@@ -187,7 +165,9 @@ export class FinaleScene extends GameScene {
       this.input.consume('ask');
       this.cutscene(Acts.ask(this), 'ask');
     }
-    this.combat?.update(dt);
+    const touched = this.lattice?.update(dt) ?? null;
+    if (touched) this.engage(touched);
+    this.gates?.keys();
     this.fx?.update(dt);
     if (!this.revisit && finaleStage() === 0 && this.controlActive && this.t > 1 && this.latticeClear()) {
       setFinaleStage(1);
@@ -198,19 +178,17 @@ export class FinaleScene extends GameScene {
 
   protected override hud(ui: UI): void {
     super.hud(ui);
-    this.combat?.drawUI(ui);
   }
 
   protected override teardown(): void {
-    for (const off of this.offs) off();
-    this.offs = [];
     try {
       this.audio.setIntensity(0);
     } catch {
       /* audio optional */
     }
-    this.combat?.dispose();
-    this.combat = null;
+    this.lattice?.dispose();
+    this.lattice = null;
+    this.gates = null;
     this.fx?.dispose();
     this.fx = null;
     this.shuttle?.dispose();

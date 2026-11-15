@@ -31,6 +31,10 @@ export function drawCard(ui: UI, b: BattleState, en: Entry, r: Rect, sel: boolea
   const tc = en.move ? TYPE_HEX[en.move.type] ?? COLORS.accent : en.kind === 'keep' ? COLORS.dim : COLORS.accent;
   cardBack(ui, r, sel, off, tc, t);
   const x = r.x + 7;
+  if (en.move && r.h < 40) {
+    drawCompactMove(ui, b, en, r, revealed);
+    return;
+  }
   if (en.move) {
     const m = en.move;
     ui.text(fit(ui, m.name, r.w - 30), x, r.y + 4, { color: off ? COLORS.muted : COLORS.text, shadow: true });
@@ -75,7 +79,7 @@ export function drawCard(ui: UI, b: BattleState, en: Entry, r: Rect, sel: boolea
 }
 
 /** One bar button (root page). */
-export function drawButton(ui: UI, en: Entry, r: Rect, sel: boolean, t: number, key: string): void {
+export function drawButton(ui: UI, en: Entry, r: Rect, sel: boolean, t: number, key: string, tight = false): void {
   const off = !!en.off;
   ui.rect(r.x, r.y, r.w, r.h, sel && !off ? '#1d2a52' : COLORS.glassSolid, 0.95);
   ui.frame(r.x, r.y, r.w, r.h, sel ? COLORS.accent : '#2a3150', sel ? 0.7 + Math.sin(t * 6) * 0.3 : 1);
@@ -83,8 +87,47 @@ export function drawButton(ui: UI, en: Entry, r: Rect, sel: boolean, t: number, 
   ui.markHot(r.x, r.y, r.w, r.h);
   const lw = ui.measure(en.label);
   const total = 14 + lw;
+  if (tight || total > r.w - 6) {
+    // tight bar (portrait): icon on top, small label under it
+    const sl = fit(ui, en.label.toUpperCase(), r.w - 4, 'small');
+    if (en.icon) safeIcon(ui, en.icon, Math.round(r.x + r.w / 2 - 6), r.y + 3, 1, off ? 0.4 : 1);
+    ui.text(sl, r.x + r.w / 2, r.y + 17, { font: 'small', align: 'center', color: off ? COLORS.muted : sel ? '#ffffff' : COLORS.text });
+    return;
+  }
   const sx = Math.round(r.x + (r.w - total) / 2);
   if (en.icon) safeIcon(ui, en.icon, sx, r.y + 7, 1, off ? 0.4 : 1);
   ui.text(en.label, sx + 14, r.y + 8, { color: off ? COLORS.muted : sel ? '#ffffff' : COLORS.text, shadow: true });
-  if (key && r.w > total + 24) ui.text(key, r.x + 4, r.y + 2, { font: 'small', color: COLORS.muted });
+  // key hint: a small keycap at the right edge, only when it clears the centred label
+  if (key) {
+    const kw = ui.font('small').measure(key) + 5;
+    if (r.x + r.w - 5 - kw > sx + total + 4) {
+      const kx = r.x + r.w - 5 - kw, ky = r.y + Math.round((r.h - 9) / 2);
+      ui.frame(kx, ky, kw, 9, '#2a3150', 1);
+      ui.text(key, kx + 3, ky + 2, { font: 'small', color: off ? COLORS.edge : COLORS.muted });
+    }
+  }
+}
+
+/** Two-line move card (narrow screens): name + type icon, then stats (or why it is greyed) and energy. */
+function drawCompactMove(ui: UI, b: BattleState, en: Entry, r: Rect, revealed: boolean): void {
+  const m = en.move!;
+  const off = !!en.off;
+  const x = r.x + 7;
+  ui.text(fit(ui, m.name, r.w - 30), x, r.y + 4, { color: off ? COLORS.muted : COLORS.text, shadow: true });
+  safeIcon(ui, `i_type_${m.type}`, r.x + r.w - 16, r.y + 3, 1, off ? 0.45 : 1);
+  const short = b.player[b.pa] && b.player[b.pa]!.unit.energy < m.cost;
+  ui.text(`EN ${m.cost}`, r.x + r.w - 6, r.y + 19, { font: 'small', align: 'right', color: short ? BAD : '#6fb8ff' });
+  if (off && en.off) {
+    ui.text(fit(ui, en.off, r.w - 44, 'small'), x, r.y + 19, { font: 'small', color: BAD });
+    return;
+  }
+  const el = revealed ? effLabel(en.eff) : null;
+  let lx = x;
+  if (el) {
+    ui.text(el.text.toUpperCase(), lx, r.y + 19, { font: 'small', color: el.color });
+    lx += ui.font('small').measure(el.text.toUpperCase()) + 6;
+  }
+  const pow = m.power > 0 ? `POW ${m.power}` : 'POW -';
+  const acc = m.accuracy > 100 ? 'ACC --' : `ACC ${m.accuracy}`;
+  ui.text(fit(ui, `${pow}  ${acc}`, r.x + r.w - 44 - lx, 'small'), lx, r.y + 19, { font: 'small', color: TYPE_HEX[m.type] ?? COLORS.dim });
 }

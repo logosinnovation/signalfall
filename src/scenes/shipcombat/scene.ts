@@ -3,7 +3,7 @@
 // window.__game.shipcombat for tests), presents the fight in 3D + pixel UI, then writes the outcome into the
 // GameState, emits 'shipcombat:end' once and returns to params.returnTo.
 
-import type { Engine, Scene, UI } from '@/engine';
+import { Scheduler, type Engine, type Scene, type UI } from '@/engine';
 import type { SfxId } from '../../contracts/audio';
 import type { ShipClassId } from '../../contracts/gameplay';
 import { newGameState, type GameState, type ShipSystemId } from '../../contracts/state';
@@ -14,6 +14,8 @@ import {
 } from '../../systems/shipcombat/index';
 import { type EndInfo, type HudModel, type Layout, type Popup, type TutorialCard, POWER_ORDER, computeLayout, drawHud, hitTest } from './hud';
 import { CombatView } from './view3d';
+import { type BreachState, createBreach, forceBreach, tickBreach } from '../../systems/shipcombat/index';
+import { boardingFlow, drawBreachWarning, fightSector } from './boarding';
 import type { PixelImage } from '../../contracts/art';
 import type { CrewSim } from '../../systems/shipcombat/index';
 import { playerLook } from '../../game/look';
@@ -24,6 +26,8 @@ export interface ShipCombatParams {
   enemy: ShipClassId;
   seed: number;
   returnTo: { scene: string; params?: unknown };
+  /** Sector of the fight (the jump's destination); sets the boarders' level. Default: the ship's current world. */
+  sector?: number;
 }
 
 export interface ShipCombatEnd {
@@ -89,6 +93,11 @@ export class ShipCombatScene implements Scene {
   private layout: Layout | null = null;
   private lowHullWarned = false;
   private lastIntensity = -1;
+  private br!: BreachState;
+  private sector = 0;
+  /** Boarders aboard: the simulation and orders stop until the engagement is over. */
+  private boarding = false;
+  private local = new Scheduler();
 
   constructor(private engine: Engine) {}
 
@@ -103,6 +112,8 @@ export class ShipCombatScene implements Scene {
     const seed = Number.isFinite(p.seed) ? (p.seed as number) >>> 0 : 1;
     this.params = { state: this.state, enemy: enemy as ShipClassId, seed, returnTo: p.returnTo ?? { scene: 'title' } };
     this.b = createBattle(this.state, this.enemyId, seed);
+    this.sector = fightSector(this.state, p.sector);
+    this.br = createBreach(this.enemyId, seed, this.sector);
     this.view = new CombatView(this.engine, this.b);
     const firstFight = !this.state.story?.flags?.[TUTORIAL_FLAG];
     if (firstFight) {
@@ -121,6 +132,7 @@ export class ShipCombatScene implements Scene {
   }
 
   exit(): void {
+    this.local.cancelAll();
     this.view?.dispose();
     try {
       this.engine.audio.setIntensity(0);
@@ -354,11 +366,15 @@ export class ShipCombatScene implements Scene {
   // ───────────────────────────── tick ─────────────────────────────
   update(dt: number): void {
     this.time += dt;
-    this.handleInput();
-    if (!this.paused && !this.b.result && this.tutIndex < 0) step(this.b, SIM_DT, runAi);
+    this.local.tick(dt);
+    if (!this.boarding) this.handleInput();
+    if (!this.paused && !this.boarding && !this.b.result && this.tutIndex < 0) {
+      step(this.b, SIM_DT, runAi);
+      this.onBreach(tickBreach(this.br, this.b, SIM_DT));
+    }
     for (const e of this.b.events) this.onEvent(e);
     this.b.events.length = 0;
-    this.view.tick(dt, this.paused && !this.b.result);
+    this.view.tick(dt, (this.paused || this.boarding) && !this.b.result);
     // drop a selection that became invalid
     if (this.selCrew && this.b.player.crew.find((c) => c.id === this.selCrew)?.down) this.selCrew = null;
     for (let i = this.popups.length - 1; i >= 0; i--) {
@@ -385,6 +401,38 @@ export class ShipCombatScene implements Scene {
       if ((this.view.settled && this.endWait > 1.2) || this.endWait > 4) this.showEnd();
     }
     if (this.end) this.end.t += dt;
+  }
+
+  // ───────────────────────────── boarding ─────────────────────────────
+  private onBreach(sig: 'warn' | 'repelled' | 'breach' | null): void {
+    if (!sig) return;
+    const a = this.engine.audio;
+    if (sig === 'warn') {
+      a.sfx('alarm_siren', { volume: 0.7 });
+      this.engine.ui.flash('#ff5a5f', 0.12);
+      this.flashBanner('Boarding pods inbound! Raise your shields!', '#ff5a5f');
+    } else if (sig === 'repelled') {
+      a.sfx('ship_shield_hit');
+      this.flashBanner('The pods glanced off the shields', '#6fe6ff');
+    } else {
+      this.startBoarding();
+    }
+  }
+
+  private startBoarding(): void {
+    if (this.boarding) return;
+    this.boarding = true;
+    this.selWeapon = null;
+    this.selCrew = null;
+    const self = this;
+    const host = {
+      engine: this.engine, state: this.state, br: this.br, sector: this.sector, seed: this.params.seed,
+      banner: (t: string, c: string) => self.flashBanner(t, c),
+    };
+    this.local.run((function* () {
+      const out = yield* boardingFlow(host);
+      if (out === 'win') self.boarding = false;
+    })(), 'boarding');
   }
 
   private onEvent(e: BattleEvent): void {
@@ -464,7 +512,7 @@ export class ShipCombatScene implements Scene {
 
   /** Tests: end the fight now with `result`, apply it to the state, emit 'shipcombat:end' and leave (no animation wait). */
   forceFinish(result: 'win' | 'lose' | 'flee'): boolean {
-    if (this.finished) return false;
+    if (this.finished || this.boarding) return false;
     if (!this.b.result) {
       if (result === 'win') this.b.enemy.hull = 0;
       else if (result === 'lose') this.b.player.hull = 0;
@@ -566,6 +614,7 @@ export class ShipCombatScene implements Scene {
     const m = this.model();
     this.layout = computeLayout(ui, m);
     drawHud(ui, this.layout, m);
+    if (!this.b.result && !this.boarding) drawBreachWarning(ui, this.br, this.time);
   }
 
   focus(): { x: number; y?: number; z: number } | null {
@@ -588,6 +637,7 @@ export class ShipCombatScene implements Scene {
         enemy: { id: self.enemyId, hull: self.b.enemy.hull, shields: self.b.enemy.shields, escaping: self.b.enemy.escaping,
           damage: Object.fromEntries(SHIP_SYSTEMS.map((k) => [k, self.b.enemy.rooms[k].damage])) },
         end: self.end ? { title: self.end.title } : null,
+        breach: { source: self.br.source, phase: self.br.phase, count: self.br.count, max: self.br.max, warnT: Math.round(self.br.warnT * 10) / 10, boarding: self.boarding, sector: self.sector },
       } : null,
       skipTutorial: () => live() && self.tutorialNext(true),
       pause: (on?: boolean) => live() && self.cmdPause(on),
@@ -598,15 +648,34 @@ export class ShipCombatScene implements Scene {
       flee: () => live() && self.cmdFlee(),
       /** Force an outcome (tests). */
       win: () => {
-        if (!live() || self.b.result) return false;
+        if (!live() || self.b.result || self.boarding) return false;
         self.b.enemy.hull = 0;
         end(self.b, 'win', false);
         return true;
       },
       lose: () => {
-        if (!live() || self.b.result) return false;
+        if (!live() || self.b.result || self.boarding) return false;
         self.b.player.hull = 0;
         end(self.b, 'lose', false);
+        return true;
+      },
+      /** Knock the player's shields out (power to 0, layers 0) so a breach can land. */
+      dropShields: () => {
+        if (!live() || self.b.result) return false;
+        const room = self.b.player.rooms.shields;
+        addPower(self.b.player, 'shields', -room.power);
+        rememberPower(self.b.player);
+        self.b.player.shields = 0;
+        return true;
+      },
+      /** Start the boarding warning now (capable enemies only; lands if the shields stay down). */
+      breach: () => live() && forceBreach(self.br, self.b),
+      /** Skip the warning: boarders land now (capable enemies only). */
+      breachNow: () => {
+        if (!live() || !forceBreach(self.br, self.b)) return false;
+        self.br.warnT = 0;
+        self.b.player.shields = 0;
+        self.paused = false;
         return true;
       },
       chargeDrive: () => live() && (self.b.player.flee = 1),

@@ -6,6 +6,7 @@ import type { EventChoice, EventDef, EventOutcome, EventRequirement, SectorId } 
 import { ROLE_LABEL } from '../../contracts/state';
 import type { CrewMember, GameState, ShipSystemId } from '../../contracts/state';
 import { EVENTS, getEvent } from './catalog';
+import { type BoardingKind, boardingOf } from './dsl';
 
 export type RngNext = () => number;
 
@@ -140,6 +141,8 @@ export function resolveChoice(event: EventDef, index: number, rngNext: RngNext, 
 export interface AppliedOutcome {
   text: string;
   combat: string | null;
+  /** Alien boarders to fight aboard (an engagement, not a ship fight), or null. */
+  boarding: BoardingKind | null;
   next: string | null;
   /** Deltas actually applied after clamping. */
   delta: { scrap: number; fuel: number; hull: number; health: number; crew: number; items: Record<string, number> };
@@ -269,7 +272,7 @@ export function applyOutcome(state: GameState, outcome: EventOutcome | ResolvedO
     if (!getEvent(eventId)?.tags.includes('chain')) state.ext[EXT_LAST] = eventId;
   }
 
-  return { text: outcome.text, combat: outcome.combat ?? null, next: outcome.next ?? null, delta, summary };
+  return { text: outcome.text, combat: outcome.combat ?? null, boarding: boardingOf(outcome), next: outcome.next ?? null, delta, summary };
 }
 
 // ───────────────────────────── Picking ─────────────────────────────

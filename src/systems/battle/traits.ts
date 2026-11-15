@@ -25,6 +25,14 @@ export const TRAITS: readonly TraitDef[] = [
   // raider
   { id: 'scrap_fed', name: 'Scrap-fed', desc: 'Drops extra salvage when defeated.' },
   { id: 'overclocked', name: 'Overclocked', desc: 'Speed +1 at the start of an engagement.' },
+  // mutation lines
+  { id: 'caustic_hide', name: 'Caustic Hide', desc: 'Physical attackers may be Corroded (20%).' },
+  { id: 'tide_skin', name: 'Tide Skin', desc: 'Cryo damage taken is halved.' },
+  { id: 'burrower', name: 'Burrower', desc: 'Kinetic damage taken is reduced by 25%.' },
+  { id: 'choir_link', name: 'Choir Link', desc: 'Its Signal moves hit 20% harder.' },
+  // bosses and boarders
+  { id: 'beacon_core', name: 'Beacon Core', desc: 'A Lighthouse heart: cannot be Frozen or Shorted.' },
+  { id: 'void_adapted', name: 'Void-adapted', desc: 'Restores 1/16 of its integrity each turn; cannot Overheat.' },
 ];
 
 const TRAIT_MAP = new Map(TRAITS.map((t) => [t.id, t]));

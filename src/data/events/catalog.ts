@@ -5,6 +5,7 @@ import { DEFS_A } from './defs_a';
 import { DEFS_B } from './defs_b';
 import { DEFS_C } from './defs_c';
 import { DEFS_D } from './defs_d';
+import { DEFS_E } from './defs_e';
 import { DEFS_Q } from './defs_q';
 import { EXTRAS } from './extras';
 
@@ -15,7 +16,7 @@ function withExtras(e: EventDef): EventDef {
   return { ...e, choices: [e.choices[0]!, ...extra, ...e.choices.slice(1)] };
 }
 
-export const EVENTS: readonly EventDef[] = [...DEFS_A, ...DEFS_B, ...DEFS_C, ...DEFS_D, ...DEFS_Q].map(withExtras);
+export const EVENTS: readonly EventDef[] = [...DEFS_A, ...DEFS_B, ...DEFS_C, ...DEFS_D, ...DEFS_E, ...DEFS_Q].map(withExtras);
 
 const BY_ID: ReadonlyMap<string, EventDef> = new Map(EVENTS.map((e) => [e.id, e]));
 

@@ -3,14 +3,21 @@ import type { MoveDef, SpeciesDef, TraitDef } from '../../contracts/battle';
 import type { Role } from '../../contracts/state';
 import { ENGINEER_MOVES, MILITARY_MOVES, SCIENTIST_MOVES, SCOUT_MOVES } from './moves_companion';
 import { ENEMY_MOVES } from './moves_enemy';
+import { MUTANT_MOVES_A } from './moves_mutant';
+import { MUTANT_MOVES_B } from './moves_mutant_b';
+import { MUTANT_SPECIES } from './species_mutant';
+import { EXTRA_SPECIES } from './species_extra';
+import { BOSS_MOVES } from './moves_boss';
+import { BOARDER_MOVES } from './moves_boarder';
 import { BASE_SPECIES } from './species_base';
 import { COMPANION_SPECIES } from './species_companion';
 import { TRAITS, traitDef } from './traits';
 
 export const ALL_MOVES: readonly MoveDef[] = [
-  ...ENGINEER_MOVES, ...SCOUT_MOVES, ...SCIENTIST_MOVES, ...MILITARY_MOVES, ...ENEMY_MOVES,
+  ...ENGINEER_MOVES, ...SCOUT_MOVES, ...SCIENTIST_MOVES, ...MILITARY_MOVES, ...ENEMY_MOVES, ...MUTANT_MOVES_A, ...MUTANT_MOVES_B,
+  ...BOSS_MOVES, ...BOARDER_MOVES,
 ];
-export const ALL_SPECIES: readonly SpeciesDef[] = [...COMPANION_SPECIES, ...BASE_SPECIES].sort((a, b) => a.index - b.index);
+export const ALL_SPECIES: readonly SpeciesDef[] = [...COMPANION_SPECIES, ...BASE_SPECIES, ...MUTANT_SPECIES, ...EXTRA_SPECIES].sort((a, b) => a.index - b.index);
 
 const MOVE_MAP = new Map(ALL_MOVES.map((m) => [m.id, m]));
 const SPECIES_MAP = new Map(ALL_SPECIES.map((s) => [s.id, s]));

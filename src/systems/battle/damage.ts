@@ -54,6 +54,9 @@ export function computeDamage(h: RngHolder, att: Fighter, def: Fighter, mv: Move
   if (physical && (hasTrait(def, 'plated') || hasTrait(def, 'heavy_frame'))) dmg *= 0.85;
   if (mv.type === 'thermal' && hasTrait(def, 'heat_sink')) dmg *= 0.5;
   if (mv.type === 'signal' && hasTrait(def, 'hush_shroud')) dmg *= 0.5;
+  if (mv.type === 'cryo' && hasTrait(def, 'tide_skin')) dmg *= 0.5;
+  if (mv.type === 'kinetic' && hasTrait(def, 'burrower')) dmg *= 0.75;
+  if (mv.type === 'signal' && hasTrait(att, 'choir_link')) dmg *= 1.2;
   if (hasTrait(att, 'predator') && def.unit.integrity < def.maxIntegrity / 2) dmg *= 1.2;
   dmg *= guardianCoreMul(att, def);
   return { amount: Math.max(1, Math.floor(dmg)), effectiveness: eff, direct };
@@ -81,6 +84,16 @@ export function hitChance(att: Fighter, def: Fighter, mv: MoveDef): number {
 
 /** Guardian core (upgrade 'guardian_core'): overwhelms robots more than 2 levels below it, and shrugs off their hits. */
 export function guardianCoreMul(att: Fighter, def: Fighter): number {
+  // The Warden's core is harsher: an under-levelled squad cannot win the finale.
+  if (att.unit.upgrades?.includes('warden_core')) {
+    const gap = att.unit.level - def.unit.level - 2;
+    // Linear up to a 4-level gap, then steep: a squad 10 levels short is crushed.
+    if (gap > 0) return 1 + 0.1 * gap + 0.04 * Math.max(0, gap - 4) ** 2;
+  }
+  if (def.unit.upgrades?.includes('warden_core')) {
+    const gap = def.unit.level - att.unit.level - 2;
+    if (gap > 0) return Math.max(0.35, 1 - 0.06 * gap - 0.03 * Math.max(0, gap - 4) ** 2);
+  }
   if (att.unit.upgrades?.includes('guardian_core')) {
     const gap = att.unit.level - def.unit.level - 2;
     if (gap > 0) return 1 + 0.06 * gap;

@@ -7,6 +7,7 @@ import { SHIP_CLASS_IDS } from '../../src/contracts/gameplay';
 import {
   SHIP_CLASSES, WEAPONS, simulate, shipClass, weaponDef, rollLoot, createBattle, step, runAi, autopilot, type SimulateReport,
 } from '../../src/systems/shipcombat/index';
+import { checkBreaches } from '../../src/systems/shipcombat/breachcheck';
 
 const args = process.argv.slice(2);
 const N = Number(args[args.indexOf('--n') + 1]) || 120;
@@ -186,6 +187,13 @@ if (verbose) {
       console.log(`t=${b.t.toFixed(0)} player hull ${b.player.hull} shields ${b.player.shields} | enemy hull ${b.enemy.hull} shields ${b.enemy.shields}`);
     }
   }
+}
+
+// Boarding breaches (src/systems/shipcombat/breachcheck.ts): capable enemies only, shields down, never twice in a row.
+{
+  const br = checkBreaches(20);
+  for (const l of br.lines) console.log(l);
+  check(br.failures.length === 0, `boarding breach rules (${br.failures.join('; ') || 'ok'})`);
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');

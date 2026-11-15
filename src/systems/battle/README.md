@@ -15,7 +15,12 @@ live in `types.ts`; they are candidates for promotion into the contract.
 | `units.ts` | `createUnit`, `createCompanion`, `movesAtLevel`, save bridges (`unitFromLead`/`writeLead`, `unitFromCrew`/`writeCrew`, `crewFromUnit`) |
 | `engine.ts`, `turn.ts`, `execute.ts`, `effects.ts`, `damage.ts`, `actions.ts`, `rewards.ts`, `fighter.ts` | the state machine |
 | `ai.ts` | move scoring, `chooseEnemyAction` |
-| `encounters.ts` | `encountersFor(world, seed)`, `guardianFor(world)`, `trainingSetup(squad, seed)`, `worldBand` |
+| `encounters.ts` | `encountersFor(world, seed)`, `guardianFor(world)`, `trainingSetup(squad, seed)`, `worldBand`, `speciesPool`, `SECTOR_TIERS`/`tierFits` |
+| `mutation_chassis.ts`, `mutation_lines.ts`, `mutation_lore.ts`, `species_mutant.ts` | the mutation generator (below): 9 chassis × 12 lines × tiers 1..4 |
+| `moves_mutant.ts`, `moves_mutant_b.ts` | line moves and line signatures |
+| `species_boss.ts`, `moves_boss.ts`, `boss_script.ts`, `species_extra.ts` | 5 Lighthouse Guardians, 3 Warden phases, their kits and scripted patterns |
+| `species_boarder.ts`, `moves_boarder.ts` | alien boarders (origin `'alien'`) and late raider rigs |
+| `bosses.ts` | `lighthouseGuardianFor(world)`, `wardenSetup(seed)`, `boardingSetup(source, level, seed)`, `boarderTier` |
 | `sim.ts` | `simulateEngagement(setup, squad, 'greedy' \| 'random', seed, opts)`, `greedyAction` |
 | `apply.ts` | `squadUnits(state)`, `applyEngagement(state, battle)`, `applySignalLost(state)`, `restoreUnit` |
 
@@ -67,3 +72,47 @@ if (b.phase === 'over') { const result = applyEngagement(state, b, { worldIndex 
   active enemy ≤35%, hushed, `setup.canReboot`), `withdraw` (`setup.canWithdraw`; chance from Speed). Non-move actions
   go first and use the turn; moves are ordered by priority then Speed (ties seeded).
 - Enemies (1..3) are fought one at a time; the next steps in after a defeat (a `swap` event with side `'enemy'`).
+
+## Species: base forms and mutations
+- Signal Index 1..16 are the base forms (fixed). Mutants follow from `MUTANT_INDEX_START` (17) in the generator's fixed
+  order **tier → line → chassis**, so their numbers never move unless a line or chassis is added/reordered (the
+  species test pins a few). Bosses and boarders come after the mutants. ~434 species in all.
+- `species_mutant.ts` builds `MUTANT_SPECIES` from `CHASSIS` (crawler, drone, sentinel, brute, swarmling, seeder —
+  hushed, rebootable; grazer, stalker, glider — wildlife, never rebootable) × `MUTATION_LINES` (Thermal vents, Cryo
+  shell, Ion coils, Kinetic plating, Signal crystal, Corrosive, Aquatic, Aerial, Burrowing, Swarm, Solar, Choir-touched)
+  × tiers 1..4. Seeders mutate from tier 2; Choir-touched only at tiers 3..4 and only in The Quiet.
+- A line sets the primary type (keeps one chassis type), shifts base stats (about zero-sum) and adds `TIER_BONUS`
+  points by tier (10/20/28/36), adds its trait, teaches its line move at 5, its tier 1-2 signature at 14 and (tier 3+)
+  its tier 3-4 signature at 30. Names = line root + chassis root per tier (≤14 letters). Lore from `mutation_lore.ts`.
+- Look: `sprite.base` stays the chassis sheet; hue/sat/bright come from the line (seeded jitter by `MUTATION_SEED`);
+  1..3 parts from the line's preference list (fewer on tiny chassis), all in `PART_IDS` (`src/art/battle`).
+- Hushed reboot rate falls by tier (`TIER_REBOOT`: ×0.8/0.62/0.46/0.32, floor 8).
+- Placement: `SECTOR_TIERS` = sector 0 base forms only, 1 → tier 1, 2 → 1-2, 3 → 2-3, The Quiet → 3-4. `speciesPool`
+  filters by tier, sector, biome and origin; Halcyon keeps exactly its three Kinetic species (fixture-tested). Every
+  hushed/wildlife species lives on at least one real world (tested against `getGalaxy()`).
+
+## Guardians, Lighthouse Guardians, the Warden
+- Relay Guardians (`guardianFor`): top of the world's band + 2, `GUARDIAN_UPGRADES` incl. `guardian_core` (hits ×(1+0.06·gap)
+  and takes ×(1−0.04·gap) against robots more than 2 levels under it; `damage.ts guardianCoreMul`).
+- Lighthouse Guardians (`lighthouseGuardianFor(world)`, kind `'lighthouse'`): a hushed escort (level −2) then the boss —
+  Morrowlamp (Mireth 16), Stillbell (Kessler's Drift 18), Cinderwake (Pyre 24), Briarlight (Verdance 26), Ashglass
+  (Ashfall 32). Each has its own kit and a `BOSS_SCRIPTS` pattern: an optional opener, a charged signature started
+  every 3rd action (the charge turn is the telegraph) and a one-time guard move when low.
+- The Warden (`wardenSetup(seed)`, kind `'warden'`, level 50): three enemies = three phases fought in order (Lattice 45,
+  Unfolded 47, Heart 50), Choir/Signal moves, `warden_core` (steep: a squad 10 levels short is crushed). On each phase
+  change the engine emits `{ t: 'text', text: WARDEN_PHASE_LINES[i] }` then a `swap` event with `phase: 2 | 3`
+  (stage it big).
+
+## Boarding
+`boardingSetup(source, level, seed)` (kind `'boarding'`, backdrop `'ship'`, no withdraw): 1 boarder under level 8, 2 to
+19, 3 from 20; the vanguard runs 2 levels under the one behind it.
+- `'raider'`: raider robots + raider rigs by `minLevel`, the last one the toughest; a `commander` (captain name,
+  sprite `enemy_raider`) and a scrap reward.
+- `'seeder'`: hushed swarms, one crawler/drone/swarmling line each, tier `boarderTier(level)` mixed with the tier below
+  (no Choir-touched), 2 levels under the band; rebootable.
+- `'alien'`: `ALIEN_BOARDERS` by `minLevel` (hull mites, void lampreys, …): origin `'alien'`, never rebootable.
+
+## Tests and tools
+`npx tsx tests/battle/<name>.test.ts`: `data`, `engine`, `originality`, `species` (fast); `balance` and `bosses` (slow,
+seeded sims). Tools: `tools/battle/check.ts` (species sweep), `bosscheck.ts` (boss/boarding rates), `quick.ts`,
+`halcyon_snapshot.ts` (regenerates the Halcyon fixture — only on purpose).

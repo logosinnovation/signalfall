@@ -8,6 +8,9 @@ import {
   allMoves, allSpecies, createCompanion, createUnit, effectiveness, hasMove, levelForXp, move, movesAtLevel, statsOf, TRAITS,
   unitFromCrew, unitFromLead, writeCrew, writeLead, xpForLevel,
 } from '../../src/systems/battle';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { done, eq, ok, section } from './harness';
 
 section('type chart');
@@ -41,11 +44,17 @@ const traitIds = new Set(TRAITS.map((t) => t.id));
 eq(traitIds.size, TRAITS.length, 'unique trait ids');
 
 section('species');
-const KNOWN_SPRITES = new Set([
-  'robot_engineer', 'robot_scout', 'robot_scientist', 'robot_military', 'enemy_crawler', 'enemy_drone', 'enemy_sentinel',
-  'enemy_brute', 'enemy_swarmling', 'enemy_seeder', 'enemy_grazer', 'enemy_stalker', 'enemy_glider', 'crew_crawler',
-  'crew_drone', 'crew_sentinel', 'crew_brute', 'crew_swarmling', 'crew_seeder',
-]);
+// Every chassis sheet the battle composer accepts as a base (enemy_*/robot_*/crew_* registered under src/art).
+const KNOWN_SPRITES = new Set<string>();
+const walk = (d: string): void => {
+  for (const n of readdirSync(d)) {
+    const p = join(d, n);
+    if (statSync(p).isDirectory()) walk(p);
+    else if (n.endsWith('.ts')) for (const m of readFileSync(p, 'utf8').matchAll(/defineSprite\('((?:enemy|robot|crew)_[a-z0-9_]+)'/g)) KNOWN_SPRITES.add(m[1]!);
+  }
+};
+walk(join(dirname(fileURLToPath(import.meta.url)), '../../src/art'));
+ok(KNOWN_SPRITES.has('enemy_crawler') && KNOWN_SPRITES.has('robot_scout'), 'sprite scan found the art registry');
 const idx = new Set<number>();
 const sids = new Set<string>();
 for (const sp of allSpecies()) {

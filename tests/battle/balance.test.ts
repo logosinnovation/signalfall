@@ -5,7 +5,7 @@
 //     repair — every 3 fights or when the lead drops below half), then a rest and the level-6 Guardian. A route
 //     succeeds only if every engagement is won. ≥90% of 200 seeds per starter.
 //  2. At-level wild fights: a squad of 3 (starter + 2 hushed crew) at the fight's top enemy level beats a sector's wild
-//     engagements ≥75% (per role, over sectors 0..4 together; each sector also ≥65%).
+//     engagements ≥75% (per role, over sectors 0..4 together; each sector also ≥65%; each sector, roles together, ≥75%).
 //  3. Under-levelled Guardians: squads 8 levels below the Guardian (sectors 1..4; Halcyon skipped since 6−8 < 1)
 //     lose ≥70% (per role, sectors together; each sector ≥60%).
 //  4. Training Sim at the squad's level (1, 5, 15, 30) is won ≥90% per role.
@@ -31,6 +31,13 @@ for (const role of ROLES) {
   console.log(`  wild ${role}: ${per.map(pct).join(' ')} (avg ${pct(avg)})`);
   ok(avg >= 0.75, `${role} at-level wild ${pct(avg)} < 75%`);
   per.forEach((p, i) => ok(p >= 0.65, `${role} sector ${i} at-level wild ${pct(p)} < 65%`));
+}
+
+// Every sector, roles together, ≥75% (the task's "for every sector").
+for (const sec of [0, 1, 2, 3, 4] as SectorId[]) {
+  const all = ROLES.map((role) => rate(M, (s) => wildAtLevel(role, sec, s)));
+  const avg = all.reduce((a, b) => a + b, 0) / all.length;
+  ok(avg >= 0.75, `sector ${sec} at-level wild (roles together) ${pct(avg)} < 75%`);
 }
 
 section('under-levelled guardians');

@@ -2,7 +2,7 @@
 // the choice, the beacon home, the drag-back when downed, Ask [H] and the post-game revisit.
 
 import {
-  all, banner, camFollow, camPan, camZoom, choose, fadeIn, fadeOut, flash, say, sfx, shake, tween, ease, walkTo, type Actor, type Co,
+  banner, camFollow, camPan, camZoom, choose, fadeIn, flash, say, sfx, shake, walkTo, type Actor, type Co,
 } from '../../engine';
 import type { Role } from '../../contracts/state';
 import { cantorFragmentsBeat, finaleChoiceBeat, gateContext, getBeat, getHint, pickBanter } from '../../data/story';
@@ -10,9 +10,10 @@ import { gs, log, setFlag } from '../../game';
 import { SPOTS } from './map';
 import { finaleStage, setFinaleStage } from './state';
 import {
-  BEACON_LINES, CANCEL_LINES, CORE_APPROACH, DOWNED_LINES, GATE_ONE_NUDGE, GATE_TWO_NUDGE, LATTICE_CLEAR, PARTNER_GATE, WARDEN_COLOR,
+  BEACON_LINES, CANCEL_LINES, GATE_ONE_NUDGE, GATE_TWO_NUDGE, LATTICE_CLEAR, PARTNER_GATE, WARDEN_COLOR,
   playFinaleBeat, revisitLines, wardenThroughRobot,
 } from './lines';
+import { confrontWarden, riseEye } from './warden';
 import type { FinaleScene } from './scene';
 
 const robotRole = (): Role => gs().robot.role ?? gs().player.role ?? 'engineer';
@@ -116,20 +117,16 @@ export function* afterGate(sc: FinaleScene, id: string, assist: boolean): Co {
 export function* wardenScene(sc: FinaleScene): Co {
   if (sc.wardenBusy) return;
   sc.wardenBusy = true;
-  const w = sc.warden!, r = sc.robot!;
+  const r = sc.robot!;
   let possessed = false;
   try {
-    sc.combat?.clearEnemies();
-    yield* say('robot', CORE_APPROACH[robotRole()]);
-    yield* walkTo(sc.player!, SPOTS.core.x, SPOTS.core.z - 2.5, { timeout: T(sc, 2) });
-    yield* camPan(SPOTS.dais.x, SPOTS.dais.z - 2.7, T(sc, 1.6));
-    // the eye rises out of the clouds
-    const h0 = w.hover;
-    w.hover = h0 - 5;
-    w.show();
-    sfx('jump_charge', { volume: 0.7 });
-    sc.fx?.strike(14, 2, true);
-    yield* all(shake(0.12, T(sc, 2)), tween(T(sc, 2.4), (t) => { w.hover = h0 - 5 + 5 * t; }, ease.out));
+    sc.lattice?.clear();
+    // the Warden's shell fights first (warden.ts); Signal lost sends us to the bunk, the core stays the checkpoint
+    if (!(yield* confrontWarden(sc, sc.forceWarden ?? undefined))) return;
+    if (!sc.eyeRisen) {
+      yield* camPan(SPOTS.dais.x, SPOTS.dais.z - 2.7, T(sc, 1.2));
+      yield* riseEye(sc, 1.6);
+    }
     yield* camZoom(1.4, T(sc, 1.2));
     yield* playFinaleBeat(getBeat('finale_warden'), {
       possessed: () => possessed,
@@ -236,25 +233,6 @@ export function* beacon(sc: FinaleScene): Co {
   yield 1;
 }
 
-export function* downed(sc: FinaleScene): Co {
-  const p = sc.player!;
-  sc.ui.flash('#ff5a5f', 0.4);
-  p.play('ko', { then: 'hold' });
-  yield T(sc, 0.6);
-  yield* say('robot', DOWNED_LINES[robotRole()]);
-  yield* fadeOut(T(sc, 0.8));
-  const st = finaleStage();
-  const at = st >= 3 ? SPOTS.core : st >= 2 ? SPOTS.spill : st >= 1 ? { x: 18, z: 49 } : SPOTS.landing;
-  sc.combat?.revive(60);
-  gs().player.health = Math.max(gs().player.health, 60);
-  gs().stats.evacuations++;
-  sc.teleportPlayer(at.x, at.z, 'up');
-  sc.snapParty();
-  p.play(null);
-  yield* fadeIn(T(sc, 0.8));
-  yield* say('partner', 'You scared me. Do not do that again. Okay. Again, but carefully.');
-}
-
 export function* ask(sc: FinaleScene): Co {
   const st = finaleStage();
   const role = robotRole();
@@ -264,12 +242,11 @@ export function* ask(sc: FinaleScene): Co {
   const near = sc.layout.gates.find((g) => Math.hypot(g.use.x - p.x, g.use.z - p.z) < 6 && !(g.id in (gs().ext['finale.gates'] as object ?? {})));
   let line: string;
   if (near) line = getHint(role, gateContext(near.type), sc.askN);
-  else if (sc.combat?.aggro) line = getHint(role, 'combat', sc.askN);
   else if (gs().player.health < 35) line = getHint(role, 'low_health', sc.askN);
-  else if (st < 1) line = 'The towers with the magenta prisms are jamming nodes. Take them down and the lattice goes quiet.';
+  else if (st < 1) line = 'The towers with the magenta prisms are jamming nodes. Beat the robots guarding each one and the lattice goes quiet.';
   else if (st < 2) line = GATE_ONE_NUDGE;
   else if (st < 3) line = GATE_TWO_NUDGE;
-  else if (st < 4) line = 'The core is north. The voice is north. Everything is north.';
+  else if (st < 4) line = 'The core is north. Something huge guards it. Bring the squad at full strength.';
   else line = 'The Warden is waiting at the dais. Or we can go home and come back with more of the song.';
   sc.askN++;
   yield* say('robot', line);

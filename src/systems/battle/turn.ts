@@ -113,7 +113,7 @@ function endOfTurn(s: BattleState, ev: TurnEvent[]): void {
     else if (st === 'corroded' && f.stages.defense > -3) applyStage(f, 'defense', -1, ev, false);
     else if (st === 'jammed' && f.statusTurns >= 3) cureStatus(f, ev, 'cleared the jamming');
     if (f.unit.integrity <= 0) continue;
-    if (hasTrait(f, 'regrowth') && f.unit.integrity < f.maxIntegrity) heal(f, Math.max(1, f.maxIntegrity / 16), ev, `${capName(f)} regrows a little.`);
+    if ((hasTrait(f, 'regrowth') || hasTrait(f, 'void_adapted')) && f.unit.integrity < f.maxIntegrity) heal(f, Math.max(1, f.maxIntegrity / 16), ev, `${capName(f)} regrows a little.`);
     const regen = Math.round(f.maxEnergy * 0.15) + (hasTrait(f, 'capacitor_bank') ? 10 : 0);
     f.unit.energy = Math.min(f.maxEnergy, f.unit.energy + regen);
     if (f.shieldTurns > 0) f.shieldTurns--;

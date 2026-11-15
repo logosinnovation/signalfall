@@ -35,8 +35,13 @@ export interface View {
   eBox: { cx: number; cy: number; top: number; w: number; h: number };
   /** Overlays (level-up panel, learn panel, reboot odds bar, results) drawn above the stage. */
   overlay: ((ui: UI, v: View) => void) | null;
-  /** Commander portrait line for raider crews. */
+  /** Resolve everything at once (engine fast mode). */
   instant: boolean;
+  /** Frame time (s) and the beat rate: 1 normally, higher while confirm / dash is held (fast-forward). */
+  dt: number;
+  rate: number;
+  /** A big centred banner (step-in, phase change, intro title): text, sub line, color, age and duration. */
+  banner: { text: string; sub: string; color: string; t: number; dur: number } | null;
 }
 
 export function boxOf(v: View, side: 'player' | 'enemy'): View['pBox'] {

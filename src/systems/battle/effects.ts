@@ -7,9 +7,9 @@ import type { BattleState, Fighter, StageKey, TurnEvent } from './types';
 export function canHaveStatus(f: Fighter, st: StatusId): boolean {
   if (f.unit.integrity <= 0 || f.unit.status) return false;
   const types = species(f.unit.species).types as readonly string[];
-  if (st === 'overheat' && (types.includes('thermal') || hasTrait(f, 'heat_sink'))) return false;
-  if (st === 'frozen' && (types.includes('cryo') || hasTrait(f, 'frost_hull'))) return false;
-  if (st === 'shorted' && hasTrait(f, 'grounded')) return false;
+  if (st === 'overheat' && (types.includes('thermal') || hasTrait(f, 'heat_sink') || hasTrait(f, 'void_adapted'))) return false;
+  if (st === 'frozen' && (types.includes('cryo') || hasTrait(f, 'frost_hull') || hasTrait(f, 'beacon_core'))) return false;
+  if (st === 'shorted' && (hasTrait(f, 'grounded') || hasTrait(f, 'beacon_core'))) return false;
   return true;
 }
 

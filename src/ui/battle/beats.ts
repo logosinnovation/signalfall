@@ -22,13 +22,13 @@ export function* say(v: View, text: string, hold = 0.55): BGen {
     return;
   }
   while (v.reveal < text.length) {
-    v.reveal += (v.hurry ? 400 : 52) / 60;
+    v.reveal += (v.hurry ? 400 : 60) * v.dt * v.rate;
     yield null;
   }
   v.hurry = false;
   let t = 0;
   while (t < hold && !v.hurry) {
-    t += 1 / 60;
+    t += v.dt * v.rate;
     yield null;
   }
   v.hurry = false;
@@ -46,7 +46,7 @@ export function* tween(v: View, sec: number, f: (k: number) => void): BGen {
   }
   let t = 0;
   while (t < sec) {
-    t += 1 / 60;
+    t += v.dt * v.rate;
     f(Math.min(1, t / sec));
     yield null;
   }

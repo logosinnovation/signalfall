@@ -70,7 +70,7 @@ export function drawEnemyPanel(ui: UI, view: View): void {
   const r = L.enemy;
   panelBase(ui, r.x, r.y, r.w, r.h, BAD, view.hudAlpha);
   const sp = species(e.speciesId);
-  let x = r.x + 6;
+  const x = r.x + 6;
   const lv = `Lv ${e.level}`;
   const lw = ui.measure(lv);
   ui.text(fit(ui, e.name, r.w - lw - 30), x, r.y + 4, { color: COLORS.text, shadow: true });
@@ -82,17 +82,9 @@ export function drawEnemyPanel(ui: UI, view: View): void {
     ui.text(STATUS_LABEL[e.status] ?? e.status, r.x + r.w - 21, r.y + 19, { font: 'small', align: 'right', color: STATUS_COLOR[e.status] });
   } else if (sp.origin === 'hushed' || e.hushed) ui.text('HUSHED', r.x + r.w - 6, r.y + 19, { font: 'small', align: 'right', color: '#ff7ae6' });
   integrityBar(ui, e, x, r.y + 31, r.w - 12, 7);
-  drawStages(ui, e, r.x + r.w, r.y + r.h + (b.enemy.length > 1 ? 10 : 2), true);
-  x = r.x + r.w - 6;
-  // enemy count pips (crews of 1..3)
-  if (b.enemy.length > 1) {
-    for (let i = b.enemy.length - 1; i >= 0; i--) {
-      const f = b.enemy[i]!;
-      const gone = f.unit.integrity <= 0 && i !== b.ea;
-      ui.rect(x - 6, r.y + r.h + 2, 5, 5, gone ? COLORS.muted : i === b.ea ? BAD : COLORS.edge, view.hudAlpha);
-      x -= 8;
-    }
-  }
+  drawStages(ui, e, r.x + r.w, r.y + r.h + (b.enemy.length > 1 ? 13 : 2), true);
+  // remaining enemies: one pip per robot in the crew / Warden phase (active pulses, powered-down crossed out)
+  if (b.enemy.length > 1) drawPips(ui, view, r.x + r.w - 2, r.y + r.h + 2);
   if (view.revealed) {
     const ef = b.enemy[b.ea];
     const weak = ef ? weaknessesOf(species(ef.unit.species).types, species(ef.unit.species).traits) : [];
@@ -159,4 +151,31 @@ function drawCommandInfo(ui: UI, view: View, x: number, y: number): void {
     safeIcon(ui, 'i_assist', x, y + 14, 1, b.assistUsed ? 0.35 : 1);
     ui.text(b.assistUsed ? 'USED' : 'ASSIST', x + 14, y + 17, { font: 'small', color: b.assistUsed ? COLORS.muted : '#ff7ae6' });
   }
+}
+
+function drawPips(ui: UI, view: View, right: number, y: number): void {
+  const { b } = view;
+  const n = b.enemy.length;
+  const warden = b.setup.kind === 'warden';
+  const label = warden ? 'PHASE' : 'LEFT';
+  const left = b.enemy.filter((f, i) => f.unit.integrity > 0 || i === b.ea).length;
+  let x = right - n * 13;
+  const lw = ui.font('small').measure(warden ? label : `${left} ${label}`);
+  ui.rect(x - lw - 6, y - 1, lw + n * 13 + 6, 11, COLORS.ink, 0.6 * view.hudAlpha);
+  ui.text(warden ? label : `${left} ${label}`, x - 3, y + 2, { font: 'small', align: 'right', color: COLORS.dim, alpha: view.hudAlpha });
+  b.enemy.forEach((f, i) => {
+    const gone = f.unit.integrity <= 0 && i !== b.ea;
+    const act = i === b.ea;
+    const c = gone ? COLORS.muted : act ? BAD : '#ffb3b8';
+    const pulse = act ? 0.75 + Math.sin(view.t * 6) * 0.25 : 1;
+    ui.rect(x, y, 10, 9, COLORS.ink, 0.85 * view.hudAlpha);
+    ui.frame(x, y, 10, 9, c, pulse * view.hudAlpha);
+    if (gone) {
+      for (let k = 0; k < 6; k++) {
+        ui.rect(x + 2 + k, y + 1 + k, 1, 1, c, view.hudAlpha);
+        ui.rect(x + 7 - k, y + 1 + k, 1, 1, c, view.hudAlpha);
+      }
+    } else ui.rect(x + 3, y + 3, 4, 3, c, pulse * view.hudAlpha);
+    x += 13;
+  });
 }

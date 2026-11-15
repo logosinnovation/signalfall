@@ -8,6 +8,7 @@ import { playFx, say, tween, visFor } from './beats';
 import type { BGen } from './co';
 import { PX } from './layout';
 import { sheetFor, visOf } from './model';
+import { phaseBeat, showBanner } from './banner';
 import type { View } from './view';
 
 /** Integrity the incoming robot had before the rest of this turn hit it. */
@@ -39,10 +40,23 @@ export function* swapBeat(v: View, ev: Extract<TurnEvent, { t: 'swap' }>, rest: 
   nv.hp = nv.shown = nv.ghost = hp;
   if (ev.side === 'enemy') {
     v.e = nv;
-    nv.dx = 220;
-    sfx('battle_start', { volume: 0.5 });
-    yield* tween(v, 0.4, (k) => (nv.dx = 220 * (1 - k) * (1 - k)));
-    nv.dx = 0;
+    const total = v.b.enemy.length;
+    if (v.b.setup.kind === 'warden') {
+      // the Warden reconfigures: it beams back in as its next form
+      nv.beam = 0;
+      yield* phaseBeat(v, ev.index, total, nv.name);
+      v.fx.play('swap_beam', ax, foot);
+      yield* tween(v, 0.7, (k) => (nv.beam = k));
+      nv.beam = 1;
+      v.quake = 6;
+    } else {
+      nv.dx = 220;
+      sfx('battle_start', { volume: 0.5 });
+      showBanner(v, `${total - ev.index} LEFT`, `${nv.name} steps in`, '#ff8a8f', 1.3);
+      yield* tween(v, 0.4, (k) => (nv.dx = 220 * (1 - k) * (1 - k)));
+      nv.dx = 0;
+      v.quake = 3;
+    }
   } else {
     v.p = nv;
     nv.beam = 0;
