@@ -61,8 +61,8 @@ export const LIGHTHOUSE_BOSSES: Readonly<Record<number, Boss>> = {
 /** The Warden's phases, fought in order (bosses.ts wardenSetup). */
 export const WARDEN_PHASES: readonly Boss[] = [
   B({
-    id: 'warden_lattice', name: 'Warden Lattice', base: 'seeder', types: ['signal', 'cryo'],
-    baseStats: st(85, 50, 65, 70, 70, 45), traits: ['beacon_core', 'hush_shroud'],
+    id: 'warden_lattice', name: 'Warden Lattice', base: 'seeder', types: ['signal', 'kinetic'],
+    baseStats: st(120, 50, 65, 60, 70, 35), traits: ['beacon_core', 'hush_shroud'],
     learnset: learn('lattice_pulse', 1, 'seed_storm', 1, 'hush_wave', 1, 'choir_dirge', 1),
     kit: ['lattice_pulse', 'seed_storm', 'hush_wave', 'choir_dirge'],
     sprite: { base: 'enemy_warden_node', hue: 0, sat: 1, parts: ['signal_halo'], scale: 1.5 },
@@ -70,8 +70,8 @@ export const WARDEN_PHASES: readonly Boss[] = [
     lore: 'The outer shell of the Warden: a lattice that kept the Seeders\' gate shut for longer than people have had names.',
   }),
   B({
-    id: 'warden_unfolded', name: 'Warden Unfolded', base: 'seeder', types: ['signal', 'ion'],
-    baseStats: st(85, 55, 65, 80, 70, 55), traits: ['beacon_core', 'void_adapted'],
+    id: 'warden_unfolded', name: 'Warden Unfolded', base: 'seeder', types: ['signal'],
+    baseStats: st(120, 55, 65, 70, 70, 40), traits: ['beacon_core', 'void_adapted'],
     learnset: learn('lattice_pulse', 1, 'null_arc', 1, 'unfolding', 1, 'last_light', 1),
     kit: ['lattice_pulse', 'null_arc', 'unfolding', 'last_light'],
     sprite: { base: 'enemy_seeder', hue: -62, sat: 0.8, bright: 1.15, parts: ['choir_crystals', 'signal_halo', 'tendrils'], scale: 1.5 },
@@ -80,7 +80,7 @@ export const WARDEN_PHASES: readonly Boss[] = [
   }),
   B({
     id: 'warden_heart', name: 'Warden Heart', base: 'seeder', types: ['signal'],
-    baseStats: st(95, 60, 70, 85, 75, 50), traits: ['beacon_core', 'choir_link'],
+    baseStats: st(135, 60, 70, 75, 75, 40), traits: ['beacon_core', 'choir_link'],
     learnset: learn('lattice_pulse', 1, 'heart_flare', 1, 'choir_dirge', 1, 'last_light', 1),
     kit: ['lattice_pulse', 'heart_flare', 'choir_dirge', 'last_light'],
     sprite: { base: 'enemy_warden_node', hue: -62, sat: 1.2, bright: 1.2, parts: ['choir_crystals', 'signal_halo', 'crystal_spikes'], scale: 2 },

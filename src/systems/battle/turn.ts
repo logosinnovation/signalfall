@@ -12,6 +12,8 @@ import { chance } from './rng';
 import type { BattleAction, BattleState, Fighter, TurnEvent } from './types';
 
 const END_TEXT = { win: 'Engagement won.', lose: 'Signal lost.', withdrew: 'You pulled back.' } as const;
+/** A lost Training Sim is not a Signal lost: nothing is at stake. */
+export const TRAINING_LOST_TEXT = 'Simulation ended. Your squad is restored.';
 
 export function resolveTurn(s: BattleState, action: BattleAction): TurnEvent[] {
   const ev: TurnEvent[] = [];
@@ -146,7 +148,8 @@ function settle(s: BattleState, ev: TurnEvent[]): void {
 
 function finish(s: BattleState, outcome: 'win' | 'lose' | 'withdrew', ev: TurnEvent[]): void {
   s.outcome = outcome;
-  ev.push({ t: 'end', outcome, text: END_TEXT[outcome] });
+  const text = s.setup.kind === 'training' && outcome === 'lose' ? TRAINING_LOST_TEXT : END_TEXT[outcome];
+  ev.push({ t: 'end', outcome, text });
   s.phase = s.pendingLearn.length ? 'learn' : 'over';
 }
 

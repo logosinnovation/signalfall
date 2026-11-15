@@ -5,7 +5,7 @@ import {
   boardingSetup, lighthouseGuardianFor, simulateEngagement, statsOf, wardenSetup, type BoardingSource,
 } from '../../src/systems/battle';
 import { squadAt } from './scenarios';
-import { wardenSquad } from './scenarios_boss';
+import { WARDEN_ITEMS, wardenSquad } from './scenarios_boss';
 
 const role = (process.argv[2] ?? 'engineer') as Role;
 const which = process.argv[3] ?? 'warden';
@@ -18,7 +18,7 @@ const setup = which === 'warden' ? wardenSetup(seed)
 const squad = which === 'warden' ? wardenSquad(role, level, seed) : squadAt(role, level, seed);
 for (const u of squad) console.log('squad', u.species, 'L', u.level, JSON.stringify(statsOf(u)), u.moves.join(','));
 for (const e of setup.enemies) console.log('enemy', e.species, 'L', e.level, JSON.stringify(statsOf(e)), e.moves.join(','));
-const out = simulateEngagement(setup, squad, 'greedy', seed, { role, partnerRole: PARTNER_ROLE[role], items: { biogel: 4, capacitor: 2 }, keepEvents: true, recruit: false });
+const out = simulateEngagement(setup, squad, 'greedy', seed, { role, partnerRole: PARTNER_ROLE[role], items: which === 'warden' ? { ...WARDEN_ITEMS } : { biogel: 3 }, keepEvents: true, recruit: false });
 for (const e of out.events ?? []) {
   if (short && !['move', 'damage', 'swap', 'powered_down', 'item', 'command'].includes(e.t)) continue;
   const extra = e.t === 'damage' ? ` [${e.integrity}/${e.max}]` : '';

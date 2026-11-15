@@ -17,7 +17,7 @@ export const BOSS_MOVES: readonly MoveDef[] = [
   mv('stillness', 'Stillness', 'cryo', 'status', 0, 101, 20, 'Goes perfectly still: Defense +1, Shielding +1.', 'shield', [{ kind: 'stat', stat: 'defense', stages: 1, target: 'self' }, { kind: 'stat', stat: 'shielding', stages: 1, target: 'self' }], SIG),
   mv('glacier_knell', 'Glacier Knell', 'signal', 'tech', 125, 95, 35, 'The great bell swings back for one long knell. Charges first.', 'signal_wave', [{ kind: 'charge' }], SIG),
   // Cinderwake (Pyre, thermal/kinetic): a lava-fed beacon crane
-  mv('ash_swipe', 'Ash Swipe', 'thermal', 'physical', 40, 100, 0, 'A swipe that leaves ash in the air.', 'thermal_burst', undefined, SIG),
+  mv('ash_swipe', 'Ash Swipe', 'kinetic', 'physical', 40, 100, 0, 'A swipe of the crane arm that leaves ash in the air.', 'kinetic_hit', undefined, SIG),
   mv('slag_tide', 'Slag Tide', 'thermal', 'physical', 85, 90, 20, 'Pours a tide of slag. May Overheat.', 'thermal_burst', [{ kind: 'status', status: 'overheat', chance: 20, target: 'foe' }], SIG),
   mv('vent_mend', 'Vent Mend', 'thermal', 'status', 0, 101, 25, 'Seals its cracks with fresh rock: repairs 30%.', 'heal', [{ kind: 'heal', pct: 30, target: 'self' }], SIG),
   mv('eruption_knell', 'Eruption Knell', 'thermal', 'tech', 130, 90, 40, 'The beacon floods with magma, then empties it at you. Charges first.', 'thermal_burst', [{ kind: 'charge' }], SIG),
@@ -37,7 +37,7 @@ export const BOSS_MOVES: readonly MoveDef[] = [
   mv('seed_storm', 'Seed Storm', 'cryo', 'tech', 85, 95, 20, 'Throws a storm of frozen seed-glass. May Freeze.', 'cryo_shards', [{ kind: 'status', status: 'frozen', chance: 10, target: 'foe' }], SIG),
   mv('choir_dirge', 'Choir Dirge', 'signal', 'tech', 85, 95, 25, 'The Choir sings under its voice. May Jam.', 'signal_wave', [{ kind: 'status', status: 'jammed', chance: 30, target: 'foe' }], SIG),
   mv('unfolding', 'Unfolding', 'signal', 'status', 0, 101, 25, 'Opens another layer of itself: Tech +1, Shielding +1.', 'buff', [{ kind: 'stat', stat: 'tech', stages: 1, target: 'self' }, { kind: 'stat', stat: 'shielding', stages: 1, target: 'self' }], SIG),
-  mv('null_arc', 'Null Arc', 'ion', 'tech', 70, 95, 25, 'An arc of nothing at all. May Short.', 'ion_arc', [{ kind: 'status', status: 'shorted', chance: 20, target: 'foe' }], SIG),
+  mv('null_arc', 'Null Arc', 'signal', 'tech', 65, 95, 25, 'An arc of nothing at all. May Short.', 'ion_arc', [{ kind: 'status', status: 'shorted', chance: 20, target: 'foe' }], SIG),
   mv('last_light', 'Last Light', 'signal', 'tech', 120, 90, 40, 'Every bead in the lattice lights, one by one. Charges first.', 'signal_wave', [{ kind: 'charge' }], SIG),
   mv('heart_flare', 'Heart Flare', 'thermal', 'tech', 80, 95, 25, 'The core burns through the lattice. May Overheat.', 'thermal_burst', [{ kind: 'status', status: 'overheat', chance: 20, target: 'foe' }], SIG),
 ];

@@ -11,11 +11,34 @@
 //  4. Training Sim at the squad's level (1, 5, 15, 30) is won ≥90% per role.
 import type { SectorId } from '../../src/contracts/gameplay';
 import { ROLES, guardianUnderLevelled, halcyonRoute, rate, trainingWin, wildAtLevel } from '../../tools/battle/scenarios';
+import { HALCYON_SPECIES, mashRate, tutorialRate } from '../../tools/battle/mashcheck';
+import { basicMove, move, species } from '../../src/systems/battle/data';
 import { done, ok, section } from './harness';
 
 const N = Number(process.argv[2] ?? 200);
 const M = Math.max(20, Math.round(N / 4));
 const pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
+
+// 0. Mashing key 1: each level-1 starter pressing only its first move beats each Halcyon species at level 2 (full
+//    integrity) and the real tutorial ≥90% of max(40, N/2) seeds; the scientist's basic stays the weakest raw damage.
+section('starter move 1 (mashed)');
+const MASH = Math.max(40, Math.round(N / 2));
+for (const role of ROLES) {
+  for (const sp of HALCYON_SPECIES) {
+    const w = mashRate(role, sp, 2, MASH);
+    ok(w >= 0.9, `${role} mashing move 1 vs ${sp} L2 ${pct(w)} < 90%`);
+  }
+  const t = tutorialRate(role, MASH);
+  ok(t >= 0.9, `${role} mashing move 1 in the tutorial ${pct(t)} < 90%`);
+}
+const rawBasic = (role: (typeof ROLES)[number]): number => {
+  const sp = species(`companion_${role}`);
+  const m = move(basicMove(sp.id));
+  ok(m.cost === 0 && m.category !== 'status' && m.power > 0, `${role} slot 1 is a 0-cost damage move`);
+  return m.power * (m.category === 'physical' ? sp.baseStats.attack : sp.baseStats.tech);
+};
+const sciRaw = rawBasic('scientist');
+for (const role of ROLES) if (role !== 'scientist') ok(rawBasic(role) > sciRaw, `scientist basic weaker than ${role}'s`);
 
 section('Halcyon route');
 for (const role of ROLES) {

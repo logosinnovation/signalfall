@@ -29,15 +29,17 @@ export function applyEngagement(state: GameState, s: BattleState, opts: { worldI
     const u = f.unit;
     u.energy = energyMaxOf(u); // energy refills after every engagement
     if (u.uid === LEAD_UID) {
-      if (training) u.integrity = unitFromLead(state).integrity;
+      if (training) restoreFrom(u, unitFromLead(state));
       writeLead(state, u);
     } else {
       const c = state.ship.crew.find((x) => x.id === u.uid);
       if (!c) continue;
-      if (training) u.integrity = c.integrity ?? u.integrity;
+      if (training) restoreFrom(u, unitFromCrew(c));
       writeCrew(c, u);
     }
   }
+  // Training Sim: XP is kept; integrity, status, items, salvage, rebooted crew and the Signal Index are not touched.
+  if (training) return engagementResult(s);
   for (const [id, n] of Object.entries(s.itemsUsed)) state.inventory[id] = Math.max(0, (state.inventory[id] ?? 0) - n);
   for (const [id, n] of Object.entries(s.salvaged)) state.inventory[id] = (state.inventory[id] ?? 0) + n;
   if (s.outcome === 'win' && s.setup.rewards) {
@@ -53,7 +55,7 @@ export function applyEngagement(state: GameState, s: BattleState, opts: { worldI
   }
   for (const id of s.seen) if (!state.index.seen.includes(id)) state.index.seen.push(id);
   const downed = s.enemy.filter((f) => f.unit.integrity <= 0).length - s.rebooted.length;
-  if (!training && downed > 0) {
+  if (downed > 0) {
     state.stats.enemiesDisabled += downed;
     state.stats.robotsSalvaged += s.enemy.filter((f) => f.unit.integrity <= 0 && species(f.unit.species).origin === 'hushed').length - s.rebooted.length;
   }
@@ -80,6 +82,13 @@ export function applySignalLost(state: GameState): { scrapLost: number } {
   const scrapLost = Math.floor(state.ship.scrap * SIGNAL_LOST_SCRAP);
   state.ship.scrap -= scrapLost;
   return { scrapLost };
+}
+
+/** Training Sim: the unit gets back its pre-sim integrity ratio (at its possibly new level) and status. */
+function restoreFrom(u: RobotUnit, before: RobotUnit): void {
+  const ratio = before.integrity / Math.max(1, statsOf(before).integrity);
+  u.integrity = Math.max(1, Math.min(statsOf(u).integrity, Math.round(statsOf(u).integrity * ratio)));
+  u.status = before.status;
 }
 
 /** Full repair of a unit (Robot Bay, sleep). */

@@ -45,3 +45,41 @@ export function wardenAt(role: Role, level: number, seed: number, basic = false)
 export function boardingAt(role: Role, source: BoardingSource, level: number, seed: number): boolean {
   return fight(boardingSetup(source, level, seed), squadAt(role, level, seed), role, seed, { biogel: 2 });
 }
+
+/** Starting finale items (what a player who never bought anything still carries). */
+export const WARDEN_ITEMS = { biogel: 3, capacitor: 2 } as const;
+
+/** Every rebootable species (any origin and tier): what a player could have in the crew. */
+export function rebootablePool(): string[] {
+  return allSpecies().filter((s) => s.rebootable).map((s) => s.id);
+}
+
+/** A crew pair drawn from the rebootable pool (seeded by `pair`). */
+export function randomPair(pair: number): [string, string] {
+  const pool = rebootablePool();
+  const a = hashSeed('wpair-a', pair) % pool.length;
+  let b = hashSeed('wpair-b', pair) % pool.length;
+  if (b === a) b = (b + 1) % pool.length;
+  return [pool[a]!, pool[b]!];
+}
+
+/** Lead at `lead` + the pair at `crew` levels (each 45–50 by default, seeded) fight the Warden with the starting items. */
+export function wardenPairAt(role: Role, pair: [string, string], seed: number, lead = 50, crew?: number): boolean {
+  const lv = (k: number): number => crew ?? 45 + (hashSeed('wlv', k, seed) % 6);
+  const squad = [squadAt(role, lead, seed)[0]!, createUnit(pair[0], lv(1), hashSeed('wp1', seed), { uid: 'c1' }),
+    createUnit(pair[1], lv(2), hashSeed('wp2', seed), { uid: 'c2' })];
+  return fight(wardenSetup(seed), squad, role, seed, { ...WARDEN_ITEMS });
+}
+
+/** The type-smart squad (wardenSquad) with the starting items. */
+export function wardenSmartAt(role: Role, level: number, seed: number): boolean {
+  return fight(wardenSetup(seed), wardenSquad(role, level, seed), role, seed, { ...WARDEN_ITEMS });
+}
+
+/** Every pair of base-form (tier 0) rebootable crew: the "common" pairs a player meets first. */
+export function basePairs(): [string, string][] {
+  const ids = allSpecies().filter((s) => s.rebootable && s.tier === 0).map((s) => s.id);
+  const out: [string, string][] = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) out.push([ids[i]!, ids[j]!]);
+  return out;
+}

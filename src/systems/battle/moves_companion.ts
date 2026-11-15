@@ -3,7 +3,7 @@ import type { MoveDef } from '../../contracts/battle';
 import { mv } from './movedef';
 
 export const ENGINEER_MOVES: readonly MoveDef[] = [
-  mv('wrench_strike', 'Wrench Strike', 'kinetic', 'physical', 40, 100, 0, 'A solid swing of the big wrench.', 'kinetic_hit'),
+  mv('wrench_strike', 'Wrench Strike', 'kinetic', 'physical', 50, 100, 0, 'A solid swing of the big wrench.', 'kinetic_hit'),
   mv('weld_arc', 'Weld Arc', 'ion', 'tech', 45, 95, 10, 'A welding arc that may Short the target.', 'ion_arc', [{ kind: 'status', status: 'shorted', chance: 20, target: 'foe' }]),
   mv('build_barrier', 'Build Barrier', 'kinetic', 'status', 0, 101, 20, 'Throws up a barrier: damage halved for 3 turns.', 'shield', [{ kind: 'shield', turns: 3 }]),
   mv('overclock', 'Overclock', 'ion', 'status', 0, 101, 15, 'Pushes its servos: Speed +2.', 'buff', [{ kind: 'stat', stat: 'speed', stages: 2, target: 'self' }]),
@@ -33,7 +33,7 @@ export const SCOUT_MOVES: readonly MoveDef[] = [
 ];
 
 export const SCIENTIST_MOVES: readonly MoveDef[] = [
-  mv('sample_probe', 'Sample Probe', 'cryo', 'tech', 40, 100, 0, 'A chilled probe takes a sample.', 'cryo_shards'),
+  mv('sample_probe', 'Sample Probe', 'thermal', 'tech', 40, 100, 0, 'A heated probe draws a sample; recovers some integrity.', 'thermal_burst', [{ kind: 'drain', pct: 50 }]),
   mv('freeze_ray', 'Freeze Ray', 'cryo', 'tech', 50, 95, 15, 'A cold beam. May Freeze.', 'cryo_shards', [{ kind: 'status', status: 'frozen', chance: 20, target: 'foe' }]),
   mv('heat_wave', 'Heat Wave', 'thermal', 'tech', 50, 95, 15, 'A rolling wall of heat. May Overheat.', 'thermal_burst', [{ kind: 'status', status: 'overheat', chance: 20, target: 'foe' }]),
   mv('repair_spores', 'Repair Spores', 'cryo', 'status', 0, 101, 25, 'Cultured spores restore 40% integrity.', 'heal', [{ kind: 'heal', pct: 40, target: 'self' }]),
@@ -48,7 +48,7 @@ export const SCIENTIST_MOVES: readonly MoveDef[] = [
 ];
 
 export const MILITARY_MOVES: readonly MoveDef[] = [
-  mv('cannon_blast', 'Cannon Blast', 'kinetic', 'physical', 45, 95, 0, 'A shoulder-cannon round.', 'kinetic_hit'),
+  mv('cannon_blast', 'Cannon Blast', 'kinetic', 'physical', 50, 100, 0, 'A shoulder-cannon round.', 'kinetic_hit'),
   mv('shield_wall', 'Shield Wall', 'kinetic', 'status', 0, 101, 20, 'Plants a shield: damage halved for 3 turns, Defense +1.', 'shield', [{ kind: 'shield', turns: 3 }, { kind: 'stat', stat: 'defense', stages: 1, target: 'self' }]),
   mv('barrage', 'Barrage', 'kinetic', 'physical', 25, 85, 25, 'A spread of 2 to 5 shells.', 'kinetic_hit', [{ kind: 'multi', min: 2, max: 5 }]),
   mv('lock_on', 'Lock-On', 'signal', 'status', 0, 101, 15, 'Targeting lock: Accuracy +2, direct hits more likely.', 'buff', [{ kind: 'stat', stat: 'accuracy', stages: 2, target: 'self' }, { kind: 'crit_up' }]),

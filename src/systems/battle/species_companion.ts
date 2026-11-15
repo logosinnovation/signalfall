@@ -43,7 +43,7 @@ export const COMPANION_SPECIES: readonly SpeciesDef[] = [
   {
     ...COMPANION_COMMON, id: 'companion_scientist', index: 3, name: 'Scientist Frame', base: 'companion_scientist',
     types: ['cryo', 'thermal'], baseStats: st(80, 38, 70, 62, 85, 62), traits: ['analyst'],
-    learnset: learn('sample_probe', 1, 'heat_wave', 1, 'repair_spores', 1, 'freeze_ray', 4, 'acid_mist', 7,
+    learnset: learn('sample_probe', 1, 'heat_wave', 1, 'repair_spores', 1, 'freeze_ray', 1, 'acid_mist', 7,
       'weak_point', 12, 'stasis_field', 16, 'coolant_shell', 20, 'flash_freeze', 24, 'nutrient_bloom', 29, 'thermal_lance', 35, 'cryo_cascade', 42),
     sprite: { base: 'robot_scientist' },
     lore: 'A field lab on legs. It wins slowly: freezing, corroding and patching until the other side gives out.',

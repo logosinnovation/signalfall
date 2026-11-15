@@ -84,15 +84,14 @@ export function hitChance(att: Fighter, def: Fighter, mv: MoveDef): number {
 
 /** Guardian core (upgrade 'guardian_core'): overwhelms robots more than 2 levels below it, and shrugs off their hits. */
 export function guardianCoreMul(att: Fighter, def: Fighter): number {
-  // The Warden's core is harsher: an under-levelled squad cannot win the finale.
+  // The Warden's core is harsher and keyed to the Warden's full level (every phase): a squad short of it is crushed.
   if (att.unit.upgrades?.includes('warden_core')) {
-    const gap = att.unit.level - def.unit.level - 2;
-    // Linear up to a 4-level gap, then steep: a squad 10 levels short is crushed.
-    if (gap > 0) return 1 + 0.1 * gap + 0.04 * Math.max(0, gap - 4) ** 2;
+    const gap = wardenGap(def.unit.level);
+    if (gap > 0) return 1 + WC.att * gap + WC.att2 * Math.max(0, gap - 2) ** 2;
   }
   if (def.unit.upgrades?.includes('warden_core')) {
-    const gap = def.unit.level - att.unit.level - 2;
-    if (gap > 0) return Math.max(0.35, 1 - 0.06 * gap - 0.03 * Math.max(0, gap - 4) ** 2);
+    const gap = wardenGap(att.unit.level);
+    if (gap > 0) return Math.max(0.35, 1 - WC.def * gap - WC.def2 * Math.max(0, gap - 2) ** 2);
   }
   if (att.unit.upgrades?.includes('guardian_core')) {
     const gap = att.unit.level - def.unit.level - 2;
@@ -103,4 +102,11 @@ export function guardianCoreMul(att: Fighter, def: Fighter): number {
     if (gap > 0) return Math.max(0.6, 1 - 0.04 * gap);
   }
   return 1;
+}
+
+/** The Warden core's reference level (WARDEN_LEVEL) and its slack: robots at 47+ feel nothing, each level below hurts. */
+export const WARDEN_CORE_LEVEL = 50;
+const WC = { slack: 2, att: 0.2, att2: 0.05, def: 0.08, def2: 0.03 };
+function wardenGap(level: number): number {
+  return WARDEN_CORE_LEVEL - WC.slack - level;
 }

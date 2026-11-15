@@ -47,7 +47,7 @@ export function lighthouseGuardianFor(world: WorldInfo): EngagementSetup {
 
 /** Warden phase levels and upgrades (phase 3 is the full Warden level). */
 export const WARDEN_PHASE_LEVELS: readonly number[] = [WARDEN_LEVEL - 5, WARDEN_LEVEL - 3, WARDEN_LEVEL];
-/** Every phase carries a Warden core (crushes squads more than 2 levels below it); the last phase is also reinforced. */
+/** Every phase carries a Warden core (keyed to the Warden's full level: robots below 48 are crushed, see damage.ts); the last phase is also reinforced. */
 const WARDEN_UPGRADES: readonly (readonly string[])[] = [['warden_core'], ['warden_core'], ['warden_core', 'chassis_1']];
 
 /**

@@ -8,7 +8,7 @@ live in `types.ts`; they are candidates for promotion into the contract.
 | File | What |
 |---|---|
 | `traits.ts` | 19 traits, `effectiveness(type, defTypes, defTraits)`, `typeVs`, `weaknessesOf` |
-| `moves_companion.ts`, `moves_enemy.ts`, `movedef.ts` | 83 moves (12 per starter + 35 enemy). The first move of each kit is the 0-cost basic |
+| `moves_companion.ts`, `moves_enemy.ts`, `movedef.ts` | 83 moves (12 per starter + 35 enemy). The first move of each kit is the 0-cost basic (slot 1: a reliable damage move that wins Halcyon's fights when mashed; Sample Probe is Thermal + 50% drain so it is not resisted by Halcyon's Kinetic robots) |
 | `species_companion.ts`, `species_base.ts` | 16 species, Signal Index 1..16 (fixed): 4 companions, 6 hushed, 3 wildlife, 3 raider robots |
 | `data.ts` | lookups: `species`, `allSpecies`, `speciesByIndex`, `move`, `allMoves`, `trait`, `companionSpecies(role)`, `basicMove` |
 | `stats.ts` | `statsOf(unit)`, `energyMaxOf`, `xpForLevel`/`levelForXp`, `xpYieldOf` |
@@ -22,7 +22,7 @@ live in `types.ts`; they are candidates for promotion into the contract.
 | `species_boarder.ts`, `moves_boarder.ts` | alien boarders (origin `'alien'`) and late raider rigs |
 | `bosses.ts` | `lighthouseGuardianFor(world)`, `wardenSetup(seed)`, `boardingSetup(source, level, seed)`, `boarderTier` |
 | `sim.ts` | `simulateEngagement(setup, squad, 'greedy' \| 'random', seed, opts)`, `greedyAction` |
-| `apply.ts` | `squadUnits(state)`, `applyEngagement(state, battle)`, `applySignalLost(state)`, `restoreUnit` |
+| `apply.ts` | `squadUnits(state)`, `applyEngagement(state, battle)`, `applySignalLost(state)`, `restoreUnit`. Training Sim (kind `'training'`): XP kept; integrity ratio and status restored; no items spent, no salvage/rewards/rebooted crew/Index/stats |
 
 Missing ids never throw: unknown species fall back to the crawler, unknown moves to Lunge (one `console.warn` each).
 No `Math.random`/`Date.now`: the battle RNG (mulberry32) is a number inside `BattleState.rng`.
@@ -97,11 +97,19 @@ if (b.phase === 'over') { const result = applyEngagement(state, b, { worldIndex 
 - Lighthouse Guardians (`lighthouseGuardianFor(world)`, kind `'lighthouse'`): a hushed escort (level −2) then the boss —
   Morrowlamp (Mireth 16), Stillbell (Kessler's Drift 18), Cinderwake (Pyre 24), Briarlight (Verdance 26), Ashglass
   (Ashfall 32). Each has its own kit and a `BOSS_SCRIPTS` pattern: an optional opener, a charged signature started
-  every 3rd action (the charge turn is the telegraph) and a one-time guard move when low.
-- The Warden (`wardenSetup(seed)`, kind `'warden'`, level 50): three enemies = three phases fought in order (Lattice 45,
-  Unfolded 47, Heart 50), Choir/Signal moves, `warden_core` (steep: a squad 10 levels short is crushed). On each phase
-  change the engine emits `{ t: 'text', text: WARDEN_PHASE_LINES[i] }` then a `swap` event with `phase: 2 | 3`
-  (stage it big).
+  every 3rd action (the charge turn is the telegraph) and a one-time guard move when low. Balance (tested, greedy,
+  3 Biogel, lead + two base crew): at the Guardian's level +2 every role wins ≥60% at every Lighthouse; at −8 every
+  role loses ≥70%. Cinderwake's Ash Swipe is Kinetic so Ion crew cannot wall it.
+- The Warden (`wardenSetup(seed)`, kind `'warden'`, level 50): three enemies = three phases fought in order — Lattice 45
+  (Signal/Kinetic, a slow armoured shell), Unfolded 47 (Signal), Heart 50 (Signal, `choir_link`); integrity escalates
+  across phases. Moves are Choir/Signal (Signal hits every starter ×1); Heart Flare (Thermal) is the one coverage move.
+  Kinetic and Cryo crew resist it (the "type-smart" build). `warden_core` (`damage.ts guardianCoreMul`) is keyed to
+  `WARDEN_CORE_LEVEL` (= `WARDEN_LEVEL`) for every phase: robots at 48+ feel nothing; below that each level gap g
+  (48 − level) makes the Warden hit ×(1+0.2g+0.05·max(0,g−2)²) and take ×max(0.35, 1−0.08g−0.03·max(0,g−2)²).
+  Balance (tested, greedy, starting items 3 Biogel + 2 Capacitors): lead 50 + any rebootable pair at 45–50 wins ≥50% on
+  average for every role (every base-form pair ≥25%); lead 50 + a type-smart pair ≥85%; squads at 44 ≤35%, at 40 ≤10%.
+  Tools: `tools/battle/wardencheck.ts` (sweep), `wardentrace.ts` (one fight). On each phase change the engine emits
+  `{ t: 'text', text: WARDEN_PHASE_LINES[i] }` then a `swap` event with `phase: 2 | 3` (stage it big).
 
 ## Boarding
 `boardingSetup(source, level, seed)` (kind `'boarding'`, backdrop `'ship'`, no withdraw): 1 boarder under level 8, 2 to
@@ -113,6 +121,6 @@ if (b.phase === 'over') { const result = applyEngagement(state, b, { worldIndex 
 - `'alien'`: `ALIEN_BOARDERS` by `minLevel` (hull mites, void lampreys, …): origin `'alien'`, never rebootable.
 
 ## Tests and tools
-`npx tsx tests/battle/<name>.test.ts`: `data`, `engine`, `originality`, `species` (fast); `balance` and `bosses` (slow,
-seeded sims). Tools: `tools/battle/check.ts` (species sweep), `bosscheck.ts` (boss/boarding rates), `quick.ts`,
+`npx tsx tests/battle/<name>.test.ts`: `apply`, `data`, `engine`, `originality`, `species` (fast); `balance` and `bosses` (slow,
+seeded sims). Tools: `tools/battle/check.ts` (species sweep), `mashcheck.ts` (L1 starters mashing key 1 vs Halcyon species and the tutorial), `bosscheck.ts` (boss/boarding rates), `quick.ts`,
 `halcyon_snapshot.ts` (regenerates the Halcyon fixture — only on purpose).
