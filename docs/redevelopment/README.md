@@ -1,6 +1,6 @@
 # SIGNALFALL development record
 
-## Phase 0 · 2026-12-16
+## Phase 1 · Creative direction · 2026-12-16
 
 **Current work** — Establish the creative vision with the director. No gameplay, art or narrative changes approved. The original [design](../GDD.md), [flow](../FLOW.md), [battle design](../BATTLES.md) and [status](../../STATUS.md) describe the inherited project. Preserve them as historical references. Record explicit revisions here.
 
@@ -26,12 +26,12 @@ Use Node 24 for development. Run `npm ci` then `bash tools/verify-redevelopment.
 
 For future playable changes, record browser, controls, role, seed, save version and observed outcome. Check new game, first encounter, squad recovery, save/reload and offline startup. For story or progression changes exercise both endings using [the existing harness](../FLOW.md) and manually play the affected choice. Attach before/after captures for visual changes. Distinguish automated results from hands-on play.
 
-### Creative session · open questions
+### Creative session 01 · 2026-12-16
 
-The inherited pitch gives the player a named robot, a home ship and 500 worlds gone quiet. The first design risk is whether players care about returning to even one of those worlds. Scale alone cannot answer that.
+**Director's intent.** A robot RPG where players happily spend a session following their curiosity, getting to know individual worlds and figuring out how to develop their skills. The desired feeling is delight at what they discovered on their own.
 
-1. Ask the director for one moment a player would tell a friend about. Identify the feeling, the player's action and the consequence.
-2. Identify what existing players must recognize and what can change. Discuss the tension between discovering the silence, protecting a companion and rebuilding a community.
-3. Agree on a short player promise, creative boundaries and a small playable test. Before implementation, describe what an unprompted playtester might do or remember that would support or challenge the idea.
+**Lead proposal.** Let knowledge of a place change what the player can do there. A new skill might give a familiar landmark a second meaning. This favors depth per world and could reduce the number of places we can author well. World count remains open.
 
-Next owner — lead records the director's response and presents a proposed direction with tradeoffs. No prototype commissioned.
+**Possible playtest signal.** After completing a local objective, does a player voluntarily stay to investigate something they noticed? Ask what caught their attention and what they hope to learn.
+
+**Next discussion.** What draws the player off course on their first world? Robot collecting, skill progression rules and the structure of the main story are still open. No prototype commissioned.
