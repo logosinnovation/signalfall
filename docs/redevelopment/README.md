@@ -38,4 +38,10 @@ For future playable changes, record browser, controls, role, seed, save version 
 
 **Lead proposal.** Give the player a reason to return to the main quest after a detour. A discovery might change how they approach a challenge or what they believe about the mission. Leave room for discoveries that matter for their own sake.
 
-**Next discussion.** Should restoring the signal remain the ultimate objective or lead to a larger purpose? No prototype commissioned.
+### Creative session 02 · 2026-12-16
+
+**Director decision.** At the outset, the player believes restoring communication across the galaxy is the ultimate goal. The loss of contact sets a much larger story in motion. Its cause, the eventual objective and the timing of the revelation remain open.
+
+**Lead proposal.** Let an early success at restoring contact reveal something the player could only discover by completing that work. Preserve the value of helping individual worlds as the scope of the mission changes.
+
+**Next discussion.** What does the player learn that first changes their understanding of the silence? No prototype commissioned.
