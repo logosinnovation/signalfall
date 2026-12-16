@@ -34,4 +34,8 @@ For future playable changes, record browser, controls, role, seed, save version 
 
 **Possible playtest signal.** After completing a local objective, does a player voluntarily stay to investigate something they noticed? Ask what caught their attention and what they hope to learn.
 
-**Next discussion.** What draws the player off course on their first world? Robot collecting, skill progression rules and the structure of the main story are still open. No prototype commissioned.
+**Director clarification · 2026-12-16.** The game needs a clear end goal. Players should be free to uncover the mysteries of unfamiliar worlds and develop their abilities through adventures they choose while pursuing that goal.
+
+**Lead proposal.** Give the player a reason to return to the main quest after a detour. A discovery might change how they approach a challenge or what they believe about the mission. Leave room for discoveries that matter for their own sake.
+
+**Next discussion.** Should restoring the signal remain the ultimate objective or lead to a larger purpose? No prototype commissioned.
