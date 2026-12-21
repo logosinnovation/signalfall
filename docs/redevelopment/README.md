@@ -74,11 +74,9 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 
 ### Creative session 03 · 2026-12-21
 
-**Resume here.** The cause is decided. Next question: when silicon life joins with a robot, is the original robot still in there? No prototype commissioned.
-
 **Director decision.** Silicon-based alien life has taken over or merged with the robots humanity depends on to advance and colonize. Some robots evolved as a result. The aliens shut down communications to gain time to grow and expand before humans came to look. How the player treats them after learning this decides whether the two build an advanced civilization together or enter a large-scale war. This replaces the Seeders, the Choir and the Hush as the cause.
 
-**Open.** Whether joining is possession or a true merger, and whether robots had a say. What happened to the colonists. What the aliens are called and how they arrived. Which inherited characters and places survive. When the player learns the truth.
+**Open.** What happened to the colonists. What the aliens are called and how they arrived. Which inherited characters and places survive. When the player learns the truth.
 
 **Lead proposals, not approved.**
 
@@ -87,3 +85,18 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 - Use the inherited rule that robots grow stranger with distance as visible evidence of the evolution.
 - Reexamine Reboot. If a merged robot is a new being, the inherited rescue action may erase it. Players need fair clues and another option before the game holds this against them.
 - Let conduct across the journey shape the outcome instead of one menu choice at the end. Give both outcomes a credible case.
+
+### Creative session 04 · 2026-12-21
+
+**Resume here.** Next question: can this happen to the player's own named robot? No prototype commissioned.
+
+**Director decision.** Joining has no single outcome. Some robots were taken over. Some merged, with the original robot still present but changed, and some of those chose it. Some were destroyed and are nearly unrecognizable.
+
+**Open.** Why some aliens take robots by force and others do not. How a player tells the outcomes apart. Whether a destroyed robot can be recovered in any form.
+
+**Lead proposals, not approved.**
+
+- Make telling these outcomes apart a central skill the player learns and improves. Reboot then helps some robots and harms others, so judgment matters.
+- Give worlds different relationships between robots and aliens, so learning a world means learning what happened there.
+- Avoid sorting them into good mergers and evil takeovers. Include a takeover with an understandable reason and a chosen merger that hurt someone.
+- Use destroyed robots rarely and tie them to someone who knew them.
