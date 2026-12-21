@@ -45,3 +45,29 @@ For future playable changes, record browser, controls, role, seed, save version 
 **Lead proposal.** Let an early success at restoring contact reveal something the player could only discover by completing that work. Preserve the value of helping individual worlds as the scope of the mission changes.
 
 **Next discussion.** What does the player learn that first changes their understanding of the silence? No prototype commissioned.
+
+### Lead transition · 2026-12-21
+
+**Resume here.** Phase 1 continues. The next question for the director is unchanged: what caused the silence? No cause, objective, reveal or prototype is approved. Session 02 remains the latest creative decision.
+
+**State.** Reviewed from redevelopment `6d8a0c3`. Main and the production archive are both still at `fd65df2`. No game code changed.
+
+**Verification.** `npm ci` and `tools/verify-redevelopment.sh` passed locally on Node 22.23.5, not the Node 24 used by CI. On the built file opened offline in headless Chromium with software rendering:
+
+| Check | Result |
+| --- | --- |
+| Autoplay, Scout with the share ending and Engineer with the silence ending | Both reached the title again, no failures or console errors. 28 and 22 jumps |
+| First Halcyon engagement, Scout, scripted input from a debug chapter start | Won in 13 confirm presses without choosing anything else. Level 1 to 2, integrity 45 of 105 left |
+| Save on the ship, reload, Continue from the title menu | Scene, exact position and robot name restored |
+
+Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any listening to audio, gamepad, frame rate on real hardware.
+
+**Findings about the inherited game.** These are lead observations, not decisions.
+
+- The inherited cause undercuts the player's own work without saying so. Lighthouse and finale text says relay traffic was killing the Choir. The player restores relays throughout, the robot celebrates "one voice louder", and no scene or system connects the two. Any new cause needs an answer to: what did my repairs do?
+- Local repairs work while the jamming lattice still stands. The story does not explain why.
+- The first briefing already names the Hush, and Halcyon's robots already face east before the first repair. The mystery is announced before the apparent mission has a chance to feel complete, which conflicts with the session 02 decision.
+- 489 of the 500 worlds share 41 story templates, a median of 10 worlds each and at most 26. Every unrestored world gives the same objective, restore the relay. This supports proving depth in one place before settling world count.
+- The Warden says "We will not fight you" after a three-phase boss fight. Check scene order if that ending survives.
+
+**Open for confirmation.** Whether inherited entries marked "Decided (Prox)" in [the decision history](../DECISIONS.md) still bind the redevelopment.
