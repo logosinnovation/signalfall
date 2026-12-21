@@ -4,6 +4,20 @@
 
 **Current work** — Establish the creative vision with the director. No gameplay, art or narrative changes approved. The original [design](../GDD.md), [flow](../FLOW.md), [battle design](../BATTLES.md) and [status](../../STATUS.md) describe the inherited project. Preserve them as historical references. Record explicit revisions here.
 
+### Story as decided
+
+Director decisions only, updated 2026-12-21. The session entries below hold the detail and the open proposals. Where inherited documents differ, this wins.
+
+1. Humanity relies on robots to settle and maintain the outer worlds. Silicon-based life has been joining with those robots. Some were taken over, some merged and kept part of themselves, some of those by choice, and some were transformed completely into new creatures.
+2. The robots kept sending Earth the normal daily report at night. The rest of the time they used the network in the opposite direction, to reach the silicon life spreading across the outer worlds and more of their kind on the way. They tell them this place is safe.
+3. Without robot upkeep, worlds decay over months. The damage depends on how much a world needed its robots, and is worse farther from Earth. Some manufacturing worlds have been rebuilt to suit the hybrids.
+4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
+5. Humans think the network failed. The player sets out to reconnect it, believes that is the whole job, and finds it fully working.
+6. Battles are a main part of the game and can reveal what an unknown robot is. The player's own named robot can merge.
+7. How the player treats them decides between building an advanced civilization together and a large-scale war.
+
+**Resume here.** Next question: why is the rest of their kind coming? Implementation and prototype not approved.
+
 ### Production reference
 
 - [Successful Pages run](https://github.com/logosinnovation/signalfall/actions/runs/43759917287) at commit `fd65df24240f016753315ada22346381910eef24`, tree `da38dd6dd823f964cf575c82b5cd8f78b2453783`, 538 tracked files. Archive branch `archive/production-2026-12-16` marks the source. The SHA is the reference if a branch moves. This is a same-repository snapshot. Browser saves and hosted artifacts are separate.
@@ -166,8 +180,6 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 
 ### Creative session 08 · 2026-12-21
 
-**Resume here.** Next question: who are the merged robots talking to in the other direction? No prototype commissioned.
-
 **Director decisions.**
 
 - The network never failed. Humans believe it did, so the player is sent to reconnect it and finds it fully working.
@@ -186,3 +198,17 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 - Tower directions lead outward to one place. The inherited triangulation could be reused for this.
 - The hybrids report the player's conduct along the line, so later worlds already know how earlier ones were treated.
 - One merged robot skipped the report on purpose.
+
+### Creative session 09 · 2026-12-21
+
+**Director decision.** The merged robots are talking to the silicon life slowly spreading across the outer worlds and to more of their kind on the way. They are telling them this place is safe. The approaching arrival gives the story a real reason for war.
+
+**Open.** Why they are coming, how many, and what they need when they arrive. What the player must accomplish before then.
+
+**Lead proposals, not approved.**
+
+- They are fleeing something, which is why safety is the message.
+- Every arrival needs a body. The outer worlds hold about 57,000 people and 43,000 robots in the inherited galaxy, and the people depend on those robots. Peace then needs a practical answer, not only goodwill.
+- Humans are settlers on these worlds too. Let the hybrids point that out.
+- Advance the arrival with the story, not with a clock that punishes exploration.
+- The nightly messages also describe the player's conduct. Raised with the director, not yet answered.
