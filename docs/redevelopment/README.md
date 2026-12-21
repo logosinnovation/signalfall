@@ -48,7 +48,7 @@ For future playable changes, record browser, controls, role, seed, save version 
 
 ### Lead transition · 2026-12-21
 
-**Resume here.** Phase 1 continues. The next question for the director is unchanged: what caused the silence? No cause, objective, reveal or prototype is approved. Session 02 remains the latest creative decision.
+**State at takeover.** Phase 1 continued from session 02 with the cause of the silence still open. Answered in session 03 below.
 
 **State.** Reviewed from redevelopment `6d8a0c3`. Main and the production archive are both still at `fd65df2`. No game code changed.
 
@@ -71,3 +71,19 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 - The Warden says "We will not fight you" after a three-phase boss fight. Check scene order if that ending survives.
 
 **Open for confirmation.** Whether inherited entries marked "Decided (Prox)" in [the decision history](../DECISIONS.md) still bind the redevelopment.
+
+### Creative session 03 · 2026-12-21
+
+**Resume here.** The cause is decided. Next question: when silicon life joins with a robot, is the original robot still in there? No prototype commissioned.
+
+**Director decision.** Silicon-based alien life has taken over or merged with the robots humanity depends on to advance and colonize. Some robots evolved as a result. The aliens shut down communications to gain time to grow and expand before humans came to look. How the player treats them after learning this decides whether the two build an advanced civilization together or enter a large-scale war. This replaces the Seeders, the Choir and the Hush as the cause.
+
+**Open.** Whether joining is possession or a true merger, and whether robots had a say. What happened to the colonists. What the aliens are called and how they arrived. Which inherited characters and places survive. When the player learns the truth.
+
+**Lead proposals, not approved.**
+
+- Restoring a relay exposes a population that was hiding. This answers what the player's repairs were doing.
+- Humans need robots to expand and the aliens need them as bodies. The robots are a third party with their own view.
+- Use the inherited rule that robots grow stranger with distance as visible evidence of the evolution.
+- Reexamine Reboot. If a merged robot is a new being, the inherited rescue action may erase it. Players need fair clues and another option before the game holds this against them.
+- Let conduct across the journey shape the outcome instead of one menu choice at the end. Give both outcomes a credible case.
