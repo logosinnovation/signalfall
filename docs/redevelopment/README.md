@@ -88,15 +88,36 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 
 ### Creative session 04 · 2026-12-21
 
-**Resume here.** Next question: can this happen to the player's own named robot? No prototype commissioned.
-
 **Director decision.** Joining has no single outcome. Some robots were taken over. Some merged, with the original robot still present but changed, and some of those chose it. Some were destroyed and are nearly unrecognizable.
 
 **Open.** Why some aliens take robots by force and others do not. How a player tells the outcomes apart. Whether a destroyed robot can be recovered in any form.
 
 **Lead proposals, not approved.**
 
-- Make telling these outcomes apart a central skill the player learns and improves. Reboot then helps some robots and harms others, so judgment matters.
+- Make telling these outcomes apart a skill the player learns and improves. Reboot then helps some robots and harms others, so judgment matters. Session 05 sets its place beside battles.
 - Give worlds different relationships between robots and aliens, so learning a world means learning what happened there.
 - Avoid sorting them into good mergers and evil takeovers. Include a takeover with an understandable reason and a chosen merger that hurt someone.
 - Use destroyed robots rarely and tie them to someone who knew them.
+
+### Creative session 05 · 2026-12-21
+
+**Resume here.** Next question: what is decaying, only the robots or the people and worlds too? No prototype commissioned.
+
+**Director decisions.**
+
+- Battles are a main part of the game. For certain robots, the player may not know what they are until they have battled and defeated them.
+- Learning to tell robots apart is welcome as a skill. It is one part of the experience, not the center.
+- What happened to the robots is one part of the silence. The silence also brings a decay that affects planets farther from Earth more than those close to it.
+- The player's own named robot can merge.
+
+**Open.** What the decay acts on and what causes it. Whether distant worlds went silent earlier. When and how the named robot merges, who decides, and what changes in play.
+
+**Conflict to resolve.** The inherited briefing says every outer world went quiet at once, eleven days ago. A decay that deepens with distance may need the farthest worlds to have been affected much earlier.
+
+**Lead proposals, not approved.**
+
+- Hide an unknown robot's identity in battle. The inherited battle screen shows name, types and a hushed tag from the first turn.
+- Let behavior in battle carry clues, so experienced players can suspect the truth before the reveal on defeat.
+- Reboot is attempted before defeat in the inherited rules. Keep that timing as a choice between acting on a guess and finishing the fight to be sure.
+- Treat decay and evolution as two views of the same change.
+- Present the named robot's merger as an offer shaped by the player's conduct, never as a surprise loss.
