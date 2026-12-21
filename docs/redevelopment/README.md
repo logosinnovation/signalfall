@@ -121,8 +121,6 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 
 ### Creative session 06 · 2026-12-21
 
-**Resume here.** Next question: how did months pass before Earth sent anyone? No prototype commissioned.
-
 **Director decisions.**
 
 - A destroyed robot is one the silicon life has completely taken over and transformed into a new form and creature. This replaces any reading of it as a wreck or a loss alone.
@@ -147,4 +145,23 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 
 - Author each world from two questions. How much did it need its robots? How much have the hybrids made it their own?
 - On dependent worlds, let some merged robots be the ones still running the air, so winning a battle can endanger the people.
-- Let the hybrids send false routine reports while they grew, so the silence began months before anyone on Earth noticed.
+- Let the hybrids send false routine reports while they grew. Approved in session 07.
+
+### Creative session 07 · 2026-12-21
+
+**Resume here.** Next question: who sent the transmission that exposed the silence? No prototype commissioned.
+
+**Director decisions.**
+
+- Robots had always sent the routine reports to Earth. They kept sending them after the takeover, saying all was normal. Earth relied on robots so heavily that nobody noticed the people had stopped talking.
+- The day communications "went down" is the day someone on an outer world finally noticed and sent a transmission. The silence itself had begun months earlier.
+
+**Open.** Who sent it, from where, what it said and what became of them. How it got past a network the hybrids controlled. When the player learns the reports were false.
+
+**Needs confirmation.** The opening mission is to restore real communications, so the network must actually fail at some point. The lead's reading is that the hybrids cut it once the transmission exposed them.
+
+**Lead proposals, not approved.**
+
+- Reveal the false reports at the first restored world. The colonists called for months and heard nothing, while Earth received a normal report from them every day. The first success then produces the first doubt, as session 02 calls for.
+- Have the sender use a radio with no robot in the chain. This gives the inherited handheld radio from Pip a meaning in the plot.
+- Make the sender an ordinary stranger the player can search for. Consider that the sender may turn out to be a hybrid.
