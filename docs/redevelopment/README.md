@@ -149,8 +149,6 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 
 ### Creative session 07 · 2026-12-21
 
-**Resume here.** Next question: who sent the transmission that exposed the silence? No prototype commissioned.
-
 **Director decisions.**
 
 - Robots had always sent the routine reports to Earth. They kept sending them after the takeover, saying all was normal. Earth relied on robots so heavily that nobody noticed the people had stopped talking.
@@ -158,10 +156,33 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 
 **Open.** Who sent it, from where, what it said and what became of them. How it got past a network the hybrids controlled. When the player learns the reports were false.
 
-**Needs confirmation.** The opening mission is to restore real communications, so the network must actually fail at some point. The lead's reading is that the hybrids cut it once the transmission exposed them.
+**Lead reading, rejected in session 08.** That the hybrids cut the network once the transmission exposed them.
 
 **Lead proposals, not approved.**
 
-- Reveal the false reports at the first restored world. The colonists called for months and heard nothing, while Earth received a normal report from them every day. The first success then produces the first doubt, as session 02 calls for.
+- Reveal the false reports at the first restored world. Superseded by the working tower in session 08.
 - Have the sender use a radio with no robot in the chain. This gives the inherited handheld radio from Pip a meaning in the plot.
 - Make the sender an ordinary stranger the player can search for. Consider that the sender may turn out to be a hybrid.
+
+### Creative session 08 · 2026-12-21
+
+**Resume here.** Next question: who are the merged robots talking to in the other direction? No prototype commissioned.
+
+**Director decisions.**
+
+- The network never failed. Humans believe it did, so the player is sent to reconnect it and finds it fully working.
+- Merged robots were using it to communicate in the opposite direction, away from Earth. They sent the expected daily report to Earth at night.
+- One day they failed to send it. The humans on that world went through the logs and noticed something bigger was going on. This explains the transmission in session 07.
+
+**Effect on the inherited game.** Every unrestored world currently asks the player to restore a broken relay. That objective, the tuning step and the restored state need a new meaning.
+
+**Open.** Who is on the other end. Why the report was missed. Why colonists could not simply call Earth on a working network. What the player does at each tower.
+
+**Lead proposals, not approved.**
+
+- The player turns a tower back toward Earth instead of repairing it. This cuts the hybrids off from whoever they were talking to, so each tower is a choice to turn it, share it or leave it.
+- Show the tower swinging toward Earth once a night for the report, so a patient player can discover the truth early.
+- Robots handled calls for both sides and answered each in the other's place, so colonists believed Earth was still listening.
+- Tower directions lead outward to one place. The inherited triangulation could be reused for this.
+- The hybrids report the player's conduct along the line, so later worlds already know how earlier ones were treated.
+- One merged robot skipped the report on purpose.
