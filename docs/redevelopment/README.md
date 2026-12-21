@@ -97,11 +97,8 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 - Make telling these outcomes apart a skill the player learns and improves. Reboot then helps some robots and harms others, so judgment matters. Session 05 sets its place beside battles.
 - Give worlds different relationships between robots and aliens, so learning a world means learning what happened there.
 - Avoid sorting them into good mergers and evil takeovers. Include a takeover with an understandable reason and a chosen merger that hurt someone.
-- Use destroyed robots rarely and tie them to someone who knew them.
 
 ### Creative session 05 · 2026-12-21
-
-**Resume here.** Next question: what is decaying, only the robots or the people and worlds too? No prototype commissioned.
 
 **Director decisions.**
 
@@ -121,3 +118,33 @@ Not done: an unassisted playthrough at human pace, a reboot chosen by hand, any 
 - Reboot is attempted before defeat in the inherited rules. Keep that timing as a choice between acting on a guess and finishing the fight to be sure.
 - Treat decay and evolution as two views of the same change.
 - Present the named robot's merger as an offer shaped by the player's conduct, never as a surprise loss.
+
+### Creative session 06 · 2026-12-21
+
+**Resume here.** Next question: how did months pass before Earth sent anyone? No prototype commissioned.
+
+**Director decisions.**
+
+- A destroyed robot is one the silicon life has completely taken over and transformed into a new form and creature. This replaces any reading of it as a wreck or a loss alone.
+- The decay is what follows when the robots that kept a world terraformed, fed and maintained stop doing so for months. How bad it gets depends on how much the world needed them.
+- An Earth-like world is overgrown but mostly fine. A terraformed world that needs active robots to stay livable is close to disrepair. A manufacturing world never meant for humans may have been rebuilt to suit the silicon and robot hybrids.
+
+**Evidence in the inherited galaxy.** Counted from the 500 generated worlds.
+
+| Sector, near to far | Breathable air | No human residents |
+| --- | --- | --- |
+| Near Reach | 28 of 40 | 14 of 40 |
+| Lantern Belt | 48 of 100 | 42 of 100 |
+| Driftlands | 32 of 130 | 59 of 130 |
+| Far Shoals | 28 of 130 | 59 of 130 |
+| The Quiet | 11 of 100 | 64 of 100 |
+
+Dependence on robots therefore already rises with distance. 173 worlds have human residents and no breathable air. 238 have no human residents.
+
+**Conflict to resolve.** Inherited story text places the silence eleven days before the briefing. The director's version needs months.
+
+**Lead proposals, not approved.**
+
+- Author each world from two questions. How much did it need its robots? How much have the hybrids made it their own?
+- On dependent worlds, let some merged robots be the ones still running the air, so winning a battle can endanger the people.
+- Let the hybrids send false routine reports while they grew, so the silence began months before anyone on Earth noticed.
