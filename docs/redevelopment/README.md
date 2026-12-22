@@ -17,7 +17,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** The director is reviewing a concept for the family tree screen, made outside the repository. Open for later: why the rest of their kind is coming. Implementation and prototype not approved.
+**Resume here.** Waiting for the director's reaction to the family tree screen concept described in session 12. Open next: whether living animals belong on the tree, and why the rest of their kind is coming. Implementation and prototype not approved.
 
 ### Production reference
 
@@ -258,4 +258,15 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 - The player makes the connections in the framework. It does not explain itself.
 - Every robot seen or collected adds to a family tree. The screen shows how they are all connected through a striking visual design and takes the place of a plain catalog.
 
-**Next.** A visual concept of that screen for the director to react to. It is not a prototype and changes no game code.
+**Concept ready for review, not approved.** A clickable page made outside the repository with the real robot art and data. It is the private artifact "Signalfall robot chart" in the director's account. No game code changed.
+
+- Three independent designs were compared: a radial flower, a landscape where circuits turn into growth, and an outbreak chart that the player's connections tear apart. Two reviewers separately chose the third, because the change of meaning happens on screen and the player causes it.
+- Near worlds shows 14 robots on Command's outbreak chart. Middle worlds shows 78, with the chart failing around a half-grown tree. Far worlds shows 240 on a tree with one branch per body type and one feather per kind of change.
+- A wrong connection stays as a doubtful line and can be removed. Won, seen, refused and unmet robots each look different. The hollow in the trunk has the shape of the player's first robot, and the page does not explain it.
+- The symptom names, Command's three claims, the short story lines and which robots count as won or refused are sample writing.
+
+**Evidence.** Tested in headless Chromium at 1280, 720 and 390 pixels wide with mouse, simulated touch and keyboard. No console errors. Not tested on a real phone or in other browsers.
+
+**Risks for a real version.** The game draws its interface on a 640x360 virtual screen, which is too small for 240 readable robots. It would need one branch at a time, or small lights that open into robots.
+
+**Open question found while building it.** Three of the eight branches (grazer, stalker and glider) are living animals in the inherited game, with 135 species between them. They change along the same lines as the machines and cannot be won. The concept wrongly presents them as robots and shows some as won. If the director wants animals to change too, that is strong evidence against a machine virus, since a machine virus could not affect an animal. If not, those three branches need to become robots or leave the tree. Lead proposal, not approved: keep them, as a discovery the player makes.
