@@ -17,7 +17,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). The lead is also drafting an atlas of all 50 planets and 200 robots outside the repository, as proposals for the director to keep, change or cut. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). A first atlas of all 50 planets and 200 robots is ready for the director to keep, change or cut (private artifact "Signalfall atlas"). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -319,7 +319,16 @@ Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bo
 
 **Director correction.** 50 planets is not a lot of work. The lead withdraws workload as a reason to cut the count or shrink planets. The risk to manage is planets feeling alike, and size varies only for pacing.
 
-**Atlas draft under way · 2026-12-22.** The director asked the lead to use as many agents as the work needs. A first draft of all 50 planets and 200 robots is being written outside the repository. Every entry is a proposal. It leaves open why more of the silicon life is coming, who sent the transmission, why the report was missed and how the story ends. Nothing from it enters this record or the game until the director chooses it.
+**Atlas draft ready for review, not approved · 2026-12-22.** The director asked the lead to use as many agents as the work needs. A first draft of all 50 planets and 200 robots exists outside the repository as the private artifact "Signalfall atlas". The director can mark each planet, family and robot Keep, Change or Cut and leave a note, and the lead can read those marks.
+
+- 10 planets per region, 3 large and 7 compact. 13 families of 15 robots, one per job, plus four starters and the open place shaped like the player's own robot.
+- 96 robots can be won, 39 must choose the player, 23 must be freed first, 23 refuse and 15 cannot be won.
+- It leaves open why more of the silicon life is coming, who sent the transmission, why the report was missed and how the story ends. Vesper's three questions are unanswered on purpose.
+- Lead concern: the tone is warmer, funnier and stranger than the story as decided, and light on danger. The director should set how strange planets may be before a second pass.
+- Needs a decision: two starter names, Rivet and Bastion, belong to well-known game characters. The draft uses Hobnail and Drawbridge.
+- Not done: 182 robots have no drawing of their own. Not tested on a real phone, or in Safari or Firefox. Saving marks was tested only against a stand-in.
+
+Nothing from the atlas enters this record or the game until the director chooses it.
 
 **Look test ready for review, not approved · 2026-12-22.** One real-time scene built outside the repository from models sculpted by script in Blender: the first Halcyon battle, with the Crawler as built, changed and transformed, Swift, the cadet, the settlement and the relay tower. It can be switched between three finishes and compared with today's battle.
 
