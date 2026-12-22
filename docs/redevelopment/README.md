@@ -9,7 +9,7 @@
 Director decisions only, updated 2026-12-22. The session entries below hold the detail and the open proposals. Where inherited documents differ, this wins.
 
 1. Humanity relies on robots to settle and maintain the outer worlds. Silicon-based life has been joining with those robots. Some were taken over, some merged and kept part of themselves, some of those by choice, and some were transformed completely into new creatures.
-2. The robots kept sending Earth the normal daily report at night. The rest of the time they used the network in the opposite direction, to reach the silicon life spreading across the outer worlds and more of their kind on the way. They tell them this place is safe.
+2. The robots kept sending Earth the normal daily report at night. Every line of it was technically true. It was a lie by omission: they left out what was happening to them and what else the network was being used for. The rest of the time they used the network in the opposite direction, to reach the silicon life spreading across the outer worlds and more of their kind on the way. They tell them this place is safe.
 3. Without robot upkeep, worlds decay over months. The damage depends on how much a world needed its robots, and is worse farther from Earth. Some manufacturing worlds have been rebuilt to suit the hybrids.
 4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
 5. The player is a newly graduated academy cadet, trained for colonization in one of the chosen roles and given a first robot. Humans think the network failed, so the cadet is redirected to reconnect it, believes that is the whole job, and finds the first tower fully working but pointed the wrong way.
