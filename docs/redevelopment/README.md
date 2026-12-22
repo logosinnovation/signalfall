@@ -17,7 +17,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The lead is building a look test outside the repository: the first Halcyon battle in three finishes, beside today's version. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The lead is building a look test outside the repository: the first Halcyon battle in three finishes, beside today's version. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -303,3 +303,18 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bodies and shared changes can be assembled from parts, seen from any side and shown changing. Before committing, test one scene, the first battle on Halcyon, beside the current version and measure it on an ordinary laptop. The inherited record puts the current game at about 25 to 32 frames per second on Medium with integrated graphics, so there is little room to spare.
 
 **Director input · 2026-12-22.** The director supplied a graphics and artistic redevelopment document and asked what stylized 3D would look like with it included. Its content is recorded in [the graphics brief](GRAPHICS.md), with lead notes on what 3D replaces and where it meets the story decisions.
+
+### Creative session 14 · 2026-12-22
+
+**Director direction.** About 50 planets that are much fuller, each a place of its own in the way island regions are in creature-collecting RPGs. About 200 robots. 80 felt too few and 588 too many. These are working numbers, not final counts.
+
+**Lead assessment.** Agreed on both. The inherited game spreads about 57,000 people and 43,000 robots over 500 worlds, which is roughly 114 people and 86 robots per world. Over 50 worlds the same population gives about 1,140 people and 860 robots each, enough for a real town.
+
+**Lead proposals, not approved.**
+
+- 13 robot families by job (the brief's 12 plus maintenance) with 15 robots each: one as built, then descendants shaped by where they lived and how they changed. With the four starter robots that makes 199. The open place in the tree is the 200th.
+- 200 robots over 50 planets gives each planet about four that are met there first, alongside relatives of robots already known.
+- 10 planets in each of the five regions: three large and seven compact. All are designed by hand, but only the large ones carry a long story.
+- Build Halcyon and Vesper to final quality first, then use what they cost to confirm or change the count of 50.
+
+**Consequence.** Existing saves refer to the 500-world galaxy and the 434 species. A redeveloped game needs a migration plan or a clearly announced fresh start. Production saves are not touched by this work.

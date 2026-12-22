@@ -79,7 +79,7 @@ A player should be able to look at a robot and guess where it came from and what
 
 **The player's own robot** changes visibly, so the player can look back and see how far it has come. Mechanics undecided.
 
-**Quality over quantity.** Around 80 excellent families is better than 434 that look alike. Each has a silhouette, a job, characteristic movement, a personality, adaptations, visible progress and its own battle presentation.
+**Quality over quantity.** The director's working number is about 200 robots in all, updated 2026-12-22. The source document suggested around 80 families, against 434 species today that look alike. Each family has a silhouette, a job, characteristic movement, a personality, adaptations, visible progress and its own battle presentation.
 
 ## Planets
 
@@ -116,7 +116,7 @@ Battles have their own presentation with more detail, distinct poses, individual
 - **Easier in 3D.** Visible change by stage, environment parts, turning a robot around, battles inside the world, a ship you can see through, and a planet outside the window.
 - **Harder in 3D.** Expressive people, a distinctive look, and performance in a browser.
 - **Pipeline.** Models can be sculpted by script in Blender and exported for the game. A trial install ran here and exported a model. This would replace the rule that all art is drawn by TypeScript. The offline single file remains possible and its size limit needs testing.
-- **Scale.** 12 jobs, 7 environments and 7 stages make 588 combinations. *Lead:* sculpt each family by hand, then build environments and stages from designed parts and growth, with hand-finished versions of the important ones. Begin with 12 families, one per job, and grow toward 80 only as quality holds.
+- **Scale.** 12 jobs, 7 environments and 7 stages make 588 combinations. *Lead:* sculpt each family by hand, then build environments and stages from designed parts and growth, with hand-finished versions of the important ones. See session 14 in [the record](README.md) for how 200 could break down.
 - **Gap.** The current Crawler is a maintenance robot and maintenance is not on the job list. *Lead:* add it. Maintenance is what the outer worlds lost.
 - **Fit with the story.** Stage says how far a robot has changed. The story also needs how it happened: taken over, merged, or merged by choice. *Lead:* show these separately, so two robots at the same stage can look and behave differently.
-- **Open.** 500 generated worlds cannot all have this much identity. How many significant worlds the game needs is a later director decision.
+- **Worlds.** The director's working number is 50 fuller planets in place of 500 generated ones, updated 2026-12-22.
