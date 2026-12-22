@@ -315,6 +315,8 @@ Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bo
 - 13 robot families by job (the brief's 12 plus maintenance) with 15 robots each: one as built, then descendants shaped by where they lived and how they changed. With the four starter robots that makes 199. The open place in the tree is the 200th.
 - 200 robots over 50 planets gives each planet about four that are met there first, alongside relatives of robots already known.
 - 10 planets in each of the five regions: three large and seven compact. All are designed by hand, but only the large ones carry a long story.
-- Build Halcyon and Vesper to final quality first, then use what they cost to confirm or change the count of 50.
+- Build Halcyon and Vesper to final quality first, to set the standard the other 48 must meet.
+
+**Director correction.** 50 planets is not a lot of work. The lead withdraws workload as a reason to cut the count or shrink planets. The risk to manage is planets feeling alike, and size varies only for pacing.
 
 **Consequence.** Existing saves refer to the 500-world galaxy and the 434 species. A redeveloped game needs a migration plan or a clearly announced fresh start. Production saves are not touched by this work.
