@@ -284,3 +284,20 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 **Missed item.** The transfer brief told the lead to ask what the director wants to preserve visually before any overhaul. The lead did not raise it in sessions 03 to 12. Graphics is now a standing part of the brief: the director wants them upgraded.
 
 **Current visual rules, for reference.** Pixel art drawn by code at 16 pixels per world unit, placed in lit 3D scenes. See [the style guide](../STYLE.md). These are inherited rules and are open to change in this discussion.
+
+**Lead assessment of the current graphics.** From captures of the built game on the High setting, plus a tour of eight locations on Low.
+
+- Strongest: lighting, long shadows and a distinct mood per place. The cargo bay where the player meets the four robots is the best frame in the game.
+- Weakest: battles. They leave the lit 3D world for a flat painted backdrop, and the robots are small sprites enlarged several times. A Crawler is 16 by 15 pixels and the Scout robot 26 by 19. The robots are the heart of the game and get the least detail.
+- Worlds: the camera looks down at about 50 degrees, so the player rarely sees a horizon, a distant tower or real scale. Terrain is square blocks with repeating tiles, trees are thin cut-outs, and the edge of the world can show.
+- Effect on the new story: bodies that change by degrees, towers that turn, and worlds falling apart all need shape and movement that small sprites cannot carry. The card file view shows one robot at a time, which exposes the same weakness.
+
+**Options for discussion, none approved.**
+
+| | What it means | Main cost |
+| --- | --- | --- |
+| Richer pixel art | Keep the look. Larger, more detailed and better animated robots, battles inside the lit world, livelier terrain | Every robot is redrawn from each angle and pose |
+| Stylized 3D | Robots, creatures and places become real models with a painted, non-realistic look | Largest rebuild. The code-only, single-file and performance rules need review |
+| 3D robots, pixel people | Robots and battles become 3D. People and interface stay pixel art | The two styles can clash |
+
+Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bodies and shared changes can be assembled from parts, seen from any side and shown changing. Before committing, test one scene, the first battle on Halcyon, beside the current version and measure it on an ordinary laptop. The inherited record puts the current game at about 25 to 32 frames per second on Medium with integrated graphics, so there is little room to spare.
