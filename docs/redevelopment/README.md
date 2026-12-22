@@ -31,10 +31,11 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 8. **Loss.** A robot can be lost for good, but rarely. Most defeats end with the player and robots transported back to the ship to recover.
 9. **The dead.** No stations full of bodies. The player finds graveyards that robots dug and still maintain.
 10. **Ideas.** The futuristic thinking Star Trek pushes for: what advanced technology, intelligence and exploration do to a civilization. Not its look.
-11. **Platform.** The web browser, with models made in Blender and similar tools. The lead must find out how far a browser can really go before calling anything a limit.
-12. **Count.** About 200 robots is enough if each is done right.
-13. **Order of work.** Art and story come first. Battles, and how the player learns enough for the ending to be a fair choice, come after.
-14. **Way of working.** The director approves one finished example of anything before a batch is made. Once an example is right, many streams of agents build at once. Worlds are to be deep. The size of a human team is not a reason to plan smaller.
+11. **Robots.** Machines that work for humans. They are owed nothing. The game is not about robot rights. People's dependence on them is the danger.
+12. **Platform.** The web browser, with models made in Blender and similar tools. The lead must find out how far a browser can really go before calling anything a limit.
+13. **Count.** About 200 robots is enough if each is done right.
+14. **Order of work.** Art and story come first. Battles, and how the player learns enough for the ending to be a fair choice, come after.
+15. **Way of working.** The director approves one finished example of anything before a batch is made. Once an example is right, many streams of agents build at once. Worlds are to be deep. The size of a human team is not a reason to plan smaller.
 
 **Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The director answered the lead's clarifying questions on 2026-12-22. The lead is making a small proof of the new direction before any large batch: a naming system with 50 names, five worlds in full, a new star map, and one rendered picture of the first Halcyon encounter. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
