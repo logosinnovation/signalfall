@@ -336,6 +336,7 @@ Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bo
 
 **Director request · 2026-12-22.** Retro steampunk finishes, shown beside the first three so all can be compared. All four that the lead proposed are kept: Brass, Engraved, Tin toy and Copper ink. The director added a futuristic and new age version of steampunk. The lead is making one that leans each way, for nine finishes in all. No finish has been chosen.
 
+- Director correction: the futuristic version must be realistic, with a hopeful, believable, well-engineered feel. The lead's first idea (floating gears, small caged suns) was too abstract and weird and is dropped. Take that quality only, and copy no design from any show.
 - Director instruction: build onto what already exists. Do not restart work to change its plan. New directions are added on top.
 - Lead approach: carry the same cast and town over into steam and clockwork machines, starting from the existing models, because new surfaces alone would not read as steampunk. The first three finishes stay unchanged.
 - Lead proposal, not approved: if steampunk is chosen, give it a reason in the story. Far from Earth, people can only keep what they can mend by hand, so the frontier runs on steam, brass and glass. The silicon life is then the one cold, precise, grown thing in a warm, handmade world.
