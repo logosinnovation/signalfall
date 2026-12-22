@@ -14,10 +14,10 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
 5. The player is a newly graduated academy cadet, trained for colonization in one of the chosen roles and given a first robot. Humans think the network failed, so the cadet is redirected to reconnect it, believes that is the whole job, and finds the first tower fully working but pointed the wrong way.
 6. Battles are a main part of the game and can reveal what an unknown robot is. The player's own named robot can merge.
-7. Understanding comes slowly. By encountering robots and collecting data on their types and how far they have changed, the player works out the truth near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
+7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player records adds to a framework that helps explain what is happening, and enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Next question: is a merged robot won in battle, or does it choose to join? Still open and safe to leave for later: why the rest of their kind is coming. Implementation and prototype not approved.
+**Resume here.** Next question: does the player make the connections in the framework, or does it fill itself in? Working assumption until the director says otherwise: robots are won through battle, and merged ones can refuse. Open for later: why the rest of their kind is coming. Implementation and prototype not approved.
 
 ### Production reference
 
@@ -228,7 +228,24 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 **Lead proposals, not approved.**
 
 - Three stages of knowledge. The first tower shows that something is wrong. The middle worlds show that robots are becoming something else. The far worlds show why, and who is coming.
-- Let the player and Command hold wrong theories first, such as a fault or a virus, and let evidence overturn them.
+- Let the player and Command hold a wrong theory first and let evidence overturn it. The virus theory was approved in session 11.
 - Each data entry should change what the player can do or believes. Avoid a collection total as the test of understanding.
 - A taken-over robot can be freed by Reboot. A merged robot cannot be captured and must choose. A fully transformed creature has no original robot to bring back.
 - After some defeats, leave evidence that the winner spared the player or helped them home.
+
+### Creative session 11 · 2026-12-22
+
+**Director decisions.**
+
+- A virus is the wrong theory people believe at first.
+- Robots are encountered and collected in the way monster-collecting RPGs do it. In place of a plain catalog, each recorded robot adds to a framework that helps the player understand what is going on.
+
+**Evidence in the inherited game.** 403 of the 434 species are mutations built from 9 chassis and 12 mutation lines. They form 108 branches, 88 of them with all four stages. The data could already be drawn as a family tree. No game text mentions a virus.
+
+**Lead proposals, not approved.**
+
+- Command issues the framework as an outbreak chart that sorts robots by severity. As evidence accumulates it stops working as an outbreak chart and turns into a family tree.
+- Three findings break the virus theory. The robots become more capable instead of sicker. No two change in the same way. Some agreed to it.
+- Reboot is introduced as a cure, which gives the player a good reason to use it before learning what it can do to a merged robot.
+- Understanding depends on seeing how entries relate, not on a total, so different players can reach it through different robots.
+- Understanding a branch pays off in play, for example by recognizing a relative in battle or knowing whether it can be freed.
