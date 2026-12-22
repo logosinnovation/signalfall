@@ -52,7 +52,16 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 29. **Alien scavengers.** Several races, met only in the longest empty stretches between planets. They want our nuclear power and attack the ship to strip or destroy it. They need little back story.
 30. **Simplicity.** An idea stays only if it adds to the game and not just complexity. Cut so far: hearing old radio signals, and reading or changing the nightly report as a feature. The report stays a story fact.
 
-**Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The director answered the lead's clarifying questions on 2026-12-22. The lead is making a small proof of the new direction before any large batch: a naming system with 50 names, five worlds in full, a new star map, and one rendered picture of the first Halcyon encounter. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+**Approved to build, 2026-12-22.** The first playable hour of Halcyon in full 3D, replacing the pixel look and keeping the sound logic underneath (saves, travel, battle rules). It needs a modern browser with WebGPU. The link to Earth cannot be repaired on Halcyon, by the robots or by the player. The order of work:
+
+1. Two small finished pieces for the director to judge: watching a taken robot rebuild another machine in the open, and starting a robot's reactor by hand.
+2. A speed test on the director's own computer before committing to final quality.
+3. One Halcyon street at final quality, then stop for his approval.
+4. The full first hour.
+
+The new game is built in the private workshop repository until the director decides what becomes public. The production game is not touched.
+
+**Resume here.** Read the private repository logosinnovation/signalfall-studio first: README.md, then current/DIRECTION.md. The new game is in current/game. Finished parts wait there for the director's review. Everything approved is listed above.
 
 ### Production reference
 
