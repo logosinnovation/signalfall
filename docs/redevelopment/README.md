@@ -22,12 +22,16 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 Director decisions, 2026-12-22. They override any earlier draft, proposal or picture that disagrees.
 
 1. **Tone.** A space exploration and battle game for adults that can hold up for generations, in the company of Skyrim and FTL. Space is vast, cold, frightening and humbling. It can be fun. It is not cute, funny-and-tender, whimsical or childish, in any part: names, planets, robots, characters, map or writing.
-2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots.
-3. **Steampunk.** An advanced civilization with robotics, artificial intelligence and deep-space exploration that runs on nuclear power. The one thing it never solved is moving energy reliably, so everything uses a reactor to make steam, and steam to drive a turbine. Steampunk is the engineering of this world, not decoration.
-4. **Names.** Worlds and robots are named the way scientists and engineers would name them.
+2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots. Whether it is one mind or many is never answered. Not knowing is part of the mystique.
+3. **Steampunk.** An advanced civilization with robotics, artificial intelligence and deep-space exploration that runs on nuclear power. The one thing it never solved is moving energy reliably, so everything uses a reactor to make steam, and steam to drive a turbine. Every robot and every place that needs energy has its own reactor. Steampunk is the engineering of this world, not decoration.
+4. **Names.** Worlds and robots are named the way scientists and engineers would name them. For planets, start from how the known planets were named, and how people and an advanced artificial intelligence would name the ones they discover.
 5. **Worlds.** Remarkable and believable for an advanced civilization. No jokes for a premise, and no solution an engineer would laugh at.
+6. **People and machines.** The cadet is an adult with real proportions. Materials are worn and industrial. Robots have sensors or a screen, never cartoon eyes. The cadet comes straight from the academy, so the first uniform and the first robot are clean.
+7. **Shape of play.** Between worlds, hard choices about route, reactor and crew, in the spirit of FTL. On the ground, large places explored in any order, in the spirit of Skyrim.
+8. **Loss.** A robot can be lost for good, but rarely. Most defeats end with the player and robots transported back to the ship to recover.
+9. **The dead.** No stations full of bodies. The player finds graveyards that robots dug and still maintain.
 
-**Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The lead has asked clarifying questions, and nothing is redrafted until they are answered. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+**Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The director answered the lead's clarifying questions on 2026-12-22. The lead is making a small proof of the new direction before any large batch: a naming system with 50 names, five worlds in full, a new star map, and one rendered picture of the first Halcyon encounter. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -374,12 +378,14 @@ Nothing from the atlas enters this record or the game until the director chooses
 
 **Conflicts to resolve with the director.**
 
-- The Borg erase the individual. Earlier decisions say some robots merged by choice and kept part of themselves, merged robots can refuse the player, and the story can end in a shared civilization.
+- The Borg erase the individual. Earlier decisions say some robots merged by choice and kept part of themselves, merged robots can refuse the player, and the story can end in a shared civilization. Answered: the game leaves it unknown whether they are one mind or many.
 - The look test models were made before this direction. The characters have large heads and round eyes, and the silicon life looks grown. The comparison can still help choose lighting and rendering. The designs need to change whichever finish wins.
-- The steampunk finishes were built as styles. The director's definition makes steampunk the way the world works, which may retire some of them. Polishing is paused until the director answers. Everything made so far is kept.
+- The steampunk finishes were built as styles. The director's definition makes steampunk the way the world works, which may retire some of them. Polishing is paused. Everything made so far is kept.
 
 **Lead proposals, not approved.**
 
-- The collective has solved the one thing humanity could not, so joined robots share power through the network. An untouched robot is hot, loud and venting steam. A joined robot runs cold and silent.
+- The collective has solved the one thing humanity could not: moving power without loss. That takes extreme cold, so an untouched robot is hot, loud and venting steam that rises, and a joined robot is silent, with frost on it and cold vapor that falls. How it does this is never explained.
+- The rare permanent loss is a robot the collective takes. The player may meet it again on the other side.
+- Names tell the story of distance. Nearest worlds: myth, chosen in hope from telescopes. Then the scientists and engineers who made the trip possible. Then exact terms chosen by survey intelligence from measurements. Then warnings, as sailors put on charts. The farthest have only a number.
 - People live beside reactors that robots kept safe, so months without upkeep means real danger: lost coolant, failed pressure, radiation, abandoned stations.
-- Worlds carry a survey designation and a name given by the people who found them. Names become rarer with distance, and the farthest worlds have only a designation.
+- Every world also carries a survey designation. Robots carry a maker's model designation. The director has not commented on robot names beyond rejecting the draft ones.
