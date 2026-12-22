@@ -22,7 +22,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 Director decisions, 2026-12-22. They override any earlier draft, proposal or picture that disagrees.
 
 1. **Tone.** A space exploration and battle game for adults that can hold up for generations, in the company of Skyrim and FTL. Space is vast, cold, frightening and humbling. It can be fun. It is not cute, funny-and-tender, whimsical or childish, in any part: names, planets, robots, characters, map or writing.
-2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots. Whether it is one mind or many is never answered. Not knowing is part of the mystique.
+2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots. A taken robot keeps working, on its own self-directed task: increasing the number of assimilated robots. It takes robots, never people. Whether it is one mind or many is never answered. Not knowing is part of the mystique.
 3. **Steampunk.** An advanced civilization with robotics, artificial intelligence and deep-space exploration that runs on nuclear power. The one thing it never solved is moving energy reliably, so everything uses a reactor to make steam, and steam to drive a turbine. Every robot and every place that needs energy has its own reactor. Steampunk is the engineering of this world, not decoration.
 4. **Names.** Worlds and robots are named the way scientists and engineers would name them. For planets, start from how the known planets were named, and how people and an advanced artificial intelligence would name the ones they discover. Scientific and futuristic, never chosen for a feeling. The inherited region names (Near Reach, Lantern Belt, Driftlands, Far Shoals, The Quiet) are rejected. Five survey sectors replace them, each named for the real star or cluster at about that distance from Earth: Centauri (4 to 40 light-years), Aldebaran (40 to 120), Hyades (120 to 300), Pleiades (300 to 700) and Orion (700 to 1,500).
 5. **Worlds.** Remarkable and believable for an advanced civilization. No jokes for a premise, and no solution an engineer would laugh at.
@@ -36,6 +36,12 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 13. **Count.** About 200 robots is enough if each is done right.
 14. **Order of work.** Art and story come first. Battles, and how the player learns enough for the ending to be a fair choice, come after.
 15. **Way of working.** The director approves one finished example of anything before a batch is made. Once an example is right, many streams of agents build at once. Worlds are to be deep. The size of a human team is not a reason to plan smaller.
+16. **Camera.** On the ground, third person close behind the cadet with the robot in view. First person for instruments and close looking.
+17. **Life.** Some worlds have native plants and animals, not all. Each evolved for its own planet. They are wild and afraid of people. Meeting them is rare and unexpected. On a few worlds people breed one for food with a complete working system. They are not on the robots' family tree.
+18. **Space battles.** In the spirit of FTL, met at random while traveling. At most 15 in the game, each built individually.
+19. **Travel.** Trips take days, which are not played through one by one.
+20. **The journey.** The academy, the Phoenix, the Moon base, Station X, the Cruiser and Halcyon stay. The Moon base Nova Galactica gets a new name. Lead proposal: Cabeus Station, after the lunar crater where water ice was confirmed in 2009.
+21. **Planet names.** The direction is approved, with one scientific convention per sector.
 
 **Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The director answered the lead's clarifying questions on 2026-12-22. The lead is making a small proof of the new direction before any large batch: a naming system with 50 names, five worlds in full, a new star map, and one rendered picture of the first Halcyon encounter. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
@@ -392,7 +398,7 @@ Nothing from the atlas enters this record or the game until the director chooses
 
 **Lead proposals, not approved.**
 
-- The collective has solved the one thing humanity could not: moving power without loss. That takes extreme cold, so an untouched robot is hot, loud and venting steam that rises, and a joined robot is silent, with frost on it and cold vapor that falls. How it does this is never explained.
+- Rejected by the director: taken robots going cold, silent and still.
 - The rare permanent loss is a robot the collective takes. The player may meet it again on the other side.
 - Planet names follow one scientific convention per sector: classical names as in our own solar system, then scientists and engineers, then terms from planetary science, then terms from orbital mechanics and nuclear engineering, then a survey designation only. Halcyon and Vesper stay.
 - People live beside reactors that robots kept safe, so months without upkeep means real danger: lost coolant, failed pressure, radiation, abandoned stations.
