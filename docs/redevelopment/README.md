@@ -6,17 +6,18 @@
 
 ### Story as decided
 
-Director decisions only, updated 2026-12-21. The session entries below hold the detail and the open proposals. Where inherited documents differ, this wins.
+Director decisions only, updated 2026-12-22. The session entries below hold the detail and the open proposals. Where inherited documents differ, this wins.
 
 1. Humanity relies on robots to settle and maintain the outer worlds. Silicon-based life has been joining with those robots. Some were taken over, some merged and kept part of themselves, some of those by choice, and some were transformed completely into new creatures.
 2. The robots kept sending Earth the normal daily report at night. The rest of the time they used the network in the opposite direction, to reach the silicon life spreading across the outer worlds and more of their kind on the way. They tell them this place is safe.
 3. Without robot upkeep, worlds decay over months. The damage depends on how much a world needed its robots, and is worse farther from Earth. Some manufacturing worlds have been rebuilt to suit the hybrids.
 4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
-5. Humans think the network failed. The player sets out to reconnect it, believes that is the whole job, and finds it fully working.
+5. The player is a newly graduated academy cadet, trained for colonization in one of the chosen roles and given a first robot. Humans think the network failed, so the cadet is redirected to reconnect it, believes that is the whole job, and finds the first tower fully working but pointed the wrong way.
 6. Battles are a main part of the game and can reveal what an unknown robot is. The player's own named robot can merge.
-7. How the player treats them decides between building an advanced civilization together and a large-scale war.
+7. Understanding comes slowly. By encountering robots and collecting data on their types and how far they have changed, the player works out the truth near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
+8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Next question: why is the rest of their kind coming? Implementation and prototype not approved.
+**Resume here.** Next question: is a merged robot won in battle, or does it choose to join? Still open and safe to leave for later: why the rest of their kind is coming. Implementation and prototype not approved.
 
 ### Production reference
 
@@ -212,3 +213,22 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 - Humans are settlers on these worlds too. Let the hybrids point that out.
 - Advance the arrival with the story, not with a clock that punishes exploration.
 - The nightly messages also describe the player's conduct. Raised with the director, not yet answered.
+
+### Creative session 10 · 2026-12-22
+
+**Director decisions.**
+
+- The player is a cadet who graduated from the academy for colonization missions in one of the chosen roles, was redirected to this mission and was given an initial robot to help. This keeps the inherited opening.
+- The first tower works and points the wrong way. The player does not truly understand what is happening until close to the farthest worlds.
+- Understanding comes from data on different types of robots and their levels of differentiation. This makes interacting with robots key to the mission.
+- The same differences are the reason some robots can be obtained, others cannot, and some injure the player, who wakes on the ship.
+
+**Evidence in the inherited game.** The Signal Index already catalogs 434 species. The best reboot rating among hushed robots falls with each mutation tier, 160, 124, 92 and 64 out of 255, with no reason given in the story. After a defeat the ship computer brings the squad home.
+
+**Lead proposals, not approved.**
+
+- Three stages of knowledge. The first tower shows that something is wrong. The middle worlds show that robots are becoming something else. The far worlds show why, and who is coming.
+- Let the player and Command hold wrong theories first, such as a fault or a virus, and let evidence overturn them.
+- Each data entry should change what the player can do or believes. Avoid a collection total as the test of understanding.
+- A taken-over robot can be freed by Reboot. A merged robot cannot be captured and must choose. A fully transformed creature has no original robot to bring back.
+- After some defeats, leave evidence that the winner spared the player or helped them home.
