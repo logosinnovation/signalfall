@@ -10,7 +10,7 @@ export * from './sim';
 export * from './breach';
 export { PERSONALITY, runAi, autopilot, crewOrders } from './ai';
 export type { Personality } from './ai';
-export { rollLoot, applyBattle, NO_LOOT } from './rewards';
+export { rollLoot, applyBattle, healCrew, NO_LOOT } from './rewards';
 export type { Loot } from './rewards';
 export { SimRng, hashStr } from './rng';
 

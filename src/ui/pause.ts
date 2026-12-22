@@ -2,12 +2,13 @@
 // (no modal open, no cutscene, no transition). While open the scene's update is frozen (the sim really pauses).
 // Pages: Resume, Status, Robot, Inventory, Crew, Log, Settings, Save, Load, Quit to Title.
 
-import { COLORS, Confirm, type Engine, type Modal, type UI } from '../engine';
+import { COLORS, Confirm, Menu, type Engine, type Modal, type UI } from '../engine';
 import { ABILITIES, GATE_LABEL, ITEMS, SUIT_MODS, type AbilityDef, type ItemDef } from '../contracts/gameplay';
 import { ROLE_COLOR, ROLE_LABEL, SHIP_SYSTEMS, type Role, type ShipSystemId } from '../contracts/state';
 import { COMMS, ROLE_CARDS, ROLE_OBJECTIVES, SHARDS, getComm, getShard } from '../data/story';
 import {
-  FIELD_USES, GAMEPLAY_SCENES, count, gs, heal, itemDef, jingleSafe, load, removeItem, save, sfxSafe, syncHelmet,
+  FIELD_USES, GAMEPLAY_SCENES, count, dropsText, gs, handoverText, heal, isOwnAutosave, itemDef, jingleSafe, keepBeforeSwitch, keptSaves, planSwitch,
+  removeItem, resumeSave, save, sessionOnly, setAside, sfxSafe, slotInfo, slotProblem, stuckText, syncHelmet, type AnySlot, type SlotInfo,
 } from '../game';
 import { heardComms, readShards } from '../game/ext/ship';
 import { robotStats, robotUpgradeDef } from '../systems/upgrades/robot';
@@ -61,7 +62,7 @@ const QUALITIES = ['low', 'medium', 'high'] as const;
 const SPEEDS = ['slow', 'normal', 'fast', 'instant'] as const;
 const SYSTEM_LABEL: Record<ShipSystemId, string> = { shields: 'Shields', engines: 'Engines', weapons: 'Weapons', sensors: 'Sensors', bay: 'Robot Bay' };
 const SYSTEM_DESC: Record<ShipSystemId, string> = {
-  shields: 'Absorbs incoming fire. Each level adds a shield layer.',
+  shields: 'Absorbs incoming fire. Every two powered levels add a shield layer.',
   engines: 'Charges the jump drive and helps the ship dodge.',
   weapons: 'Powers the guns. More power means more weapons armed.',
   sensors: 'Reveals enemy rooms and scans farther across the map.',
@@ -672,12 +673,16 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
   };
 
   // ── save / load ──
-  const slotName = (s: string) => (s === 'autosave' ? 'Autosave' : `Slot ${s.slice(4)}`);
-  const slotDetail = (ui: UI, r: Rect, slot: string, mode: 'save' | 'load') => {
-    const meta = engine.save.list()[slot as 'slot1'];
+  const slotName = (s: string) => (s === 'autosave' ? 'Autosave' : s.startsWith('slot') ? `Slot ${s.slice(4)}` : 'Kept game');
+  const canResume = (i: SlotInfo) => i.state === 'ok' && GAMEPLAY_SCENES.includes(i.meta!.scene);
+  const slotDetail = (ui: UI, r: Rect, slot: AnySlot, mode: 'save' | 'load') => {
+    const info = slotInfo(slot);
+    const { meta } = info;
     const ac = accent();
     sectionTitle(ui, slotName(slot).toUpperCase(), r.x + 2, r.y + 4, r.w - 4, ac);
-    if (!meta) {
+    const bad = slotProblem(info);
+    if (bad) para(ui, bad, r.x + 4, r.y + 20, r.w - 8, 5, BAD);
+    else if (!meta) {
       para(ui, mode === 'save' ? 'Empty slot.' : 'Nothing saved here.', r.x + 4, r.y + 20, r.w - 8, 2, COLORS.dim);
     } else {
       para(ui, meta.label || 'Saved game', r.x + 4, r.y + 20, r.w - 8, 3, '#ffffff');
@@ -690,36 +695,42 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
         when = '';
       }
       ui.text(when, r.x + 4, r.y + 58, { color: COLORS.muted });
-      if (mode === 'load' && !GAMEPLAY_SCENES.includes(meta.scene)) ui.text('This save cannot be resumed.', r.x + 4, r.y + 74, { color: BAD });
+      if (mode === 'load' && !canResume(info)) ui.text('This save cannot be resumed.', r.x + 4, r.y + 74, { color: BAD });
     }
     if (mode === 'save') {
       const why = saveBlocker(engine);
       if (slot === 'autosave') para(ui, 'The game writes the autosave for you each time you enter a new place.', r.x + 4, r.y + 84, r.w - 8, 3, COLORS.dim);
       else if (why) para(ui, why, r.x + 4, r.y + 84, r.w - 8, 3, BAD);
-      else ui.text(`${ui.input.glyph('confirm')}: ${meta ? 'Overwrite' : 'Save here'}`, r.x + 4, r.y + 84, { color: GOOD });
-    } else if (meta && GAMEPLAY_SCENES.includes(meta.scene)) ui.text(`${ui.input.glyph('confirm')}: Load`, r.x + 4, r.y + 84, { color: GOOD });
+      else if (info.state !== 'newer') ui.text(`${ui.input.glyph('confirm')}: ${info.state === 'empty' ? 'Save here' : 'Overwrite'}`, r.x + 4, r.y + 84, { color: GOOD });
+      if (sessionOnly(engine.save)) para(ui, 'This browser gives the game no storage. Saves last only until you close the page.', r.x + 4, r.y + 122, r.w - 8, 4, GOLD);
+    } else if (canResume(info)) {
+      ui.text(`${ui.input.glyph('confirm')}: Load`, r.x + 4, r.y + 84, { color: GOOD });
+      if (slotName(slot) === 'Kept game') para(ui, 'Kept because another game took over the autosave.', r.x + 4, r.y + 100, r.w - 8, 3, COLORS.dim);
+    }
+  };
+  const slotRow = (slot: AnySlot, more: Partial<Row>): Row => {
+    const { state, meta } = slotInfo(slot);
+    const right = state === 'newer' ? 'Newer version' : state === 'unreadable' ? 'Damaged' : meta ? fit(menu.ui(), meta.label.split('—')[0].trim() || 'Saved', 110) : 'Empty';
+    return { id: slot, label: slotName(slot), icon: 'i_save', right, data: { slot }, ...more };
   };
   const slotRows = (mode: 'save' | 'load'): Row[] => {
-    const list = engine.save.list();
     const why = saveBlocker(engine);
     const rows: Row[] = [{ id: 'h_slots', label: mode === 'save' ? 'SAVE SLOTS' : 'SAVED GAMES', header: true }];
-    const ids = mode === 'save' ? ['slot1', 'slot2', 'slot3'] : ['autosave', 'slot1', 'slot2', 'slot3'];
-    for (const id of ids) {
-      const m = list[id as 'slot1'];
-      const disabled = mode === 'save' ? !!why : !m || !GAMEPLAY_SCENES.includes(m.scene);
-      rows.push({ id, label: slotName(id), icon: 'i_save', right: m ? fit(menu.ui(), m.label.split('—')[0].trim() || 'Saved', 110) : 'Empty', disabled, data: { slot: id } });
-    }
     if (mode === 'save') {
-      rows.push({ id: 'h_auto', label: 'AUTOSAVE', header: true });
-      const m = list.autosave;
-      rows.push({ id: 'autosave', label: 'Autosave', icon: 'i_save', right: m ? fit(menu.ui(), m.label.split('—')[0].trim() || 'Saved', 110) : 'Empty', info: true, data: { slot: 'autosave' } });
+      for (const id of ['slot1', 'slot2', 'slot3'] as const) rows.push(slotRow(id, { disabled: !!why || slotInfo(id).state === 'newer' }));
+      rows.push({ id: 'h_auto', label: 'AUTOSAVE', header: true }, slotRow('autosave', { info: true }));
+      return rows;
     }
+    for (const id of ['autosave', 'slot1', 'slot2', 'slot3'] as const) rows.push(slotRow(id, { disabled: !canResume(slotInfo(id)) }));
+    const kept = keptSaves();
+    if (kept.length) rows.push({ id: 'h_kept', label: 'KEPT GAMES', header: true });
+    for (const k of kept) rows.push(slotRow(k.slot, { label: k.file ? `Day ${k.file.state.clock.day}` : 'Kept game', disabled: !canResume(k) }));
     return rows;
   };
   const saveP: Page = {
     id: 'save', label: 'Save', icon: () => 'i_save', dim: () => !!saveBlocker(engine),
     rows: () => slotRows('save'),
-    detail: (ui, r, row) => slotDetail(ui, r, (row?.data as { slot: string } | undefined)?.slot ?? 'slot1', 'save'),
+    detail: (ui, r, row) => slotDetail(ui, r, (row?.data as { slot: AnySlot } | undefined)?.slot ?? 'slot1', 'save'),
     action: () => 'Save',
     activate(row) {
       const slot = (row.data as { slot: string }).slot as 'slot1' | 'slot2' | 'slot3';
@@ -740,27 +751,51 @@ function buildPages(engine: Engine, menu: PauseMenu): Page[] {
           msg('Could not save. Storage may be full or blocked.', BAD);
         }
       };
-      if (engine.save.exists(slot)) menu.confirm(`Overwrite ${slotName(slot)}?`, doSave, 'Overwrite');
+      if (slotInfo(slot).state !== 'empty') menu.confirm(`Overwrite ${slotName(slot)}?`, doSave, 'Overwrite');
       else doSave();
     },
   };
   const loadP: Page = {
     id: 'load', label: 'Load', icon: () => 'i_relay',
     rows: () => slotRows('load'),
-    detail: (ui, r, row) => slotDetail(ui, r, (row?.data as { slot: string } | undefined)?.slot ?? 'autosave', 'load'),
+    detail: (ui, r, row) => slotDetail(ui, r, (row?.data as { slot: AnySlot } | undefined)?.slot ?? 'autosave', 'load'),
     action: () => 'Load',
     activate(row) {
-      const slot = (row.data as { slot: string }).slot as 'slot1';
-      menu.confirm(`Load ${slotName(slot)}? Unsaved progress is lost.`, () => {
-        if (!load(slot)) {
-          sfxSafe('ui_error');
-          msg('That save could not be read.', BAD);
-          return;
-        }
-        const sc = GAMEPLAY_SCENES.includes(S().location.scene) ? S().location.scene : 'earth';
-        menu.leave();
-        engine.goto(sc, { resume: true }, 'fade');
-      }, 'Load');
+      const target = slotInfo((row.data as { slot: AnySlot }).slot); // exactly this is loaded, whatever a second tab does to the slot
+      const name = slotName(target.slot);
+      const ask = (title: string, desc: string, yes: string, onYes: () => void) => {
+        const c = new Menu({ id: 'pause_confirm', title, w: Math.min(240, menu.ui().w - 16), dim: true, index: 1, accent: accent(), items: [{ label: yes, desc }, { label: 'Cancel', desc }] });
+        (c as Modal).onClose = () => {
+          if (c.result === 0) onYes();
+        };
+        sfxSafe('ui_open');
+        engine.ui.push(c);
+      };
+      const go = () => {
+        if (resumeSave(target)) return menu.leave();
+        sfxSafe('ui_error');
+        msg('That save could not be read.', BAD);
+      };
+      // Going back to the current game's own last autosave gives up what came after. Any other save sets it aside first.
+      const own = isOwnAutosave(target);
+      const aside = !own && !saveBlocker(engine);
+      const stakes = () => {
+        const plan = planSwitch(target, aside);
+        if (aside) return `Your current game is kept in the Load list${dropsText(plan)}.`;
+        const since = own && name === 'Kept game' ? 'This is the last autosave of your current game. Progress since then is lost.' : 'Progress since the last autosave is lost.';
+        return plan ? `${since} ${handoverText(plan)}` : since;
+      };
+      const open = () => {
+        const text = stakes();
+        ask(`Load ${name === 'Kept game' ? 'this kept game' : name}?`, text, 'Load', () => {
+          if (stakes() !== text) return open(); // a second tab saved meanwhile: other games are at stake now
+          const left = aside ? setAside(target) : keepBeforeSwitch(target) ? 'kept' : 'lost';
+          if (left === 'kept') return go();
+          const then = left === 'autosave' ? 'Your current game stays in the autosave.' : 'Your current game cannot be kept: progress since the last autosave is lost.';
+          ask('Storage is full', `${then} ${stuckText(planSwitch(target), 'The loaded game')}`.trim(), 'Load anyway', go);
+        });
+      };
+      open();
     },
   };
 

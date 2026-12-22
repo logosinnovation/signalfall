@@ -47,9 +47,18 @@ The scene writes to the state only once, when the end panel opens. The payload o
 
 | Result | Written to the state |
 |---|---|
-| `win` | `ship.hull`, the power split (`ship.systems[k].power`), `ship.systems[k].damage = 0` (the crew patch the systems after the fight), crew stations and hp, plus the loot: `ship.scrap`, `ship.fuel`, `inventory`, a rescued robot pushed onto `ship.crew`, and `stats.robotsRebooted`. |
+| `win` | `ship.hull`, the power split (`ship.systems[k].power`), `ship.systems[k].damage = 0` (the crew patch the systems after the fight), crew hp and duty stations (below), the squad cleaned of unknown ids, plus the loot: `ship.scrap`, `ship.fuel`, `inventory`, a rescued robot pushed onto `ship.crew`, and `stats.robotsRebooted`. |
 | `flee` | The same as `win`, without the loot. |
 | `lose` | **Nothing.** Per GDD 5.2, the game layer reloads the last autosave. |
+
+**Stations after a fight** (`rewards.ts keepStations`): a room in a fight is not a duty station. Squad robots and off-duty
+robots stand in one too, and stay in the squad / off duty. A robot on duty that was ordered to another room keeps it as its
+station, unless that would put more than `STATION_CAP` (2) there: then it goes back. Older saves that hold squad robots on
+duty or crowded stations are put right on the way.
+
+**Wounds** (`healCrew(state, minutes)`): crew hp carries over from the fight and mends with the time that passes aboard, at
+`TUNE.regen` per second. The travel scene calls it for the hours of every jump, so nobody starts the next jump's fight
+wounded, and the ship scene for a night in the bunk.
 
 The first fight shows a 7-card tutorial. When the tutorial finishes or the player skips it, the scene sets `state.story.flags.shipcombat_tutorial = true`. Later fights open paused, with "Space to begin".
 
@@ -57,14 +66,17 @@ The first fight shows a 7-card tutorial. When the tutorial finishes or the playe
 
 | Action | Mouse | Keys |
 |---|---|---|
-| Pause / resume (orders still work while paused) | PAUSE button | Space (`confirm`) |
+| Pause / resume (orders still work while paused) | PAUSE button | Space (`confirm`), while no room is highlighted |
 | Add / remove power | Click / right-click a system dial on the console | A/D pick a dial, W/S raise or lower it |
 | Select a weapon | Click its card | 1-4 |
-| Aim at an enemy room | Click its room marker on the enemy hull | ←/→ cycle rooms, J (`fire`) confirms |
+| Aim at an enemy room | Click its room marker on the enemy hull | ←/→ cycle rooms, E / Space / Enter (`confirm`) or J (`fire`) aims |
 | Toggle auto-fire (keep firing at the same room) | AUTO-FIRE button | Q |
-| Move crew | Click a portrait in the crew rail, then a room marker on your hull | F cycles crew, arrows pick a room, J confirms |
+| Move crew | Click a portrait in the crew rail, then a room marker on your hull | F cycles crew, arrows pick a room, E / Space / Enter or J sends them |
 | Jump away (needs a charged drive) | JUMP button | Shift |
 | Cancel a selection | Right-click on empty space | Esc / X |
+
+While a room is highlighted, a strip over the console names the keys and the order (`hud.ts drawOrderHint`). A weapon or crew
+member picked with the mouse highlights no room until an arrow key is used, so Space still pauses for mouse players.
 
 ## Mechanics (sim.ts)
 
@@ -123,7 +135,7 @@ Your crew are you, your robot, your partner and their robot (when `partner.assig
 | Your robot | Shields |
 | Partner | Engines |
 | Partner's robot | Sensors |
-| Rescued crew | Their `station` |
+| Rescued crew (all of them) | Their `station`; squad and off-duty robots spread over the rooms for this fight |
 
 ### Enemy AI (ai.ts)
 
@@ -217,6 +229,7 @@ These come from `@/systems/shipcombat`:
 | `b.events` | A queue the scene drains every tick: `fire`, `launch`, `shield`, `miss`, `hit`, `ion`, `system_down`, `repaired`, `crew_down`, `flee_ready`, `enemy_escaping`, `end`. |
 | `rollLoot(enemy, seed, escaped, takenNames)` | Rolls the loot for a fight. |
 | `applyBattle(state, b, enemy, seed)` | Writes the result into the state. The scene calls it; other code does not need to. |
+| `healCrew(state, minutes)` | Mends the crew for time spent aboard. |
 
 ## Presentation (src/scenes/shipcombat)
 
@@ -233,7 +246,8 @@ These come from `@/systems/shipcombat`:
 **HUD (`hud.ts`)** — laid out against `ui.w` / `ui.h`; the same layout drives pointer hit-testing.
 - Each ship: its name above, a segmented hull arc cradled under it (recent damage flashes white and drains), shield pips, evasion, and the raiders' escape bar.
 - Room markers (system icon + bar pips) float over each hull: enemy markers are the target picker (reticles, weapon numbers), own markers take crew orders and show crew pips. The enemy's interior (power, crew) is greyed while your sensors are unpowered.
-- Crew rail (left): portrait, station icon, hp, DOWN state.
+- Crew rail (left): portrait, station icon, hp, DOWN state. A crew too big for one column gets small tiles in 2 or 4 columns
+  (`RAIL_TIERS`): station color on top, hp below.
 - Bridge console (bottom centre): five system dials (ring gauges), the reactor ring (free bars), weapon cards (charge bar, target, auto), JUMP (drive ring) and AUTO buttons. Narrow windows move the weapon cards to a row above the console.
 - Pause button + fight clock top centre; floating combat text, banners, tooltips, the tutorial and the end panel.
 

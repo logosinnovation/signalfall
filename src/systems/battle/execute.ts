@@ -1,7 +1,7 @@
 // Executing one move: energy, accuracy, multi-hit damage, secondary effects, recoil/drain, statuses.
 import type { MoveDef } from '../../contracts/battle';
 import { move } from './data';
-import { computeDamage, hitChance } from './damage';
+import { computeDamage, hitChance, noEffectOn, targetsFoe } from './damage';
 import { applyStage, applyStatus, cureStatus, heal, hurt } from './effects';
 import { capName, hasTrait, ref } from './fighter';
 import { chance, rint } from './rng';
@@ -25,18 +25,25 @@ function statusChanceMul(user: Fighter): number {
 /** `user` uses `moveId` against `target`. Mutates both; returns nothing (events pushed to ev). */
 export function performMove(s: BattleState, user: Fighter, target: Fighter, moveId: string, ev: TurnEvent[], opts: PerformOpts = {}): void {
   const mv = move(moveId);
-  if (!opts.free) user.unit.energy = Math.max(0, user.unit.energy - mv.cost);
-  if (mv.effects?.some((e) => e.kind === 'charge') && user.charging !== mv.id) {
+  // a charged move is paid for when the charge starts; the turn it fires is free
+  const firing = user.charging === mv.id;
+  const cost = opts.free || firing ? 0 : Math.min(mv.cost, user.unit.energy);
+  user.unit.energy -= cost;
+  if (mv.effects?.some((e) => e.kind === 'charge') && !firing) {
     user.charging = mv.id;
+    ev.push({ t: 'energy', target: ref(user), amount: -cost, energy: user.unit.energy, max: user.maxEnergy, text: '' });
     ev.push({ t: 'text', text: `${capName(user)} is charging ${mv.name}...` });
     return;
   }
   user.charging = null;
   const who = opts.label ?? capName(user);
-  ev.push({ t: 'move', by: ref(user), target: ref(target), move: mv.id, name: mv.name, type: mv.type, fx: mv.fx, text: `${who} used ${mv.name}!` });
-  const targetsFoe = mv.category !== 'status' || (mv.effects ?? []).some((e) => 'target' in e && e.target === 'foe');
-  if (targetsFoe && !opts.virtual && target.unit.integrity > 0 && !chance(s, hitChance(user, target, mv))) {
+  ev.push({ t: 'move', by: ref(user), target: ref(target), move: mv.id, name: mv.name, type: mv.type, fx: mv.fx, cost, text: `${who} used ${mv.name}!` });
+  if (targetsFoe(mv) && !opts.virtual && target.unit.integrity > 0 && !chance(s, hitChance(user, target, mv))) {
     ev.push({ t: 'miss', by: ref(user), target: ref(target), text: `${capName(target)} avoided it.` });
+    return;
+  }
+  if (target.unit.integrity > 0 && noEffectOn(target, mv)) {
+    ev.push({ t: 'text', text: 'No effect.' });
     return;
   }
   let dealt = 0;
@@ -53,10 +60,6 @@ function strike(s: BattleState, user: Fighter, target: Fighter, mv: MoveDef, ev:
   let landed = 0;
   for (let i = 0; i < hits && target.unit.integrity > 0; i++) {
     const roll = computeDamage(s, user, target, mv);
-    if (roll.effectiveness === 0) {
-      ev.push({ t: 'text', text: 'No effect.' });
-      return 0;
-    }
     total += hurt(target, Math.min(cap, roll.amount), ev, { eff: roll.effectiveness, direct: roll.direct });
     landed++;
     if (mv.type === 'thermal' && target.unit.status === 'frozen') cureStatus(target, ev, 'thawed out');

@@ -13,7 +13,7 @@ import { SUIT_MODS } from '@/contracts/gameplay';
 import type { JingleId, MusicId, SfxId } from '@/contracts/audio';
 import type { ShipSystemId } from '@/contracts/state';
 import {
-  GameScene, autosave, emitChange, gs, isFlag, jingleSafe, log, nextMorning, save, setFlag, setHealth, setObjective, sfxSafe,
+  GameScene, autosave, emitChange, gs, isFlag, jingleSafe, log, nextMorning, save, setFlag, setHealth, setObjective, sfxSafe, slotInfo,
   type SignalLostWake,
 } from '@/game';
 import { restoreUnit, squadUnits, trainingSetup, unitFromCrew, unitFromLead, writeCrew, writeLead } from '@/systems/battle';
@@ -21,6 +21,7 @@ import { openEngagement } from '@/ui/battle';
 import { CORA_QUIPS, getBeat, getComm, getShard, pickComm, runBeat, type Beat } from '@/data/story';
 import { getWorld, sectorOf } from '@/systems/galaxy';
 import { recordComm, recordShard, heardComms, bump } from '@/game/ext/ship';
+import { healCrew } from '@/systems/shipcombat';
 import { SYSTEM_NAME } from '@/systems/upgrades';
 import { installShipArt, viewscreenSprite } from './art';
 import { buildMap, P, ROOMS, roomAt, type RoomDef } from './map';
@@ -406,20 +407,22 @@ export class ShipScene extends GameScene {
     } else yield* this.sleepNight(null);
   }
 
+  /** Which slot this night is saved to (null: none). A damaged slot asks first; one from a newer version is refused. */
   private *pickSlot(): Co<SaveSlot | null> {
     const slots: SaveSlot[] = ['slot1', 'slot2', 'slot3'];
-    const labels = slots.map((sl, k) => {
-      let meta = '';
-      try {
-        const f = this.engine.save.read<{ clock?: { day?: number } }>(sl);
-        meta = f ? ` (Day ${f.state?.clock?.day ?? '?'})` : ' (empty)';
-      } catch {
-        meta = '';
-      }
-      return `Slot ${k + 1}${meta}`;
-    });
-    const k = yield* choose('Save to which slot?', [...labels, 'Cancel']);
-    return k >= 0 && k < 3 ? slots[k]! : null;
+    for (;;) {
+      const labels = slots.map((sl, i) => {
+        const { state, file } = slotInfo(sl);
+        return `Slot ${i + 1} (${{ empty: 'empty', newer: 'newer version', unreadable: 'damaged', ok: `Day ${file?.state.clock.day ?? '?'}` }[state]})`;
+      });
+      const k = yield* choose('Save to which slot?', [...labels, 'Cancel']);
+      const slot = slots[k];
+      if (!slot) return null;
+      const { state } = slotInfo(slot);
+      if (state === 'newer') yield* say(null, `Slot ${k + 1} belongs to a newer version of the game. It cannot be used here.`);
+      else if (state !== 'unreadable') return slot;
+      else if ((yield* choose(`Slot ${k + 1} holds a damaged save. Overwrite it?`, ['Choose another slot', 'Overwrite'], { cancel: 0 })) === 1) return slot;
+    }
   }
 
   /** The night: heal to 100, next morning, autosave (+ an optional slot). The first night is the jump to Halcyon. */
@@ -441,6 +444,7 @@ export class ShipScene extends GameScene {
     nextMorning();
     s.robot.energy = s.robot.energyMax;
     repairAllRobots();
+    healCrew(s, 8 * 60); // wounds from ship fights
     let patched = 0;
     if (!first) {
       const staffed = s.ship.crew.filter((c) => c.station).length;

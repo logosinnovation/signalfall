@@ -25,6 +25,7 @@ with the greedy policy (autoplay, tests).
 | `debug.ts`, `debug2.ts` | `window.__game.battle`: open sample engagements anywhere and drive the real screen |
 
 Keys: arrows move the cursor, confirm / cancel as everywhere, 1-4 pick a move (they also open Moves from the bar), right
-click goes back. A forced page (swap after a power-down, learn a move) cannot be backed out of.
+click goes back. A forced page (swap after a power-down, learn a move) cannot be backed out of; every other page can,
+however it was opened (a number key opens Moves even when its slot is empty or too expensive).
 Art comes from `src/art/battle` (backdrops, part overlays, move effects, icons); audio ids from `src/contracts/audio.ts`
 (`engagement`, `guardian`, `warden`).

@@ -46,6 +46,8 @@ export interface BattleState {
   setup: EngagementSetup;
   rng: number;
   turn: number;
+  /** Turns since a robot last left the fight (see wearDown in turn.ts). */
+  stalled: number;
   player: Fighter[];
   enemy: Fighter[];
   /** Active indexes. */
@@ -89,7 +91,7 @@ export interface Ref {
 /** Structured events the overlay animates in order. Every event carries a ready-to-show text line ('' = none). */
 export type TurnEvent =
   | { t: 'text'; text: string }
-  | { t: 'move'; by: Ref; target: Ref; move: string; name: string; type: BattleType; fx: string; text: string }
+  | { t: 'move'; by: Ref; target: Ref; move: string; name: string; type: BattleType; fx: string; /** Energy spent by this event (0: free, or paid when the charge started). */ cost: number; text: string }
   | { t: 'damage'; target: Ref; amount: number; effectiveness: number; direct: boolean; integrity: number; max: number; text: string }
   | { t: 'miss'; by: Ref; target: Ref; text: string }
   | { t: 'status'; target: Ref; status: StatusId | null; text: string }

@@ -45,7 +45,10 @@ function survived(v1: Obj, v2: unknown, tag: string): void {
   let lost = 0;
   for (const [p, x] of leaves(v1)) {
     if (p.length === 1 && p[0] === 'version') continue;
-    if (!same(at(v2, p), x)) {
+    const y = at(v2, p);
+    // load() may add its own notes to an empty `ext`
+    if (p.length === 1 && p[0] === 'ext' && y && typeof y === 'object' && !Array.isArray(y)) continue;
+    if (!same(y, x)) {
       lost++;
       if (lost <= 5) console.log(`  lost ${tag}: ${p.join(' > ')} = ${JSON.stringify(x)} → ${JSON.stringify(at(v2, p))}`);
     }

@@ -3,7 +3,7 @@
 Import everything from `@/game`. `src/main.ts` calls `installGame(engine)` once, then each scene's `install(engine)`.
 
 ## Boot and URLs
-- Normal boot: title, then New Game / Continue.
+- Normal boot: title, then New Game / Continue / Load Game.
 - `?scene=<id>&role=<role>`: builds the canonical entry state for that scene (`applyChapter`) and warps there. Dev warps never autosave.
 - `?demo`: the engine demo, on its own.
 
@@ -17,10 +17,14 @@ Import everything from `@/game`. `src/main.ts` calls `installGame(engine)` once,
 - Robot: `addRobotXp(n)` handles level-ups (uses `ROBOT_XP_TABLE`, shows a toast, plays the `level_up` jingle, refills integrity and energy). Also `xpForNext()`.
 - Ship: `addScrap`, `spendScrap`, `addFuel`, `spendFuel`.
 - Clock: `clockText()`, `advanceMinutes(n)`, `setClock(day, min)`, `nextMorning()` (07:00 the next day).
-- Saves:
-  - `save(slot)` and `load(slot)`. `load` deep-merges the save onto `newGameState()`, so old saves pick up new fields.
+- Saves (`saves.ts`, bound to the live state in `game.ts`):
+  - `save(slot)` returns false, and tells the player, if nothing was written.
+  - `load(slot)` returns false, changing nothing, if the slot is empty, damaged or from a newer version. It migrates the save, deep-merges it onto `newGameState()`, so old saves pick up new fields, and mends what earlier versions got wrong (`ext/mend.ts`): withdrawn upgrades are refunded, skipped moves offered, robots that share an id told apart.
+  - `slotInfo(slot)` says what a slot holds: `empty`, `ok`, `newer` or `unreadable` (damaged). Menus use it, not `engine.save.read()`, which takes a damaged slot for an empty one.
   - `autosave()` only saves in gameplay scenes. Gameplay scenes also autosave on `scene:enter`; pass `{ noAutosave: true }` or `{ dev: true }` in the goto params to skip it.
-  - `latestSave()`, `hasSave()`, and `continueGame()`, which loads the newest save and goes to `state.location.scene` with `{ resume: true }`.
+  - All games share the one autosave. An autosave that the live game does not continue is copied to a kept slot before it is replaced. Five kept games stay (`keptSaves()`); a sixth takes the place of the one worth least.
+  - Before another game takes over: `planSwitch(to)` gives the question (what is kept, which kept games make room), then `keepBeforeSwitch(to)`, or `setAside(to)` if a game is running, then `resumeSave(to)`. Pass the `slotInfo()` the question was about: a second tab may have used the slot since. `to` is null for a new game. `isOwnAutosave(info)`: the running game's own last autosave; loading that one gives up what came after.
+  - `latestSave()`, `hasSave()`, and `continueGame()`, which loads the newest save and goes to `state.location.scene` with `{ resume: true }`. It refuses if a newer version wrote that save (`newerSave()`).
 - Text vars: `{player}`, `{robot}`, `{partner}`. These are the only keys the engine substitutes; build other values (role label, partner robot) with template strings.
 - `onStateChange(fn)` / `emitChange()`: call `emitChange()` after changing the look, name or role. Speakers re-register on it.
 
@@ -72,7 +76,7 @@ Extend `GameScene` (a `WorldScene`) for every walkable scene:
 ## Scenes and stable interactable ids (autoplay depends on these)
 | Scene | Interactables / modals |
 |---|---|
-| title | modal `title_menu` (0 New Game, 1 Continue, 2 Settings, 3 Credits) |
+| title | modal `title_menu` (0 New Game, 1 Continue, 2 Load Game, 3 Settings, 4 Credits); `confirm` (0 yes) when New Game or a load would take over another game's autosave |
 | newgame | modal `newgame` (0 Name → `name_entry`, 1 Skin, 2 Hair, 3 Hair color, 4 Begin) |
 | earth | `talk:kade`, `talk:pip` / `talk:dana` / `talk:teo` (family), `talk:officer`, `shuttle` |
 | phoenix | modals `role_select` (choose 0..3 = engineer, scout, scientist, military), `role_confirm` (0 Lock in, 1 Back), `robot_name`, `robot_brief`; `talk:castell` |
@@ -119,7 +123,7 @@ Extend `GameScene` (a `WorldScene`) for every walkable scene:
   descends again (up to 3 retries; the finale resumes at the Warden checkpoint).
 - `__game.autoplay.formation(role, scene = 'nova')`: walks the party north from open spots and counts samples where a
   follower occludes the player (`{ samples, occluded, worst }`).
-- Autoplay writes the autosave, the same as a real playthrough.
+- Autoplay writes the autosave, the same as a real playthrough. If one is there, it answers the title's question with yes; the game before it is kept.
 - Playtime (`state.playtimeSec`) counts sim time in gameplay scenes, never while the pause menu is open.
 - Comms log: the Halcyon distress fragment `sx_0a` (Nova's alarm PA, the Station X briefing) is recorded through
   `recordComm` once `alarm` / `briefed` is set (until those scenes call it themselves).

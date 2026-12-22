@@ -42,6 +42,8 @@ const CARD_W = 64;
 const BTN_W = 56;
 const CON_H = 66;
 const RAIL_CARD = { w: 44, h: 30, gap: 3 };
+/** Crew rail sizes, first that fits: portrait cards, then small tiles so a big crew stays on screen and clickable. */
+const RAIL_TIERS = [{ cols: 1, h: RAIL_CARD.h, gap: RAIL_CARD.gap }, { cols: 2, h: 22, gap: 2 }, { cols: 4, h: 10, gap: 1 }] as const;
 
 export interface HullArc {
   cx: number;
@@ -166,10 +168,20 @@ export function computeLayout(ui: UI, m: HudModel): Layout {
   const auto = { x, y: top + 31, w: BTN_W, h: 27 };
 
   // crew rail
-  const crew: { id: string; r: Rect }[] = [];
   const railTop = 30;
-  m.b.player.crew.forEach((c, i) => crew.push({ id: c.id, r: { x: M, y: railTop + i * (RAIL_CARD.h + RAIL_CARD.gap), w: RAIL_CARD.w, h: RAIL_CARD.h } }));
-  const rail = { x: M - 2, y: railTop - 12, w: RAIL_CARD.w + 4, h: 12 + crew.length * (RAIL_CARD.h + RAIL_CARD.gap) + 2 };
+  const aboard = m.b.player.crew;
+  // the rail ends above whatever reaches into its strip at the bottom (console, or the weapon row of a narrow window)
+  const below = [console, ...cards].filter((r) => r.x < M + RAIL_CARD.w + 2).map((r) => r.y);
+  const railH = Math.min(H, ...below) - M - railTop;
+  const rows = (cols: number) => Math.ceil(aboard.length / cols);
+  const tier = RAIL_TIERS.find((t) => rows(t.cols) * (t.h + t.gap) <= railH) ?? RAIL_TIERS[2];
+  const pitch = Math.min(tier.h + tier.gap, railH / Math.max(1, rows(tier.cols)));
+  const tileW = (RAIL_CARD.w - (tier.cols - 1) * tier.gap) / tier.cols;
+  const crew = aboard.map((c, i) => ({
+    id: c.id,
+    r: { x: Math.round(M + (i % tier.cols) * (tileW + tier.gap)), y: Math.round(railTop + Math.floor(i / tier.cols) * pitch), w: Math.floor(tileW), h: Math.max(1, Math.floor(pitch) - tier.gap) },
+  }));
+  const rail = { x: M - 2, y: railTop - 12, w: RAIL_CARD.w + 4, h: Math.round(12 + rows(tier.cols) * pitch + 2) };
 
   // hull arcs, read-outs and room chips
   const status = {} as Record<Side, Rect>;
@@ -265,6 +277,7 @@ export function drawHud(ui: UI, L: Layout, m: HudModel): void {
   drawConsole(ui, L, m);
   drawPause(ui, L.pause, m);
   drawPopups(ui, m);
+  drawOrderHint(ui, L, m);
   if (m.banner) drawBanner(ui, L, m.banner);
   if (m.paused && !m.tutorial && !m.end) {
     ui.text('PAUSED', L.w / 2, L.pause.y + L.pause.h + 10, { font: 'big', align: 'center', color: '#c8f8ff', shadow: true, alpha: 0.75 + 0.25 * Math.sin(m.time * 4) });
@@ -431,7 +444,7 @@ function drawChips(ui: UI, L: Layout, m: HudModel, side: Side): void {
       if (dst === OFF) continue;
       const n = count.get(c.dest) ?? 0;
       count.set(c.dest, n + 1);
-      let x = dst.x + 2 + n * 5, y = dst.y - 5;
+      let x = dst.x + 2 + (n % 5) * 5, y = dst.y - 5 - Math.floor(n / 5) * 5;
       if (c.dest !== c.room && c.walk > 0) {
         const src = R[c.room];
         const k = 1 - Math.max(0, Math.min(1, c.walk / 1.2));
@@ -463,6 +476,10 @@ function drawRail(ui: UI, L: Layout, m: HudModel): void {
     const sel = m.selCrew === id;
     const hov = ui.hover(r.x, r.y, r.w, r.h);
     const col = crewColor(c);
+    if (r.w < RAIL_CARD.w) {
+      drawTile(ui, r, c, m, sel, hov);
+      continue;
+    }
     ui.panel(r.x, r.y, r.w, r.h, { accent: sel ? '#a6e07a' : hov ? col : undefined, solid: true });
     const img = m.portrait(c);
     if (img) ui.image(img, r.x + 2, r.y + 3, { sx: 12, sy: 6, sw: 24, sh: 24, alpha: c.down ? 0.4 : 1 });
@@ -483,6 +500,36 @@ function drawRail(ui: UI, L: Layout, m: HudModel): void {
     }
     if (sel) ui.frame(r.x - 1, r.y - 1, r.w + 2, r.h + 2, Math.sin(m.time * 10) > 0 ? '#a6e07a' : '#ffffff');
   }
+}
+
+/** Small rail tile for a big crew: face (or a color chip), the station's color on top, health below. */
+function drawTile(ui: UI, r: Rect, c: CrewSim, m: HudModel, sel: boolean, hov: boolean): void {
+  ui.rect(r.x, r.y, r.w, r.h, hov ? '#1b2448' : '#0b1024', 0.9);
+  const face = { x: r.x + 1, y: r.y + 2, w: r.w - 2, h: r.h - 5 };
+  const img = r.w >= 16 ? m.portrait(c) : null;
+  if (img) ui.image(img, face.x, face.y, { sx: 24 - Math.floor(face.w / 2), sy: 8, sw: face.w, sh: face.h, alpha: c.down ? 0.4 : 1 });
+  else if (face.h > 0) ui.rect(face.x, face.y, face.w, face.h, crewColor(c), c.down ? 0.3 : 0.7);
+  ui.rect(r.x, r.y, r.w, 1, SYS_COLOR[c.dest], c.dest !== c.room ? 0.5 + 0.5 * Math.abs(Math.sin(m.time * 6)) : 1);
+  ui.rect(r.x, r.y + r.h - 2, r.w, 2, '#1b2140');
+  ui.rect(r.x, r.y + r.h - 2, Math.round((r.w * Math.max(0, c.hp)) / c.hpMax), 2, c.down || c.hp < c.hpMax * 0.4 ? '#ff5a5f' : '#a6e07a');
+  if (sel) ui.frame(r.x - 1, r.y - 1, r.w + 2, r.h + 2, Math.sin(m.time * 10) > 0 ? '#a6e07a' : '#ffffff');
+}
+
+/** While a room is highlighted for an order: the keys that move, confirm and cancel it. */
+function drawOrderHint(ui: UI, L: Layout, m: HudModel): void {
+  if (!m.keyRoom || m.tutorial || m.end) return;
+  const c = m.b.player.crew.find((x) => x.id === m.selCrew);
+  const room = SYSTEM_LABEL[m.keyRoom].toUpperCase();
+  const order = m.selWeapon !== null ? `AIM ${m.selWeapon + 1} AT ${room}` : c ? `SEND ${c.name.toUpperCase()} TO ${room}` : null;
+  if (!order) return;
+  const key = ui.input.glyph('confirm') + (ui.input.lastDevice === 'gamepad' ? '' : ' / SPACE');
+  const text = `◀▶ ROOM   [${key}] ${order}   [${ui.input.glyph('cancel')}] CANCEL`;
+  const w = ui.measure(text, 'small') + 12;
+  const y = Math.min(L.console.y, L.cards[0]?.y ?? L.console.y) - 17;
+  const col = m.selWeapon !== null ? '#ff5a5f' : '#a6e07a';
+  ui.rect(L.w / 2 - w / 2, y, w, 11, '#0b1024', 0.85);
+  ui.rect(L.w / 2 - w / 2, y + 10, w, 1, col);
+  ui.text(text, L.w / 2, y + 3, { font: 'small', align: 'center', color: '#ffe2a8' });
 }
 
 function drawConsole(ui: UI, L: Layout, m: HudModel): void {

@@ -6,6 +6,7 @@ import { choose, say, sfx, type Co } from '@/engine';
 import { pickComm } from '@/data/story';
 import { gs, isFlag, setObjective, sfxSafe } from '@/game';
 import { heardComms, recordComm } from '@/game/ext/ship';
+import { shopStock } from '@/game/ext/shops';
 import { openShop } from '@/ui';
 import { ext, setExt } from './kit';
 import { P } from './map';
@@ -63,7 +64,7 @@ export function* hubOkafor(sc: NovaScene): Co {
       : pr.restored >= 2 ? 'Stock counts are back to normal. Mostly. Supply ships are flying again. Mostly.'
         : 'Halcyon is back on the board. I counted it twice. Then I counted it a third time, for luck.';
   yield* say('okafor', n === 0 ? hello : 'Back again. Good. Shop is open. Same rules: pay, then flap.');
-  yield* openShop(sc.engine, { title: 'Okafor\'s Supply Counter', stock: STOCK(), sellRate: 0.5, keeper: 'okafor' });
+  yield* openShop(sc.engine, { title: 'Okafor\'s Supply Counter', stock: shopStock(gs(), 'okafor', STOCK()), sellRate: 0.5, keeper: 'okafor' });
 }
 
 export function* hubWren(sc: NovaScene): Co {

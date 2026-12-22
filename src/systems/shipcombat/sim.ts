@@ -265,7 +265,10 @@ function robotSprite(role: Role | null): string {
   return role ? `robot_${role}` : 'robot_engineer';
 }
 
-/** Crew for the player ship: you, your robot, your partner and their robot (if assigned), and rescued crew. */
+/**
+ * Crew for the player ship: you, your robot, your partner and their robot (if assigned), and every rescued robot.
+ * Squad and off-duty robots have no station; they lend a hand in a room for this fight only.
+ */
 export function playerCrew(state: GameState): CrewSim[] {
   const list: CrewSim[] = [];
   const add = (id: string, name: string, kind: CrewKind, role: Role | null, sprite: string, skill: number, home: ShipSystemId, hp = 100) => {
@@ -282,7 +285,7 @@ export function playerCrew(state: GameState): CrewSim[] {
   }
   const crew = state.ship?.crew ?? [];
   const fallback: ShipSystemId[] = ['bay', 'engines', 'sensors', 'shields', 'weapons'];
-  crew.slice(0, 8).forEach((c, i) => {
+  crew.forEach((c, i) => {
     const home = c.station ?? fallback[i % fallback.length];
     add(c.id, c.name, 'crew', null, c.sprite, c.skill, home, Math.max(1, Math.min(100, c.hp ?? 100)));
   });

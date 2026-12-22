@@ -1,7 +1,8 @@
 // 'travel' { from, to, relay? } — the jump: drive charge, warp streaks (fx_warp), FOV punch, drop-out; fuel spend;
 // maybe an event (src/data/events) with its choices and results; maybe a ship fight (shipcombat returns here with
 // { resume }); then arrival bookkeeping (current, visited, jumps, scan) and on to the ship { arrived: true }.
-// Jumping into Cantor's Deep the first time forces the Warden Ark fight (flag warden_ark_defeated).
+// Jumping into Cantor's Deep the first time forces the Warden Ark fight. Beating the Ark anywhere, there or in a travel
+// event, sets the flag warden_ark_defeated and opens the way.
 // Losing a fight restores the state from the start of the jump (the last safe point) and returns to the map.
 
 import { RNG, Scheduler, say, type Co, type Engine, type Scene, type UI } from '@/engine';
@@ -16,6 +17,7 @@ import {
 } from '../../data/events';
 import type { EventDef } from '../../contracts/gameplay';
 import { getGalaxy, WORLD } from '../../systems/galaxy';
+import { shopStock } from '@/game/ext/shops';
 import { BIOME_PALETTE, jumpHours, jumpTargets, recordArrival, sectorName, SECTOR_TINT, SPACE_EXT } from '@/game/ext/space';
 import { openShop, type ShopStock } from '../../ui';
 import type { ShipCombatEnd } from '../shipcombat/scene';
@@ -25,6 +27,8 @@ import { drawSheet, sheetOf } from './sprites';
 import { playBeat } from './story';
 import { strandedFlow } from './stranded';
 import { alienBoarders } from './boarders';
+import { healCrew } from '../../systems/shipcombat/index';
+import { suitDamageMul } from '@/systems/upgrades/suit';
 
 export { strandedFlow } from './stranded';
 export { playBeat } from './story';
@@ -79,6 +83,13 @@ function audio(fn: () => void): void {
   } catch {
     /* optional */
   }
+}
+
+/** The hours a jump takes: the clock runs and the wounded aboard mend. */
+function passJump(from: number, to: number, relay: boolean): void {
+  const minutes = jumpHours(from, to, relay) * 60;
+  advanceMinutes(minutes);
+  healCrew(gs(), minutes);
 }
 
 /** Stock for a merchant event's hold, by sector (deterministic). */
@@ -305,7 +316,7 @@ export class TravelScene implements Scene {
     yield this.wait(0.6);
     this.setPhase('space');
     this.sub(`${dest.name}  ${sectorName(dest.sector)}`);
-    advanceMinutes(jumpHours(this.from, this.to, this.relay) * 60);
+    passJump(this.from, this.to, this.relay);
     // first time into The Quiet
     if (dest.sector === 4 && !s.ext[SPACE_EXT.quietEntered]) {
       s.ext[SPACE_EXT.quietEntered] = true;
@@ -344,17 +355,15 @@ export class TravelScene implements Scene {
       yield* this.loseFlow(r);
       return;
     }
-    if (r.kind === 'warden') {
-      if (result === 'win') {
-        setFlag('warden_ark_defeated');
-        log('story', "The Warden Ark fell. The way to Cantor's Deep is open.");
-        yield this.wait(0.5);
-        yield* say('cora', ["The Ark is down. Its lattice is going dark, piece by piece.", "The way to Cantor's Deep is open, Captain. Whenever you are ready."]);
-      } else {
-        // the Ark jams the drive, so this should not happen; never strand the player
-        this.engine.goto('galaxy', {}, 'fade');
-        return;
-      }
+    if (result === 'win' && r.enemy === 'warden_ark') {
+      setFlag('warden_ark_defeated');
+      log('story', "The Warden Ark fell. The way to Cantor's Deep is open.");
+      yield this.wait(0.5);
+      yield* say('cora', ["The Ark is down. Its lattice is going dark, piece by piece.", "The way to Cantor's Deep is open, Captain. Whenever you are ready."]);
+    } else if (r.kind === 'warden') {
+      // the Ark jams the drive, so this should not happen; never strand the player
+      this.engine.goto('galaxy', {}, 'fade');
+      return;
     }
     if (r.next) {
       const ev = getEvent(r.next);
@@ -432,7 +441,7 @@ export class TravelScene implements Scene {
         break;
       }
       if (pick === SHOP_CHOICE) {
-        yield* openShop(this.engine, { title: ev.title, stock: merchantStock(sector, ev.id), sellRate: 0.5 });
+        yield* openShop(this.engine, { title: ev.title, stock: shopStock(s, `trader:${ev.id}`, merchantStock(sector, ev.id)), sellRate: 0.5 });
         continue;
       }
       const res: { combat: string | null; boarding: boolean; next: string | null; nextEv: EventDef | null } = yield* this.resolve(ev, pick, step);
@@ -455,7 +464,9 @@ export class TravelScene implements Scene {
 
   private *resolve(ev: EventDef, index: number, step: number): Co<{ combat: string | null; boarding: boolean; next: string | null; nextEv: EventDef | null }> {
     const s = gs();
-    const out = resolveChoice(ev, index, () => this.rng.next(), s);
+    const rolled = resolveChoice(ev, index, () => this.rng.next(), s);
+    const harm = Math.min(0, rolled.health ?? 0);
+    const out = harm ? { ...rolled, health: Math.round(harm * suitDamageMul(s)) } : rolled; // Armor Weave
     const applied: AppliedOutcome = applyOutcome(s, out);
     const d = applied.delta;
     if (d.hull < 0 || d.health < 0) {
@@ -594,7 +605,7 @@ function debugApi(engine: Engine): Record<string, unknown> {
       if (s.ship.fuel < 1) s.ship.fuel = 1;
       if (opts.instant && !(index === WORLD.CANTOR && !s.story.flags['warden_ark_defeated'] && opts.warden !== false)) {
         s.ship.fuel = Math.max(0, s.ship.fuel - 1);
-        advanceMinutes(jumpHours(s.galaxy.current, index, kind === 'relay') * 60);
+        passJump(s.galaxy.current, index, kind === 'relay');
         recordArrival(s, index);
         if (index === WORLD.CANTOR) s.story.flags['warden_ark_defeated'] = true;
         engine.goto('ship', { arrived: true }, 'none');

@@ -105,12 +105,7 @@ export class BayPanel extends ShipPanel {
     pips('CHASSIS', st.chassis, tx);
     pips('CELL', st.cell, tx + 70);
     const mastered = st.abilities.filter((a) => a.tier === 2).length;
-    // narrow screens: drop words until the line fits the panel (it used to run past the right edge)
-    const tuned = `${st.abilities.filter((a) => a.tier > 0).length}/${st.abilities.length}`;
-    const room = r.x + r.w - 8 - bx;
-    const line = [`ABILITIES ${tuned} TUNED • ${mastered} MASTERED`, `${tuned} TUNED • ${mastered} MASTERED`, `${tuned} TUNED • ${mastered} MAX`]
-      .find((t) => ui.measure(t, 'small') <= room) ?? `${tuned} TUNED`;
-    ui.text(line, bx, py + 42, { font: 'small', color: COLORS.muted });
+    if (mastered) ui.text(`${mastered} ABILITY UPGRADE${mastered > 1 ? 'S' : ''}`, bx, py + 42, { font: 'small', color: COLORS.muted });
   }
 
   rows(): Row[] {
@@ -142,6 +137,7 @@ export class BayPanel extends ShipPanel {
         if (u) rows.push(this.upRow(u, a.icon, t === 1 ? `${a.name} I` : `${a.name} II`));
       }
     }
+    if (!rows.length) rows.push({ id: 'h_none', label: 'No upgrades for this robot', header: true });
     return rows;
   }
 

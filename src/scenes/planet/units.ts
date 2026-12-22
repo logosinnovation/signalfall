@@ -51,8 +51,8 @@ export function unitLabel(u: EncounterUnit): string {
   if (!u.scanned) return base;
   const sp = species(u.plan.setup.enemies[0]!.species);
   const cap = (t: string): string => t[0]!.toUpperCase() + t.slice(1);
-  const weak = weaknessesOf(sp.types).slice(0, 2).map(cap).join('/');
-  return `${base} · ${sp.types.map(cap).join('/')}${weak ? ` · weak ${weak}` : ''}`;
+  const weak = weaknessesOf(sp.types, sp.traits).slice(0, 2).map(cap).join('/');
+  return `${base} • ${sp.types.map(cap).join('/')}${weak ? ` • weak ${weak}` : ''}`;
 }
 
 function unitName(u: EncounterUnit): string {

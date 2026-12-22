@@ -5,7 +5,7 @@ import type { Biome, ColonyType, ConflictType, GateType, Hazard, SectorId, World
 import { ABILITIES, GATE_SOLUTIONS, SECTOR_NAMES, SUIT_MODS } from '../../contracts/gameplay';
 import { PARTNER_ROLE, type GameState, type Role } from '../../contracts/state';
 import {
-  getGalaxy, getWorld, isUncharted, jumpOptions, quietOpen, shortestPath, WORLD, jumpFuelCost,
+  getGalaxy, getWorld, isUncharted, jumpOptions, quietOpen, WORLD, jumpFuelCost,
 } from '../../systems/galaxy';
 
 // ───────────────────────────── palettes and labels ─────────────────────────────
@@ -142,9 +142,37 @@ export function jumpCost(): number {
   return jumpFuelCost;
 }
 
-/** Fewest-jump route from the current world (charted lanes only until The Quiet opens), or null. */
+/**
+ * Fewest-jump route from the current world by every jump the ship can make: lanes (charted ones only until The Quiet
+ * opens) and relay jumps between restored worlds. Both cost one fuel. Null when there is none.
+ */
 export function routeTo(state: GameState, to: number): number[] | null {
-  return shortestPath(state.galaxy.current, to, { chartedOnly: !quietOpen(state) }, state.galaxy.seed);
+  const { current, navLocked, restored, seed } = state.galaxy;
+  const g = getGalaxy(seed);
+  if (!g[current] || !g[to]) return null;
+  const open = quietOpen(state);
+  const network = navLocked ? [] : [WORLD.NOVA as number, ...restored]; // as in relayJumpTargets
+  let relayed = false;
+  const prev = new Map<number, number>([[current, -1]]);
+  const queue = [current];
+  for (let h = 0; h < queue.length && !prev.has(to); h++) {
+    const u = queue[h]!;
+    const next = g[u]!.lanes.filter((v) => open || !isUncharted(u, v, seed));
+    // the first networked world reached puts every other one a jump away; later ones add nothing
+    if (!relayed && network.includes(u)) {
+      relayed = true;
+      next.push(...network);
+    }
+    for (const v of next) {
+      if (prev.has(v)) continue;
+      prev.set(v, u);
+      queue.push(v);
+    }
+  }
+  if (!prev.has(to)) return null;
+  const path: number[] = [];
+  for (let w = to; w !== -1; w = prev.get(w)!) path.push(w);
+  return path.reverse();
 }
 
 /** Hours a jump takes (cosmetic clock advance): lane jumps 4-7 h by distance, relay jumps 2 h. */

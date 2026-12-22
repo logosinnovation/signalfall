@@ -4,13 +4,19 @@ import { species } from './data';
 import { STAT_LABEL, STATUS_LABEL, capName, hasTrait, ref } from './fighter';
 import type { BattleState, Fighter, StageKey, TurnEvent } from './types';
 
+/** This species can never have this status (its type or a trait rules it out). */
+export function statusImmune(speciesId: string, st: StatusId): boolean {
+  const sp = species(speciesId);
+  const types = sp.types as readonly string[];
+  const has = (...ids: string[]): boolean => ids.some((id) => sp.traits.includes(id));
+  if (st === 'overheat') return types.includes('thermal') || has('heat_sink', 'void_adapted');
+  if (st === 'frozen') return types.includes('cryo') || has('frost_hull', 'beacon_core');
+  if (st === 'shorted') return has('grounded', 'beacon_core');
+  return false;
+}
+
 export function canHaveStatus(f: Fighter, st: StatusId): boolean {
-  if (f.unit.integrity <= 0 || f.unit.status) return false;
-  const types = species(f.unit.species).types as readonly string[];
-  if (st === 'overheat' && (types.includes('thermal') || hasTrait(f, 'heat_sink') || hasTrait(f, 'void_adapted'))) return false;
-  if (st === 'frozen' && (types.includes('cryo') || hasTrait(f, 'frost_hull') || hasTrait(f, 'beacon_core'))) return false;
-  if (st === 'shorted' && (hasTrait(f, 'grounded') || hasTrait(f, 'beacon_core'))) return false;
-  return true;
+  return f.unit.integrity > 0 && !f.unit.status && !statusImmune(f.unit.species, st);
 }
 
 export function applyStatus(s: BattleState, f: Fighter, st: StatusId, ev: TurnEvent[], quiet = false): boolean {

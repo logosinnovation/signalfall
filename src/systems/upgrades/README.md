@@ -14,13 +14,13 @@ the component":
 
 | Component | Used for |
 |---|---|
-| Servo | Engines, Chassis Mk II, Engineer ability tiers, Missile Pod, Plating II |
+| Servo | Engines, Chassis Mk II, Engineer ability upgrade, Missile Pod, Plating II |
 | Capacitor | Shields, Weapons, Reactor, Power Cells, lasers |
 | Alloy Plate | Shields, Chassis, hull repair (+5 hull), plating, robot repair (+15 integrity), Flak |
-| Optic Lens | Sensors, Scientist ability tiers, Beam Cutter, Seeder Lance |
-| Coolant Cell | Engines, Weapons, Power Cell Mk II, Military ability tiers, Heavy Laser, Beam Cutter |
-| Logic Core | Bay, every ability tier |
-| Antenna Array | Sensors, Scout ability tiers, Ion Blast |
+| Optic Lens | Sensors, Scientist ability upgrade, Beam Cutter, Seeder Lance |
+| Coolant Cell | Engines, Weapons, Power Cell Mk II, Heavy Laser, Beam Cutter |
+| Logic Core | Bay, ability upgrades |
+| Antenna Array | Sensors, Ion Blast |
 | Biogel | Bay, robot repair (+30 integrity) |
 | Quantum Coil | top tiers (Chassis/Cell Mk III, system levels 6+, Sensors/Bay 3+, reactor milestones, Plating III, Seeder Lance) |
 
@@ -28,22 +28,18 @@ the component":
 - Repairs: `repairRobot(state, 'biogel' | 'alloy')` (+30 / +15 integrity per item), `repairFull(state)` (fewest items).
 - `chassis_1..3`: +15 / +15 / +20 `integrityMax` (levels 1 / 3 / 6). `cell_1..3`: +15 / +15 / +20 `energyMax` (levels 1 / 4 / 7).
   Buying raises both the max and the current value. Each tier needs the previous one.
-- Ability tiers, for each robot ability of the robot's role (`ABILITIES` with `owner: 'robot'`):
-  - `ab_<abilityId>_1` "Tuned" (robot level max(2, unlockLevel)): cooldown x0.8, energy x0.85.
-  - `ab_<abilityId>_2` "Mastered" (robot level min(10, max(5, unlockLevel + 3)), needs tier 1): cooldown x0.65, energy x0.75,
-    power x1.25, duration x1.5, plus the per-ability extra in `ABILITY_MASTERY` (text).
-  - Cost: Logic Core + the role component (`ROLE_COMPONENT`: Engineer Servo, Scout Antenna, Scientist Lens, Military Coolant).
+- Ability upgrades `ab_<abilityId>_2`, 45 scrap + 2 Logic Cores + 2 of the role's component, robot level
+  min(10, max(5, unlockLevel + 3)). Two are sold, because two do something (`ABILITY_MASTERY` holds the texts):
+  - `ab_construct_2`: `constructScrap` in `src/systems/gates` asks 2 scrap instead of 3.
+  - `ab_ration_synth_2`: `healFor` in `src/ui/pause.ts` heals 19 instead of 15.
+- **Withdrawn 2026-12-22:** every tier I and the other fifteen tier II. They changed the energy, cooldowns and damage of
+  the real-time fights retired in November and had done nothing since. `refundWithdrawn(state)` takes them out and returns the full price.
+  `load()` calls it (`src/game/ext/mend.ts`). To sell one again, first make the game read its id, then add its text to `ABILITY_MASTERY`.
 
-### `robotStats(state): RobotStats` (pure read model for combat and HUD)
-`level, xp, xpNext, xpLevel, integrity, integrityMax, energy, energyMax, chassis (0..3), cell (0..3), bonusIntegrity,
-bonusEnergy, standby (integrity 0)`, and `abilities[]` with, per ability: `tier (0..2), unlocked, baseCooldown, baseEnergy,
-cooldown, energy, cooldownMul, energyMul, powerMul, durationMul, mastery`.
-
-**For the field-combat owner:** use `abilityStat(state, def)` (or `robotStats(state).abilities`) and apply
-- `cooldown` (seconds) and `energy` instead of `AbilityDef.cooldown` / `.energy`;
-- `powerMul` to damage, heal and shield strength;
-- `durationMul` to effect durations and ranges (turret life, stasis, bubble, recon range, weather area);
-- the `ABILITY_MASTERY[id]` extra when `tier === 2` (e.g. Repair also restores 10 own integrity; Construct costs 1 less scrap).
+### `robotStats(state): RobotStats` (pure read model for the HUD and menus)
+`level (1..50), xp, xpNext, xpLevel, integrity, integrityMax, energy, energyMax, chassis (0..3), cell (0..3), bonusIntegrity,
+bonusEnergy, standby (integrity 0)`, and `abilities[]` with, per ability: `tier (0 or 2), unlocked, baseCooldown, baseEnergy,
+cooldown, energy, cooldownMul, energyMul, powerMul, durationMul, mastery`. No upgrade on sale changes a multiplier.
 Integrity/energy maxima are already in `state.robot` (no extra work).
 
 ## Ship (`ship.ts`) — Fabricator
@@ -53,7 +49,7 @@ Integrity/energy maxima are already in `state.robot` (no extra work).
   system's damage is cleared. Components: Shields Capacitor+Alloy, Engines Servo+Coolant, Weapons Coolant+Capacitor,
   Sensors Lens+Antenna, Bay Biogel+Logic.
 - Effects (`systemEffect`) match `src/systems/shipcombat`: 2 shield bars = 1 layer, 6% evasion per engine bar, weapon bars,
-  sensors cut enemy evasion 3% per bar and show interiors at 2+, bay heals crew and runs repair drones at 2+.
+  sensors show interiors at 1+ and cut enemy evasion 3% per bar, bay heals crew and runs repair drones at 2+.
 - Reactor: `upgradeReactor` (+1 bar, max 20; `reactorCost`).
 - Hull: `repairHullScrap(state, points)` (2 scrap per point), `repairHullAlloy` (+5 hull per Alloy Plate),
   plating `plating_1..3` in `state.ship.mods` (+5 / +5 / +8 `hullMax`, `buyPlating`).
@@ -63,7 +59,8 @@ Integrity/energy maxima are already in `state.robot` (no extra work).
   Beam/Flak, triangulated Seeder Lance.
 
 ## Suit (`suit.ts`)
-- Mods (`SUIT_MODS`, ids in `state.player.suit.mods`): `buySuitMod`. `suitDamageMul(state)` = 0.8 with Armor Weave.
+- Mods (`SUIT_MODS`, ids in `state.player.suit.mods`): `buySuitMod`. `suitDamageMul(state)` = 0.8 with Armor Weave
+  (the planet scene applies it to hazard drain, the travel scene to health lost in events).
 - Paint (`SUIT_PAINTS`, 12 colours, `state.player.suit.color`): `applyPaint`. Free for your role colour, else 5 scrap.
   Cosmetic: `playerLook()` reads the colour, so the suit changes in play (the scene calls `refreshLook` + `emitChange`).
 

@@ -48,7 +48,7 @@ export function systemEffect(id: ShipSystemId, level: number): string {
     case 'shields': return `${Math.floor(level / 2)} layer${Math.floor(level / 2) === 1 ? '' : 's'} at full power`;
     case 'engines': return `${Math.min(50, level * 6)}% evasion at full power`;
     case 'weapons': return `${level} weapon bar${level === 1 ? '' : 's'}`;
-    case 'sensors': return level >= 2 ? `enemy interiors + ${level * 3}% enemy evasion cut` : `${level * 3}% enemy evasion cut`;
+    case 'sensors': return `enemy interiors + ${level * 3}% enemy evasion cut`;
     case 'bay': return `${level * 6} crew hp/s${level >= 2 ? ', repair drones' : ''}`;
   }
 }

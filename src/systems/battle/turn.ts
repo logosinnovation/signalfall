@@ -61,8 +61,9 @@ export function resolveTurn(s: BattleState, action: BattleAction): TurnEvent[] {
     case 'learn':
       break;
     case 'move': {
-      const pm = usableMoves(p).includes(action.move) ? action.move : usableMoves(p)[0]!;
-      const em = foeAct.kind === 'move' ? foeAct.move : usableMoves(activeE(s))[0]!;
+      const can = usableMoves(p, activeE(s));
+      const pm = can.includes(action.move) ? action.move : can[0]!;
+      const em = foeAct.kind === 'move' ? foeAct.move : usableMoves(activeE(s), p)[0]!;
       const order = turnOrder(s, p, pm, activeE(s), em);
       for (const [f, m] of order) actWithMove(s, f, m, ev);
       enemyActs = false;
@@ -102,7 +103,7 @@ function actWithMove(s: BattleState, f: Fighter, m: string, ev: TurnEvent[]): vo
     ev.push({ t: 'text', text: `${capName(f)} is Shorted and can't move!` });
     return;
   }
-  const ok = usableMoves(f);
+  const ok = usableMoves(f, target);
   performMove(s, f, target, ok.includes(m) ? m : ok[0]!, ev);
 }
 
@@ -121,6 +122,24 @@ function endOfTurn(s: BattleState, ev: TurnEvent[]): void {
     if (f.shieldTurns > 0) f.shieldTurns--;
   }
   if (s.commandCd > 0) s.commandCd--;
+  wearDown(s, ev);
+}
+
+/** Turns without a robot leaving the fight before wear sets in (the longest stretch in thousands of simulated fights is 49). */
+export const STALL_TURNS = 60;
+/** Wear per turn past that, as a fraction of max integrity, times the turns past it: 5%, 10%, 15%... outruns any repair. */
+const WEAR_STEP = 0.05;
+
+/**
+ * No engagement goes on forever. Repairs, shields and passes can cancel damage out for good, so once no robot has left
+ * the fight for STALL_TURNS, both active robots lose a growing share of their integrity each turn until one goes down.
+ */
+function wearDown(s: BattleState, ev: TurnEvent[]): void {
+  const pair = [activeP(s), activeE(s)];
+  const down = (): boolean => pair.some((f) => f.unit.integrity <= 0);
+  const over = down() ? 0 : ++s.stalled - STALL_TURNS;
+  if (over > 0) for (const f of pair) hurt(f, Math.ceil(f.maxIntegrity * WEAR_STEP * over), ev, { eff: 1, direct: false, text: `${capName(f)} is wearing down.` });
+  if (down()) s.stalled = 0;
 }
 
 /** After a turn: process enemy defeats, bring in the next enemy, set the phase and outcome. */

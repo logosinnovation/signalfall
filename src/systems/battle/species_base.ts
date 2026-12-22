@@ -25,7 +25,9 @@ export const BASE_SPECIES: readonly SpeciesDef[] = [
   {
     id: 'sentinel', index: 7, name: 'Sentinel', base: 'sentinel', tier: 0, types: ['ion'],
     baseStats: st(50, 35, 60, 55, 55, 25), traits: ['grounded'],
-    learnset: learn('sweep_beam', 1, 'lockdown', 4, 'turret_burst', 8, 'weld_arc', 14, 'magnet_pull', 22, 'arc_welder', 34),
+    // immune to Ion, so it needs an attack of another type from the start or two of them can never settle a fight;
+    // Turret Burst is offered again at 8 for robots rebooted before they knew it at level 1
+    learnset: learn('sweep_beam', 1, 'turret_burst', 1, 'lockdown', 4, 'turret_burst', 8, 'weld_arc', 14, 'magnet_pull', 22, 'arc_welder', 34),
     sprite: { base: 'enemy_sentinel', hushed: true }, rebootable: true, origin: 'hushed', biomes: 'any', sectors: ALL_SECTORS,
     lore: 'A colony security turret. It still asks for clearance codes nobody remembers.',
     salvage: { capacitor: 1, lens: 1 }, xpYield: 64, rebootRate: 120,

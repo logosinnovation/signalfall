@@ -305,6 +305,11 @@ function spinePrologue(d: Driver, role: Role): void {
   }
   d.waitModal('title_menu', 120);
   h.choose(0);
+  // with an autosave there (the role before left one) the title asks first, and again if storage is full
+  for (let i = 0; i < 120 && h.scene() === 'title' && !engine.scenes.transitioning; i++) {
+    d.tick(1);
+    if (h.modal() === 'confirm') h.choose(0);
+  }
   d.waitScene('newgame');
   d.waitModal('newgame', 240);
   d.check('title -> new game', h.scene() === 'newgame');

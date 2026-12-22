@@ -5,7 +5,7 @@ export type {
 export {
   species, allSpecies, speciesByIndex, hasSpecies, move, allMoves, hasMove, trait, allTraits, companionSpecies, basicMove,
 } from './data';
-export { TRAITS, effectiveness, typeVs, weaknessesOf } from './traits';
+export { TRAITS, effectiveness, netEffectiveness, typeVs, weaknessesOf } from './traits';
 export { statsOf, energyMaxOf, xpForLevel, levelForXp, xpYieldOf, BASE_ENERGY } from './stats';
 export {
   createUnit, movesAtLevel, movesLearnedAt, unitFromLead, writeLead, unitFromCrew, writeCrew, crewFromUnit, crewSpecies,
@@ -13,12 +13,14 @@ export {
 } from './units';
 export type { CreateUnitOpts } from './units';
 export { startEngagement, legalActions, engagementResult, squadAfter, introText, enemyRebootable } from './engine';
-export { resolveTurn, canForget } from './turn';
-export { chooseEnemyAction, scoreMove, usableMoves, bestMove } from './ai';
+export { resolveTurn, canForget, STALL_TURNS } from './turn';
+export { statusImmune } from './effects';
+export { freeRobotId, repairRobotIds } from './robot_ids';
+export { chooseEnemyAction, scoreMove, usableMoves, bestMove, LAST_RESORT } from './ai';
 export {
   rebootChance, canReboot, withdrawChance, BATTLE_ITEMS, ITEM_LABEL, COMMAND_COOLDOWN, REBOOT_THRESHOLD,
 } from './actions';
-export { computeDamage, expectedDamage, hitChance, critChance } from './damage';
+export { canHurt, computeDamage, expectedDamage, hitChance, critChance, noEffectOn } from './damage';
 export { activeP, activeE, nameOf } from './fighter';
 export {
   encountersFor, guardianFor, trainingSetup, worldBand, speciesPool, LIGHTHOUSE_GUARDIAN_LEVEL, WARDEN_LEVEL,

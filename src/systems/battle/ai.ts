@@ -1,15 +1,21 @@
 // Move scoring shared by the enemy AI and the simulator's greedy policy.
 import type { MoveDef } from '../../contracts/battle';
 import { move } from './data';
-import { expectedDamage, hitChance } from './damage';
+import { canHurt, expectedDamage, hitChance, noEffectOn } from './damage';
 import { canHaveStatus } from './effects';
 import { activeE, activeP } from './fighter';
 import { scriptedMove, scriptedOnly } from './boss_script';
 import { rnd } from './rng';
 import type { BattleAction, BattleState, Fighter } from './types';
 
-/** Moves `f` can use right now (energy, Jammed, charging). Always non-empty (falls back to the basic move). */
-export function usableMoves(f: Fighter): string[] {
+/** What a robot does when nothing it knows can damage its opponent: a plain Kinetic hit (no species is immune), free. */
+export const LAST_RESORT = 'lunge';
+
+/**
+ * Moves `f` can use right now (energy, Jammed, charging). Always non-empty (falls back to the basic move). Against a
+ * `foe` that is immune to every attack it knows, it can also use LAST_RESORT, so neither side is ever left with nothing to do.
+ */
+export function usableMoves(f: Fighter, foe?: Fighter): string[] {
   if (f.charging) return [f.charging];
   const out = f.unit.moves.filter((id) => {
     const m = move(id);
@@ -17,11 +23,14 @@ export function usableMoves(f: Fighter): string[] {
     if (f.unit.status === 'jammed' && m.category === 'status') return false;
     return true;
   });
-  return out.length ? out : [f.unit.moves.find((id) => move(id).cost === 0) ?? f.unit.moves[0] ?? 'lunge'];
+  if (!out.length) out.push(f.unit.moves.find((id) => move(id).cost === 0) ?? f.unit.moves[0] ?? LAST_RESORT);
+  if (foe && !out.includes(LAST_RESORT) && !canHurt(f, foe)) out.push(LAST_RESORT);
+  return out;
 }
 
 /** Heuristic value of `user` using `mv` on `target` (roughly: integrity points gained for our side). */
 export function scoreMove(user: Fighter, target: Fighter, mv: MoveDef): number {
+  if (noEffectOn(target, mv)) return -mv.cost * 0.02;
   const hp = user.unit.integrity / user.maxIntegrity;
   let v = 0;
   if (mv.category !== 'status') {
@@ -58,7 +67,7 @@ export function scoreMove(user: Fighter, target: Fighter, mv: MoveDef): number {
 export function bestMove(s: BattleState, user: Fighter, target: Fighter, noise = 0, exclude: readonly string[] = []): string {
   let best = '';
   let bestV = -Infinity;
-  const all = usableMoves(user);
+  const all = usableMoves(user, target);
   const free = all.filter((id) => !exclude.includes(id));
   for (const id of free.length ? free : all) {
     let v = scoreMove(user, target, move(id));

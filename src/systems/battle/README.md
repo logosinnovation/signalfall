@@ -7,7 +7,7 @@ live in `types.ts`; they are candidates for promotion into the contract.
 ## Files
 | File | What |
 |---|---|
-| `traits.ts` | 19 traits, `effectiveness(type, defTypes, defTraits)`, `typeVs`, `weaknessesOf` |
+| `traits.ts` | 25 traits, `effectiveness(type, defTypes, defTraits)` (type chart and immunity), `netEffectiveness` (the same times the traits that soften a type: what damage, cards and hit texts use), `typeVs`, `weaknessesOf` (from the net value; always pass the traits) |
 | `moves_companion.ts`, `moves_enemy.ts`, `movedef.ts` | 83 moves (12 per starter + 35 enemy). The first move of each kit is the 0-cost basic (slot 1: a reliable damage move that wins Halcyon's fights when mashed; Sample Probe is Thermal + 50% drain so it is not resisted by Halcyon's Kinetic robots) |
 | `species_companion.ts`, `species_base.ts` | 16 species, Signal Index 1..16 (fixed): 4 companions, 6 hushed, 3 wildlife, 3 raider robots |
 | `data.ts` | lookups: `species`, `allSpecies`, `speciesByIndex`, `move`, `allMoves`, `trait`, `companionSpecies(role)`, `basicMove` |
@@ -22,6 +22,7 @@ live in `types.ts`; they are candidates for promotion into the contract.
 | `species_boarder.ts`, `moves_boarder.ts` | alien boarders (origin `'alien'`) and late raider rigs |
 | `bosses.ts` | `lighthouseGuardianFor(world)`, `wardenSetup(seed)`, `boardingSetup(source, level, seed)`, `boarderTier` |
 | `sim.ts` | `simulateEngagement(setup, squad, 'greedy' \| 'random', seed, opts)`, `greedyAction` |
+| `robot_ids.ts` | `freeRobotId(state, id)` (an id no robot in the save uses), `repairRobotIds(state)` (loaded saves: separates robots that share an id; call it once after migrating and merging, before the state goes live) |
 | `apply.ts` | `squadUnits(state)`, `applyEngagement(state, battle)`, `applySignalLost(state)`, `restoreUnit`. Training Sim (kind `'training'`): XP kept; integrity ratio and status restored; no items spent, no salvage/rewards/rebooted crew/Index/stats |
 
 Missing ids never throw: unknown species fall back to the crawler, unknown moves to Lunge (one `console.warn` each).
@@ -71,6 +72,14 @@ if (b.phase === 'over') { const result = applyEngagement(state, b, { worldIndex 
   `reset_chip`, `capacitor`; `target` = squad index, Biogel may target the bench), `swap`, `reboot` (1 Logic Core;
   active enemy ≤35%, hushed, `setup.canReboot`), `withdraw` (`setup.canWithdraw`; chance from Speed). Non-move actions
   go first and use the turn; moves are ordered by priority then Speed (ties seeded).
+- A charged move (effect `charge`) is paid for when the charge starts; the turn it fires is free.
+- "No effect." means nothing at all happens: no damage, no status, no stat change on either side, and Overcharge is kept.
+  It covers every move aimed at an immune robot, status moves included (Lockdown against a Grounded robot).
+- **Every engagement ends.** (1) Every species knows, at every level, an attack that works on its own kind. (2) A robot
+  whose every attack is without effect on its opponent may also use `LAST_RESORT` (Lunge: Kinetic, free, no species is
+  immune); `usableMoves(f, foe)` and `legalActions` offer it, the AI scores it like any move. (3) After `STALL_TURNS` (60)
+  turns in which no robot left the fight, both active robots wear down by 5%, 10%, 15%... of their integrity each turn
+  until one goes down (`wearDown` in `turn.ts`), which outruns any repair.
 - Enemies (1..3) are fought one at a time; the next steps in after a defeat (a `swap` event with side `'enemy'`).
 
 ## Species: base forms and mutations
@@ -121,6 +130,6 @@ if (b.phase === 'over') { const result = applyEngagement(state, b, { worldIndex 
 - `'alien'`: `ALIEN_BOARDERS` by `minLevel` (hull mites, void lampreys, …): origin `'alien'`, never rebootable.
 
 ## Tests and tools
-`npx tsx tests/battle/<name>.test.ts`: `apply`, `data`, `engine`, `originality`, `species` (fast); `balance` and `bosses` (slow,
+`npx tsx tests/battle/<name>.test.ts`: `apply`, `data`, `engine`, `mapscan`, `menu`, `originality`, `robotids`, `rules`, `species`, `stalemate` (fast); `balance` and `bosses` (slow,
 seeded sims). Tools: `tools/battle/check.ts` (species sweep), `mashcheck.ts` (L1 starters mashing key 1 vs Halcyon species and the tutorial), `bosscheck.ts` (boss/boarding rates), `quick.ts`,
 `halcyon_snapshot.ts` (regenerates the Halcyon fixture — only on purpose).

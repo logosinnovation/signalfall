@@ -2,10 +2,10 @@
 // Not imported by the game. Exits non-zero on failure.
 
 import { newGameState, ROLES, SHIP_SYSTEMS } from '../../contracts/state';
-import { SUIT_MODS } from '../../contracts/gameplay';
+import { ABILITIES, SUIT_MODS } from '../../contracts/gameplay';
 import {
   applyPaint, buyPlating, buyRobotUpgrade, buySuitMod, buyWeapon, cycleStation, repairFull, repairHullAlloy, repairRobot,
-  robotAbilities, robotStats, robotUpgrades, sellWeapon, SUIT_PAINTS, systemCost, SYSTEM_MAX, upgradeReactor, upgradeSystem, weaponBlueprints,
+  ABILITY_MASTERY, refundWithdrawn, robotStats, robotUpgrades, sellWeapon, SUIT_PAINTS, systemCost, SYSTEM_MAX, upgradeReactor, upgradeSystem, weaponBlueprints,
 } from './index';
 
 let bad = 0;
@@ -40,9 +40,13 @@ const rich = () => {
   for (const u of robotUpgrades('engineer')) if (!s.robot.upgrades.includes(u.id)) ok(`buy ${u.id}`, buyRobotUpgrade(s, u.id).ok);
   const st = robotStats(s);
   ok('stats chassis 3', st.chassis === 3 && st.cell === 3 && st.bonusIntegrity === 50 && st.bonusEnergy === 50);
-  ok('abilities mastered', st.abilities.length === 4 && st.abilities.every((a) => a.tier === 2 && a.cooldown < a.baseCooldown));
-  ok('foreign ability refused', !buyRobotUpgrade(s, 'ab_tether_1').ok);
-  for (const r of ROLES) ok(`${r} has 2 tiers per ability`, robotUpgrades(r).filter((u) => u.kind === 'ability').length === 2 * robotAbilities(r).length && robotAbilities(r).length >= 4);
+  ok('construct mastered', st.abilities.length === 4 && st.abilities.filter((a) => a.tier === 2).map((a) => a.id).join() === 'construct');
+  ok('foreign ability refused', !buyRobotUpgrade(s, 'ab_ration_synth_2').ok);
+  ok('withdrawn tier refused', !buyRobotUpgrade(s, 'ab_construct_1').ok);
+  const sold = ROLES.flatMap((r) => robotUpgrades(r).filter((u) => u.kind === 'ability'));
+  ok('only the abilities listed in ABILITY_MASTERY are sold', sold.length === Object.keys(ABILITY_MASTERY).length && sold.every((u) => ABILITIES.some((a) => a.id === u.ability && a.owner === 'robot')));
+  s.robot.upgrades.push('ab_construct_1');
+  ok('refund', refundWithdrawn(s)?.paid.scrap === 20 && !s.robot.upgrades.includes('ab_construct_1') && refundWithdrawn(s) === null);
   const fresh = newGameState();
   ok('stats never throw on a fresh state', robotStats(fresh).abilities.length === 0);
 }

@@ -55,7 +55,22 @@ export function effectiveness(att: BattleType, defTypes: readonly BattleType[], 
   return m;
 }
 
-/** Types that hit this defender for more than ×1 (its weakness, for Scan/Expose). */
+/** Traits that soften one attack type (trait id → type, damage multiplier). */
+const SOFTENS: Readonly<Record<string, readonly [BattleType, number]>> = {
+  heat_sink: ['thermal', 0.5],
+  hush_shroud: ['signal', 0.5],
+  tide_skin: ['cryo', 0.5],
+  burrower: ['kinetic', 0.75],
+};
+
+/** What an attack type really does to this defender: the type chart times the traits that soften that type. */
+export function netEffectiveness(att: BattleType, defTypes: readonly BattleType[], defTraits: readonly string[]): number {
+  let m = effectiveness(att, defTypes, defTraits);
+  for (const t of defTraits) if (SOFTENS[t]?.[0] === att) m *= SOFTENS[t]![1];
+  return m;
+}
+
+/** Types that hit this defender for more than ×1 (its weakness, for Scan/Expose). Always pass the traits: they grant immunity. */
 export function weaknessesOf(defTypes: readonly BattleType[], defTraits: readonly string[] = []): BattleType[] {
-  return BATTLE_TYPES.filter((t) => effectiveness(t, defTypes, defTraits) > 1);
+  return BATTLE_TYPES.filter((t) => netEffectiveness(t, defTypes, defTraits) > 1);
 }

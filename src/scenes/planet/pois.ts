@@ -11,6 +11,7 @@ import { pathfinderClues } from '../../systems/galaxy';
 import type { PlanetPoi } from '../../systems/planetgen';
 import { addItem, gs, isFlag, log, setFlag } from '../../game';
 import { recordShard } from '../../game/ext/ship';
+import { shopStock } from '../../game/ext/shops';
 import { openShop } from '../../ui';
 import {
   ANALYZE_FRAGMENT, ANALYZE_SAMPLE, CLUE_OTHER, FIRST_FRAGMENT, MORE_FRAGMENT, NEST_DOWN, TRADE_HELLO, dollSpeaker, playBeat,
@@ -323,7 +324,7 @@ function market(sc: PlanetScene, p: PlanetPoi): void {
         ...(d >= 3 ? [{ id: 'logic', price: 18 }] : []),
         { id: 'hull', price: 6, qty: 4 },
       ];
-      yield* openShop(sc.engine, { title: `${sc.world.name} market`, stock, sellRate: 0.5 });
+      yield* openShop(sc.engine, { title: `${sc.world.name} market`, stock: shopStock(gs(), `market:${sc.worldIndex}`, stock), sellRate: 0.5 });
     })(),
   });
 }

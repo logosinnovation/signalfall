@@ -6,7 +6,7 @@
 import type { EngagementSetup, RobotUnit, StatusId } from '../../contracts/battle';
 import type { WorldInfo } from '../../contracts/gameplay';
 import type { EnemySpawn } from '../../systems/planetgen/types';
-import { createUnit, encountersFor, species, statsOf } from '../../systems/battle';
+import { createUnit, encountersFor, species, statsOf, statusImmune } from '../../systems/battle';
 import { hashSeed } from '../../systems/battle/rng';
 
 /** Seconds a unit ignores you after you Withdraw from it. */
@@ -176,18 +176,22 @@ export function addStrike(prev: FirstStrike | null | undefined, dmg: number, sta
   return { dmg: Math.min(0.3, (prev?.dmg ?? 0) + dmg), status: prev?.status ?? status };
 }
 
-/** The engagement with a first strike applied to its lead enemy (a copy; the setup and seed are otherwise unchanged). */
+/**
+ * The engagement with a first strike applied to its lead enemy (a copy; the setup and seed are otherwise unchanged).
+ * A status the lead's species is immune to does not take; a strike that did nothing sets firstStrike to false.
+ */
 export function withFirstStrike(setup: EngagementSetup, fs: FirstStrike | null | undefined): EngagementSetup {
   if (!fs || (!fs.dmg && !fs.status) || !setup.enemies.length) return setup;
   const lead = { ...setup.enemies[0]! };
   const max = statsOf(lead).integrity;
   lead.integrity = Math.max(1, Math.min(lead.integrity, max) - Math.round(max * fs.dmg));
-  if (fs.status && !lead.status) lead.status = fs.status;
-  const st = lead.status === fs.status && fs.status ? fs.status[0]!.toUpperCase() + fs.status.slice(1) : '';
-  const what = fs.dmg && st ? `starts dented and ${st}` : fs.dmg ? 'starts dented' : st ? `starts ${st}` : 'is caught off guard';
+  const took = !!fs.status && !lead.status && !statusImmune(lead.species, fs.status);
+  if (took) lead.status = fs.status;
+  const st = took ? fs.status![0]!.toUpperCase() + fs.status!.slice(1) : '';
+  const what = fs.dmg && st ? `starts dented and ${st}` : fs.dmg ? 'starts dented' : st ? `starts ${st}` : 'shrugs it off';
   const intro = `First strike! ${species(lead.species).name} ${what}.`;
   return {
-    ...setup, firstStrike: true,
+    ...setup, firstStrike: !!fs.dmg || took,
     enemies: [lead, ...setup.enemies.slice(1)], intro: setup.intro ? `${intro} ${setup.intro}` : intro,
   };
 }

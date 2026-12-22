@@ -20,6 +20,7 @@ export function startEngagement(setup: EngagementSetup, squadUnits: RobotUnit[],
     setup: clone(setup),
     rng: hashSeed('battle', setup.seed, ctx.seed),
     turn: 0,
+    stalled: 0,
     player: squadUnits.slice(0, 3).map((u) => makeFighter(clone(u), 'player')),
     enemy: setup.enemies.slice(0, 3).map((u) => makeFighter(clone(u), 'enemy')),
     pa: 0,
@@ -82,7 +83,7 @@ export function legalActions(s: BattleState): BattleAction[] {
     return out;
   }
   const p = s.player[s.pa]!;
-  for (const m of usableMoves(p)) out.push({ kind: 'move', move: m });
+  for (const m of usableMoves(p, activeE(s))) out.push({ kind: 'move', move: m });
   if (p.charging) return out;
   if (s.role && s.commandCd <= 0) out.push({ kind: 'command' });
   if (s.partnerRole && !s.assistUsed) out.push({ kind: 'assist' });

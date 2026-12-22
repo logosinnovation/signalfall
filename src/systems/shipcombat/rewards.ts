@@ -4,9 +4,11 @@
 import type { GameState, CrewMember, ShipSystemId } from '../../contracts/state';
 import { SHIP_SYSTEMS } from '../../contracts/state';
 import { ITEMS } from '../../contracts/gameplay';
+import { STATION_CAP } from '../upgrades/crew';
+import { normalizeSquad } from '../upgrades/squad';
 import { RESCUE_NAMES, RESCUE_SPRITES, shipClass } from './data';
 import { SimRng, hashStr } from './rng';
-import type { Battle, BattleResult } from './sim';
+import { type Battle, type BattleResult, type ShipSim, TUNE } from './sim';
 
 export interface Loot {
   scrap: number;
@@ -60,8 +62,39 @@ export function rollLoot(enemy: string, seed: number, escaped = false, takenName
 }
 
 /**
+ * Write the crew's duty stations back after a fight. A room in a fight is not a duty station: squad robots and
+ * off-duty robots stand in one too (sim.ts playerCrew), and stay in the squad / off duty. A robot on duty that was
+ * ordered to another room keeps that room as its station, unless that would put more than STATION_CAP there.
+ */
+function keepStations(state: GameState, ps: ShipSim): void {
+  const crew = state.ship.crew;
+  const squad = normalizeSquad(state);
+  const full = (c: CrewMember) => crew.filter((o) => o !== c && o.station === c.station).length >= STATION_CAP;
+  // older saves can hold squad robots on duty and crowded stations (fights used to write both)
+  for (const c of [...crew].reverse()) if (c.station && (squad.includes(c.id) || full(c))) c.station = null;
+  const moved = new Map<CrewMember, ShipSystemId>();
+  for (const c of crew) {
+    const room = ps.crew.find((x) => x.id === c.id)?.home;
+    if (!c.station || !room || room === c.station) continue;
+    moved.set(c, c.station);
+    c.station = room;
+  }
+  // too many in one place: robots that moved there go back, until every station holds
+  for (let c = [...moved.keys()].find(full); c; c = [...moved.keys()].find(full)) {
+    c.station = moved.get(c)!;
+    moved.delete(c);
+  }
+}
+
+/** Time passing aboard mends wounded crew, at the passive rate they recover at during a fight (TUNE.regen per second). */
+export function healCrew(state: GameState, minutes: number): void {
+  for (const c of state.ship.crew) c.hp = Math.min(100, Math.round((c.hp ?? 100) + TUNE.regen * 60 * Math.max(0, minutes)));
+}
+
+/**
  * Write the battle outcome into the state and return the loot that was granted.
- * - win / flee: hull, power split, crew stations and crew hp persist; system damage is patched after the fight.
+ * - win / flee: hull, power split, crew stations (keepStations) and crew hp persist; system damage is patched after
+ *   the fight. Wounds mend with the time that passes aboard (healCrew).
  * - win: loot is added (scrap, fuel, items, rescued crew).
  * - lose: the state is left untouched (the game reloads the last autosave).
  */
@@ -77,11 +110,10 @@ export function applyBattle(state: GameState, b: Battle, enemy: string, seed: nu
     sys.power = Math.max(0, Math.min(sys.level, want));
     sys.damage = 0;
   }
+  keepStations(state, ps);
   for (const c of state.ship.crew) {
     const sc = ps.crew.find((x) => x.id === c.id);
-    if (!sc) continue;
-    c.station = sc.home as ShipSystemId;
-    c.hp = Math.max(1, Math.round(sc.hp));
+    if (sc) c.hp = Math.max(1, Math.round(sc.hp));
   }
   if (result !== 'win') return NO_LOOT;
   const loot = rollLoot(enemy, seed, b.escaped, state.ship.crew.map((c) => c.name));

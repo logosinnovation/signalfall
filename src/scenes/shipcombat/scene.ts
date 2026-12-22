@@ -40,6 +40,7 @@ export interface ShipCombatEnd {
 }
 
 export const TUTORIAL_FLAG = 'shipcombat_tutorial';
+const BEGIN = 'Space to begin';
 
 const TUTORIAL: readonly TutorialCard[] = [
   { title: 'Contact!', text: 'Time is stopped. {c:cyan}Space{/c} pauses and resumes the fight. You can give orders while paused.', focus: 'pause' },
@@ -121,7 +122,7 @@ export class ShipCombatScene implements Scene {
       this.paused = true;
     } else {
       this.paused = true;
-      this.flashBanner('Space to begin', '#c8f8ff');
+      this.flashBanner(BEGIN, '#c8f8ff');
     }
     const a = this.engine.audio;
     a.playMusic('shipcombat', { fade: 0.8 });
@@ -160,7 +161,8 @@ export class ShipCombatScene implements Scene {
     return changed;
   }
 
-  cmdSelectWeapon(i: number | null): void {
+  /** `cursor`: highlight a room for the keys. A pointer pick has none until an arrow key is used (it clicks a room). */
+  cmdSelectWeapon(i: number | null, cursor = true): void {
     if (this.b.result) return;
     if (i === null || i === this.selWeapon || !this.b.player.weapons[i]) {
       this.selWeapon = null;
@@ -169,7 +171,8 @@ export class ShipCombatScene implements Scene {
     }
     this.selWeapon = i;
     this.selCrew = null;
-    this.keyRoom = this.b.player.weapons[i].target ?? 'shields';
+    if (cursor) this.showCursor();
+    else this.keyRoom = null;
     this.engine.audio.sfx('ui_move');
   }
 
@@ -196,7 +199,7 @@ export class ShipCombatScene implements Scene {
     return next;
   }
 
-  cmdSelectCrew(id: string | null): void {
+  cmdSelectCrew(id: string | null, cursor = true): void {
     if (this.b.result) return;
     if (!id || id === this.selCrew) {
       this.selCrew = null;
@@ -210,8 +213,16 @@ export class ShipCombatScene implements Scene {
     }
     this.selCrew = id;
     this.selWeapon = null;
-    this.keyRoom = c.dest;
+    if (cursor) this.showCursor();
+    else this.keyRoom = null;
     this.engine.audio.sfx('ui_move');
+  }
+
+  /** Highlight a room for the keys: the weapon's current target, or where the crew member is. Confirm now gives the order. */
+  private showCursor(): void {
+    const at = this.selWeapon !== null ? this.b.player.weapons[this.selWeapon].target : this.b.player.crew.find((c) => c.id === this.selCrew)?.dest;
+    this.keyRoom = at ?? 'shields';
+    if (this.banner?.text === BEGIN) this.banner = null;
   }
 
   cmdMoveCrew(id: string, sys: ShipSystemId): boolean {
@@ -282,6 +293,12 @@ export class ShipCombatScene implements Scene {
       }
       return;
     }
+    // with a room highlighted, confirm gives the order (hud.ts drawOrderHint says so); otherwise it pauses the fight
+    if (this.keyRoom && (this.selWeapon !== null || this.selCrew !== null) && (inp.pressed('confirm') || inp.pressed('fire'))) {
+      if (this.selWeapon !== null) this.cmdTarget(this.selWeapon, this.keyRoom);
+      else if (this.selCrew) this.cmdMoveCrew(this.selCrew, this.keyRoom);
+      return;
+    }
     if (inp.pressed('confirm')) this.cmdPause();
     if (inp.pressed('skillA')) this.cmdAuto();
     if (inp.pressed('dash')) this.cmdFlee();
@@ -307,16 +324,9 @@ export class ShipCombatScene implements Scene {
     if (this.selWeapon !== null || this.selCrew !== null) {
       const ships = this.selWeapon !== null ? this.b.enemy : this.b.player;
       const avail = order.filter((k) => ships.rooms[k].level > 0);
-      if (avail.length) {
-        let i = Math.max(0, avail.indexOf(this.keyRoom ?? avail[0]));
-        if (inp.repeat('right') || inp.repeat('down')) i = (i + 1) % avail.length;
-        if (inp.repeat('left') || inp.repeat('up')) i = (i - 1 + avail.length) % avail.length;
-        if (avail[i] !== this.keyRoom) this.keyRoom = avail[i];
-        if (inp.pressed('fire')) {
-          if (this.selWeapon !== null) this.cmdTarget(this.selWeapon, this.keyRoom);
-          else if (this.selCrew) this.cmdMoveCrew(this.selCrew, this.keyRoom!);
-        }
-      }
+      const step = (inp.repeat('right') || inp.repeat('down') ? 1 : 0) - (inp.repeat('left') || inp.repeat('up') ? 1 : 0);
+      if (this.keyRoom) this.keyRoom = avail[(Math.max(0, avail.indexOf(this.keyRoom)) + step + avail.length) % avail.length] ?? null;
+      else if (step) this.showCursor();
     } else {
       // power columns sit side by side: A/D (left/right) pick a column, W/S (up/down) raise or lower it
       let i = POWER_ORDER.indexOf(this.selSys);
@@ -346,8 +356,8 @@ export class ShipCombatScene implements Scene {
           case 'jump': this.cmdFlee(); break;
           case 'auto': this.cmdAuto(); break;
           case 'power': this.cmdPower(h.sys, 1); break;
-          case 'weapon': this.cmdSelectWeapon(h.i); break;
-          case 'crew': this.cmdSelectCrew(h.id); break;
+          case 'weapon': this.cmdSelectWeapon(h.i, false); break;
+          case 'crew': this.cmdSelectCrew(h.id, false); break;
           case 'room':
             if (h.side === 'enemy' && this.selWeapon !== null) this.cmdTarget(this.selWeapon, h.sys);
             else if (h.side === 'player' && this.selCrew) this.cmdMoveCrew(this.selCrew, h.sys);
@@ -376,7 +386,7 @@ export class ShipCombatScene implements Scene {
     this.b.events.length = 0;
     this.view.tick(dt, (this.paused || this.boarding) && !this.b.result);
     // drop a selection that became invalid
-    if (this.selCrew && this.b.player.crew.find((c) => c.id === this.selCrew)?.down) this.selCrew = null;
+    if (this.selCrew && this.b.player.crew.find((c) => c.id === this.selCrew)?.down) this.selCrew = this.keyRoom = null;
     for (let i = this.popups.length - 1; i >= 0; i--) {
       if (!this.paused) this.popups[i].t += dt;
       if (this.popups[i].t > 1.6) this.popups.splice(i, 1);

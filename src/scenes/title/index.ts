@@ -1,13 +1,17 @@
 // Title: SIGNALFALL logo over a layered 3D starfield (pointer parallax), Earth, a slow relay satellite pinging
-// signal rings, shooting stars. New Game / Continue (with save info) / Settings / Credits (a real roll from CREDITS).
+// signal rings, shooting stars. New Game / Continue (with save info) / Load Game / Settings / Credits (a real roll).
 // Music 'title'. The first key or click unlocks audio (the engine does that on any gesture).
-// Stable ids the autoplay depends on: modal 'title_menu' (0 New Game, 1 Continue, 2 Settings, 3 Credits).
+// Stable ids the autoplay depends on: modal 'title_menu' (0 New Game, 1 Continue, 2 Load Game, 3 Settings, 4 Credits).
+// New Game asks first (modal 'confirm', 0 = start) when it would take over an autosave.
 
 import * as THREE from 'three';
 import { Menu, Scheduler, menu, type Co, type Engine, type MenuItem, type Scene, type SkyBody, type UI } from '@/engine';
-import { ROLE_COLOR, ROLE_LABEL, type GameState } from '@/contracts/state';
+import { ROLE_COLOR, ROLE_LABEL } from '@/contracts/state';
 import { CREDITS, CREDITS_TITLE } from '@/data/story';
-import { continueGame, hasSave, latestSave, newGame, sfxSafe } from '@/game';
+import {
+  GAMEPLAY_SCENES, continueGame, handoverText, hasSave, keepBeforeSwitch, keptSaves, latestSave, newGame, newerSave, planSwitch, resumeSave,
+  sessionOnly, sfxSafe, slotInfo, slotProblem, stuckText, type SlotInfo,
+} from '@/game';
 
 const QUALITIES = ['low', 'medium', 'high'] as const;
 const SPEEDS = ['slow', 'normal', 'fast', 'instant'] as const;
@@ -41,6 +45,29 @@ function playtime(sec: number): string {
   return h > 0 ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${Math.max(1, m)}m`;
 }
 
+/** What the menus show about a save (null if it cannot be loaded). */
+function saveInfo({ file: f }: SlotInfo): SaveInfo | null {
+  if (!f) return null;
+  const st = f.state;
+  const role = st.player.role ?? null;
+  let savedAt = '';
+  try {
+    const d = new Date(f.meta.savedAt);
+    savedAt = `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  } catch {
+    savedAt = '';
+  }
+  return {
+    name: st.player.name || 'Specialist',
+    role: role ? ROLE_LABEL[role] : null,
+    roleColor: role ? ROLE_COLOR[role] : '#a9b4c9',
+    day: st.clock.day ?? 1,
+    where: WHERE[f.meta.scene] ?? f.meta.scene,
+    play: playtime(f.meta.playtimeSec ?? 0),
+    savedAt,
+  };
+}
+
 /** Cheap deterministic hash in [0,1) for decorative placement. */
 function hash(n: number): number {
   let x = (n * 374761393 + 668265263) | 0;
@@ -62,6 +89,8 @@ export class TitleScene implements Scene {
   private px = 0;
   private py = 0;
   private info: SaveInfo | null = null;
+  /** Why Continue cannot load the latest save. */
+  private problem: string | null = null;
   private roll: { y: number; speed: number; height: number } | null = null;
   private earth: SkyBody = { kind: 'earth', tex: 'sky_earth', x: 0.8, y: 0.9, size: 0.8, parallax: 0 };
   private moon: SkyBody = { kind: 'moon', tex: 'sky_moon', x: 0.14, y: 0.2, size: 0.07, parallax: 0 };
@@ -192,33 +221,10 @@ export class TitleScene implements Scene {
   // ───────────────────────────── save info ─────────────────────────────
 
   private refreshInfo(): void {
-    this.info = null;
-    try {
-      const slot = hasSave() ? latestSave() : null;
-      if (!slot) return;
-      const f = this.engine.save.read<GameState>(slot);
-      if (!f || !f.state) return;
-      const st = f.state;
-      const role = st.player?.role ?? null;
-      let savedAt = '';
-      try {
-        const d = new Date(f.meta.savedAt);
-        savedAt = `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}  ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
-      } catch {
-        savedAt = '';
-      }
-      this.info = {
-        name: st.player?.name || 'Specialist',
-        role: role ? ROLE_LABEL[role] : null,
-        roleColor: role ? ROLE_COLOR[role] : '#a9b4c9',
-        day: st.clock?.day ?? 1,
-        where: WHERE[f.meta.scene] ?? f.meta.scene,
-        play: playtime(f.meta.playtimeSec ?? 0),
-        savedAt,
-      };
-    } catch (e) {
-      console.warn('[title] save info failed', e);
-    }
+    const newer = newerSave();
+    const slot = latestSave();
+    this.info = !newer && slot ? saveInfo(slotInfo(slot)) : null;
+    this.problem = newer && slotProblem(newer);
   }
 
   // ───────────────────────────── per tick ─────────────────────────────
@@ -333,10 +339,14 @@ export class TitleScene implements Scene {
       this.drawContinuePanel(ui);
     }
     // a quiet line at the bottom
-    const ti = Math.floor(t / 6.5) % TIPS.length;
-    const tk = (t % 6.5) / 6.5;
-    const ta = Math.min(1, tk * 6, (1 - tk) * 6) * 0.85;
-    ui.text(TIPS[ti], ui.w / 2, ui.h - 22, { font: 'small', align: 'center', color: '#8d9ab8', alpha: Math.max(0, ta), shadow: true });
+    if (sessionOnly(this.engine.save)) {
+      ui.text('This browser gives the game no storage. Saves last only until you close the page.', ui.w / 2, ui.h - 28, { font: 'small', align: 'center', color: '#ffb85c', shadow: true, maxWidth: ui.w - 16 });
+    } else {
+      const ti = Math.floor(t / 6.5) % TIPS.length;
+      const tk = (t % 6.5) / 6.5;
+      const ta = Math.min(1, tk * 6, (1 - tk) * 6) * 0.85;
+      ui.text(TIPS[ti], ui.w / 2, ui.h - 22, { font: 'small', align: 'center', color: '#8d9ab8', alpha: Math.max(0, ta), shadow: true });
+    }
     ui.text('v1.0', ui.w - 6, ui.h - 10, { font: 'small', align: 'right', color: '#5b6378' });
   }
 
@@ -380,12 +390,16 @@ export class TitleScene implements Scene {
     if (!top || top.id !== 'title_menu') return;
     const idx = (top as Menu).index;
     const info = this.info;
-    if (idx !== 1 || !info) return;
+    if (idx !== 1 || !(info || this.problem)) return;
     const w = 186, h = 86;
     const wide = ui.w >= 520;
     const x = wide ? Math.round(ui.w / 2 + 75 + 14) : Math.round(ui.w / 2 - w / 2);
-    const y = wide ? Math.round(ui.h * 0.56) : Math.round(ui.h * 0.56) + 96;
+    const y = wide ? Math.round(ui.h * 0.56) : Math.round(ui.h * 0.56) + 110;
     ui.panel(x, y, w, h, { accent: '#6fe6ff', title: 'Latest save' });
+    if (!info) {
+      ui.text(this.problem!, x + 10, y + 22, { font: 'body', color: '#ffb85c', maxWidth: w - 20 });
+      return;
+    }
     ui.text(`Specialist ${info.name}`, x + 10, y + 22, { font: 'body', color: '#ffe2a8', maxWidth: w - 20 });
     ui.text(info.role ?? 'Role not chosen yet', x + 10, y + 36, { font: 'small', color: info.roleColor });
     ui.text(`Day ${info.day}  •  ${info.where}`, x + 10, y + 50, { font: 'small', color: '#cfd6e6', maxWidth: w - 20 });
@@ -438,10 +452,13 @@ export class TitleScene implements Scene {
   private *mainMenu(): Co {
     for (;;) {
       this.refreshInfo();
-      const canContinue = hasSave();
+      const canContinue = hasSave() || !!this.problem;
+      const damaged = slotInfo('autosave').state === 'unreadable';
+      const saves = this.savedGames();
       const items: MenuItem[] = [
         { label: 'New Game', value: 'new', desc: 'Graduation day at Cape Meridian.' },
-        { label: 'Continue', value: 'continue', disabled: !canContinue, desc: canContinue ? 'Resume from your latest save.' : 'No save yet.' },
+        { label: 'Continue', value: 'continue', disabled: !canContinue, desc: this.problem ? 'This version cannot load it.' : damaged ? `The autosave is damaged.${canContinue ? ' This is your next newest save.' : ''}` : canContinue ? 'Resume from your latest save.' : 'No save yet.' },
+        { label: 'Load Game', value: 'load', disabled: !saves.length, desc: saves.length ? 'Save slots, and games kept when you started another.' : 'No save yet.' },
         { label: 'Settings', value: 'settings', desc: 'Volume, text speed, screen shake, quality.' },
         { label: 'Credits', value: 'credits', desc: 'Who made the signal.' },
       ];
@@ -449,17 +466,72 @@ export class TitleScene implements Scene {
       const i = yield* menu({ id: 'title_menu', items, w: 150, x: Math.round(ui.w / 2 - 75), y: Math.round(ui.h * 0.56), cancelable: false, accent: '#6fe6ff', index: canContinue ? 1 : 0 });
       const v = items[i]?.value;
       if (v === 'new') {
+        if (!(yield* this.askSwitch(null, 'Start a new game?', 'Start'))) continue;
         newGame();
         this.engine.goto('newgame', undefined, 'fade');
         return;
       }
       if (v === 'continue') {
         if (continueGame()) return;
-        ui.toast('No save found');
+        if (this.problem) yield* menu({ id: 'title_notice', title: 'Latest save', w: this.boxW(), dim: true, items: [{ label: 'OK', desc: this.problem }] });
+        else ui.toast('No save found');
       }
+      if (v === 'load' && (yield* this.loadGame())) return;
       if (v === 'settings') yield* settingsMenu(this.engine);
       if (v === 'credits') yield* this.creditsRoll();
     }
+  }
+
+  private boxW(): number {
+    return Math.min(230, this.engine.ui.w - 16);
+  }
+
+  /** Every slot that holds something: the autosave, the numbered slots, then kept games. */
+  private savedGames(): SlotInfo[] {
+    return [...(['autosave', 'slot1', 'slot2', 'slot3'] as const).map(slotInfo).filter((i) => i.state !== 'empty'), ...keptSaves()];
+  }
+
+  /** The list of saved games. True once one is loading. */
+  private *loadGame(): Co<boolean> {
+    let index = 0;
+    for (;;) {
+      const saves = this.savedGames();
+      const names = saves.map(({ slot }) => (slot === 'autosave' ? 'Autosave' : slot.startsWith('slot') ? `Slot ${slot.slice(4)}` : 'Kept game'));
+      const items = saves.map((i, k): MenuItem => {
+        const info = saveInfo(i);
+        return {
+          label: names[k],
+          right: info ? `Day ${info.day}` : i.state === 'newer' ? 'Newer version' : 'Damaged',
+          disabled: !info || !GAMEPLAY_SCENES.includes(i.meta!.scene),
+          desc: info ? `${info.name}, ${info.role ?? 'role not chosen'}. ${info.where}. Played ${info.play}. ${info.savedAt}` : slotProblem(i)!,
+        };
+      });
+      index = yield* menu({ id: 'title_load', title: 'Load Game', items, w: this.boxW(), dim: true, accent: '#6fe6ff', index });
+      const target = saves[index];
+      if (!target) return false;
+      const what = names[index] === 'Kept game' ? 'this kept game' : names[index];
+      if ((yield* this.askSwitch(target, `Load ${what}?`, 'Load')) && resumeSave(target)) return true;
+    }
+  }
+
+  /** Before another game takes over the autosave: say what becomes of it, ask, and keep it. False: the player stays. */
+  private *askSwitch(to: SlotInfo | null, title: string, yes: string): Co<boolean> {
+    const w = this.boxW();
+    const ask = function* (q: string, desc: string, label: string): Co<boolean> {
+      return (yield* menu({ id: 'confirm', title: q, w, dim: true, index: 1, items: [{ label, desc }, { label: 'Cancel', desc }] })) === 0;
+    };
+    const stakes = (): string | null => {
+      const plan = planSwitch(to);
+      return plan && handoverText(plan);
+    };
+    for (;;) {
+      const text = stakes();
+      if (!text) return true;
+      if (!(yield* ask(title, text, yes))) return false;
+      if (stakes() === text) break; // else a second tab saved meanwhile: other games are at stake now
+    }
+    if (keepBeforeSwitch(to)) return true;
+    return yield* ask('Storage is full', `There is no room to keep the autosave. It stays as it is. ${stuckText(planSwitch(to), to ? 'The loaded game' : 'The new game')}`, `${yes} anyway`);
   }
 }
 

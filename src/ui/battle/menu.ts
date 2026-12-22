@@ -67,8 +67,7 @@ export class CommandMenu {
     if (en.next) {
       if (this.page === 'items') this.item = en.id;
       if (this.page === 'root') this.rootSel = i;
-      this.stack.push(this.page);
-      this.page = en.next;
+      this.open(en.next);
       sfx('ui_confirm', { volume: 0.6 });
       return true;
     }
@@ -80,14 +79,20 @@ export class CommandMenu {
     return false;
   }
 
-  /** Would cancel step back a page (false at the root or on a forced page)? */
+  /** Go to a page, remembering this one for back(). */
+  private open(page: Page): void {
+    this.stack.push(this.page);
+    this.page = page;
+  }
+
+  /** Would cancel step back a page? True on every page but the root and the forced ones, however it was opened. */
   canBack(): boolean {
-    return !this.forced && this.stack.length > 0;
+    return !this.forced && this.page !== 'root';
   }
 
   back(): boolean {
-    if (this.forced || !this.stack.length) return false;
-    this.page = this.stack.pop()!;
+    if (!this.canBack()) return false;
+    this.page = this.stack.pop() ?? 'root';
     sfx('ui_cancel', { volume: 0.5 });
     return true;
   }
@@ -116,7 +121,10 @@ export class CommandMenu {
       const keys = ['ability1', 'ability2', 'ability3', 'ability4'] as const;
       keys.forEach((k, ki) => {
         if (!inp.pressed(k)) return;
-        if (this.page === 'root') this.reset('moves');
+        if (this.page === 'root') {
+          this.rootSel = 0;
+          this.open('moves');
+        }
         if (ki < this.list(v).length) this.activate(v, ki);
       });
     }
@@ -153,7 +161,7 @@ export class CommandMenu {
   }
 
   private cols(v: View, n: number): number {
-    if (this.page === 'moves' || this.page === 'learn') return v.L.narrow ? 2 : Math.min(n, this.page === 'learn' ? 5 : 4);
+    if (this.page === 'moves' || this.page === 'learn') return v.L.narrow ? 2 : Math.min(n, 5);
     return v.L.narrow ? Math.min(n, 3) : Math.min(n, 5);
   }
 
@@ -199,7 +207,7 @@ export class CommandMenu {
   /** Debug hook: labels of the current page (+ 'Back' when it can go back). */
   options(v: View): string[] {
     const l = this.list(v).map((e) => (e.off ? `${e.label} (${e.off})` : e.label));
-    if (this.page !== 'root' && !this.forced && this.stack.length) l.push('Back');
+    if (this.canBack()) l.push('Back');
     return l;
   }
 

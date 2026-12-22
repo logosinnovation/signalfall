@@ -1,16 +1,17 @@
 // Damage formula (docs/BATTLES.md): ((2L/5+2)·P·A/D)/50 + 2, × type, × 1.25 same-type, × 1.5 Direct hit, × 0.85–1.
 import type { MoveDef } from '../../contracts/battle';
-import { species } from './data';
+import { move, species } from './data';
 import { effStat, hasTrait } from './fighter';
 import { chance, rnd, type RngHolder } from './rng';
 import { statsOf } from './stats';
-import { effectiveness } from './traits';
+import { netEffectiveness } from './traits';
 import type { Fighter } from './types';
 
 export const CRIT_BASE = 1 / 16;
 
 export interface DamageRoll {
   amount: number;
+  /** Type chart times the defender's softening traits (0 = immune). */
   effectiveness: number;
   direct: boolean;
 }
@@ -34,7 +35,7 @@ export function critChance(att: Fighter, mv: MoveDef): number {
 export function computeDamage(h: RngHolder, att: Fighter, def: Fighter, mv: MoveDef, opts: DamageOpts = {}): DamageRoll {
   const random = opts.random !== false;
   const defSp = species(def.unit.species);
-  const eff = effectiveness(mv.type, defSp.types, defSp.traits);
+  const eff = netEffectiveness(mv.type, defSp.types, defSp.traits);
   if (eff === 0 || mv.category === 'status') return { amount: 0, effectiveness: eff, direct: false };
   const physical = mv.category === 'physical';
   const A = effStat(att, physical ? 'attack' : 'tech');
@@ -52,10 +53,6 @@ export function computeDamage(h: RngHolder, att: Fighter, def: Fighter, mv: Move
   if (att.overcharged) dmg *= 1.6;
   else if (def.shieldTurns > 0) dmg *= 0.5;
   if (physical && (hasTrait(def, 'plated') || hasTrait(def, 'heavy_frame'))) dmg *= 0.85;
-  if (mv.type === 'thermal' && hasTrait(def, 'heat_sink')) dmg *= 0.5;
-  if (mv.type === 'signal' && hasTrait(def, 'hush_shroud')) dmg *= 0.5;
-  if (mv.type === 'cryo' && hasTrait(def, 'tide_skin')) dmg *= 0.5;
-  if (mv.type === 'kinetic' && hasTrait(def, 'burrower')) dmg *= 0.75;
   if (mv.type === 'signal' && hasTrait(att, 'choir_link')) dmg *= 1.2;
   if (hasTrait(att, 'predator') && def.unit.integrity < def.maxIntegrity / 2) dmg *= 1.2;
   dmg *= guardianCoreMul(att, def);
@@ -81,6 +78,24 @@ export function hitChance(att: Fighter, def: Fighter, mv: MoveDef): number {
   return Math.max(0, Math.min(1, (mv.accuracy / 100) * m));
 }
 
+/** The move acts on the opponent (every attack, and status moves with an effect on the foe). */
+export function targetsFoe(mv: MoveDef): boolean {
+  return mv.category !== 'status' || (mv.effects ?? []).some((e) => 'target' in e && e.target === 'foe');
+}
+
+/** "No effect.": the defender is immune to this move's type, so nothing the move does to it (or because of it) happens. */
+export function noEffectOn(def: Fighter, mv: MoveDef): boolean {
+  const sp = species(def.unit.species);
+  return targetsFoe(mv) && netEffectiveness(mv.type, sp.types, sp.traits) === 0;
+}
+
+/** `f` knows an attack that can damage `foe` (energy comes back every turn, so only what it could never pay for is out). */
+export function canHurt(f: Fighter, foe: Fighter): boolean {
+  return f.unit.moves.some((id) => {
+    const mv = move(id);
+    return mv.category !== 'status' && mv.cost <= f.maxEnergy && !noEffectOn(foe, mv);
+  });
+}
 
 /** Guardian core (upgrade 'guardian_core'): overwhelms robots more than 2 levels below it, and shrugs off their hits. */
 export function guardianCoreMul(att: Fighter, def: Fighter): number {

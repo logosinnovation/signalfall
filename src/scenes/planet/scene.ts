@@ -21,6 +21,8 @@ import { gateContext, getHint, lighthouseBeat, pickBanter, type BanterContext, t
 import {
   GameScene, addRobotXp, autosave, gs, isFlag, log, partnerRole, setObjective, signalLost, signalLostActive, textVars, type SignalLostReason,
 } from '../../game';
+import { beatenUnits, markBeaten } from '../../game/ext/landing';
+import { suitDamageMul } from '../../systems/upgrades/suit';
 import { KEEPERS, layoutFor, lighthouseSpot, worldInfo, type KeeperDef } from './layouts';
 import {
   bankLedger, isRestored, isTaken, ledger, ledgerCount, worldMission, type WorldMission,
@@ -145,7 +147,8 @@ export class PlanetScene extends GameScene {
     this.spawnParty('landing', { facing: 'down' });
     s.location = { scene: 'planet', spawn: 'landing', worldIndex: this.worldIndex };
     if (!s.galaxy.visited.includes(this.worldIndex)) s.galaxy.visited.push(this.worldIndex);
-    this.mission.landings++;
+    // Continue and Load return to a landing already made: its encounters stand as they were left
+    if (!p.resume || !this.mission.landings) this.mission.landings++;
 
     // the shuttle sits on the north half of the pad
     const L = this.layout.landing;
@@ -199,13 +202,19 @@ export class PlanetScene extends GameScene {
     }
   }
 
-  /** Wild encounter units: fresh on every landing (encounters.ts maps the spawns onto engagements). */
+  /**
+   * Wild encounter units: fresh on every landing (encounters.ts maps the spawns onto engagements), less the ones
+   * already beaten on this landing and the guards of charging cradles that are powered down for good.
+   */
   private spawnUnits(): void {
     const L = this.layout.landing;
     const plans = planEncounters(this.world, this.layout.enemies, {
       landing: this.mission.landings, tutorialDone: isFlag('halcyon_tutorial_engaged'), origin: { x: L.x, z: L.z },
     });
-    this.units = new EncounterUnits(this, plans, (u) => this.engage(u));
+    const beaten = beatenUnits(gs(), this.worldIndex, this.mission.landings);
+    const dead = new Set(this.poi('nest').filter((q) => isTaken(this.worldIndex, q.id)).map((q) => q.group ?? q.id));
+    const left = plans.filter((q) => !beaten.includes(q.id) && !dead.has(q.group));
+    this.units = new EncounterUnits(this, left, (u) => this.engage(u));
   }
 
   /** Start an engagement with a unit (touch or interact). */
@@ -594,10 +603,12 @@ export class PlanetScene extends GameScene {
       this.cutscene(this.ask(), 'ask');
     }
     const touched = this.units?.update(dt) ?? null;
+    for (const u of this.units?.list ?? []) if (u.st.gone) markBeaten(gs(), this.worldIndex, this.mission.landings, u.plan.id);
     if (touched && !this.leaving && !this.evacuating) this.engage(touched);
     this.refreshGateLabels();
     this.zones?.update(dt, (h: Hazard, d: number) =>
-      this.player ? hazardTick(this, this.player, gs(), h, d, { onDepleted: () => this.lost('hazard') }) : 0);
+      // the drain is a rate over time, so Armor Weave takes its share off the time
+      this.player ? hazardTick(this, this.player, gs(), h, d * suitDamageMul(gs()), { onDepleted: () => this.lost('hazard') }) : 0);
     this.halcyon?.tick(dt);
     // lighthouse mid beat: the first time the party is past the first gate
     if (this.keeper && !this.midPlayed && !this.restored && this.controlActive && this.player) {

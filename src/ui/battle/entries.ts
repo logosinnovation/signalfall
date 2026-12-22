@@ -2,7 +2,7 @@
 import type { MoveDef } from '../../contracts/battle';
 import { ROLE_COMMAND } from '../../contracts/battle';
 import {
-  COMMAND_COOLDOWN, ITEM_LABEL, REBOOT_THRESHOLD, effectiveness, enemyRebootable, legalActions, move, rebootChance, species,
+  COMMAND_COOLDOWN, ITEM_LABEL, REBOOT_THRESHOLD, enemyRebootable, legalActions, move, netEffectiveness, noEffectOn, rebootChance, species,
   type BattleAction, type BattleState,
 } from '../../systems/battle';
 import { unitLabel } from './model';
@@ -62,13 +62,16 @@ export function entries(b: BattleState, page: Page, itemSel = 'biogel'): Entry[]
     ];
   }
   if (page === 'moves') {
-    return p.unit.moves.map((id) => {
+    // the last-resort move (not one it knows) is offered while nothing the robot knows can damage this enemy
+    const extra = legal.flatMap((a) => (a.kind === 'move' && !p.unit.moves.includes(a.move) ? [a.move] : []));
+    return [...p.unit.moves, ...extra].map((id) => {
       const m = move(id);
       const a: BattleAction = { kind: 'move', move: id };
-      const eff = e ? effectiveness(m.type, species(e.unit.species).types, species(e.unit.species).traits) : 1;
+      const eff = e ? netEffectiveness(m.type, species(e.unit.species).types, species(e.unit.species).traits) : 1;
       let off: string | null = null;
       if (!ok(a)) off = p.charging ? 'Charging another move.' : p.unit.energy < m.cost ? `Needs ${m.cost} energy.` : p.unit.status === 'jammed' && m.category === 'status' ? 'Jammed: no status moves.' : 'Not now.';
-      return { id, label: m.name, desc: m.desc, off, action: a, kind: 'move', move: m, eff: m.category === 'status' ? undefined : eff } as Entry;
+      const desc = extra.includes(id) ? 'Nothing else it knows can hurt this one.' : m.desc;
+      return { id, label: m.name, desc, off, action: a, kind: 'move', move: m, eff: m.category !== 'status' ? eff : e && noEffectOn(e, m) ? 0 : undefined } as Entry;
     });
   }
   if (page === 'command') {

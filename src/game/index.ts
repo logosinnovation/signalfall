@@ -1,6 +1,7 @@
 // Game layer barrel + installGame(engine). See src/game/README.md.
 
 import type { Engine } from '../engine';
+import { useFullStorage } from './saves';
 import { autosave, bindEngine, GAMEPLAY_SCENES, gs, isFlag, onStateChange, showObjective, textVars } from './game';
 import { recordComm } from './ext/ship';
 import { refreshDynamicSpeakers, registerCast } from './cast';
@@ -8,6 +9,7 @@ import { installHelmet } from './actors';
 import { installDebug } from './debug';
 
 export * from './game';
+export { dropsText, handoverText, sessionOnly, slotProblem, stuckText, type AnySlot, type Handover, type SlotInfo } from './saves';
 export * from './look';
 export * from './hud';
 export { GameScene, type PartyOpts } from './scene';
@@ -25,6 +27,7 @@ export function installGame(engine: Engine): void {
   if (installed) return;
   installed = true;
   bindEngine(engine);
+  useFullStorage(engine.save);
   engine.setStateProvider(() => gs());
   engine.setTextVars(() => textVars());
   registerCast(engine);

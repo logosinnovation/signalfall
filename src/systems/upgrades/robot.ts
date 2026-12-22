@@ -1,8 +1,10 @@
-// Robot Healing Bay: repairs, Chassis and Power Cell tiers, and two upgrade tiers per robot ability.
+// Robot Healing Bay: repairs, Chassis and Power Cell tiers, and the ability upgrades that do something in play.
 // Upgrade ids live in state.robot.upgrades. robotStats(state) is the pure read model other systems use.
 
-import { ABILITIES, ROBOT_XP_TABLE, type AbilityDef } from '../../contracts/gameplay';
+import { MAX_LEVEL } from '../../contracts/battle';
+import { ABILITIES, type AbilityDef } from '../../contracts/gameplay';
 import type { GameState, Role } from '../../contracts/state';
+import { xpForLevel } from '../battle';
 import { canAfford, fail, have, missing, OK, pay, type Cost, type Result } from './common';
 
 // ───────────────────────────── repairs ─────────────────────────────
@@ -61,7 +63,7 @@ export function repairFull(state: GameState): Result {
 export type RobotUpgradeKind = 'chassis' | 'cell' | 'ability';
 
 export interface RobotUpgradeDef {
-  /** Stored in state.robot.upgrades. chassis_1..3, cell_1..3, ab_<abilityId>_1 / _2. */
+  /** Stored in state.robot.upgrades. chassis_1..3, cell_1..3, ab_<abilityId>_2. */
   id: string;
   name: string;
   kind: RobotUpgradeKind;
@@ -77,7 +79,7 @@ export interface RobotUpgradeDef {
   /** Chassis: +integrityMax. Cell: +energyMax. */
   integrity?: number;
   energy?: number;
-  /** Ability tiers: multipliers relative to the base ability (cumulative values, not per tier). */
+  /** Ability upgrades: multipliers relative to the base ability. None on sale sets them (see ABILITY_MASTERY). */
   cooldownMul?: number;
   energyMul?: number;
   powerMul?: number;
@@ -96,68 +98,83 @@ export const CELLS: readonly RobotUpgradeDef[] = [
   { id: 'cell_3', name: 'Power Cell Mk III', kind: 'cell', tier: 3, level: 7, requires: 'cell_2', cost: { scrap: 60, items: { capacitor: 3, quantum: 1 } }, energy: 20, desc: 'A quantum coil core. It hums when it is happy.' },
 ];
 
-/** The component each robot role's ability upgrades use (besides Logic Cores). */
-export const ROLE_COMPONENT: Readonly<Record<Role, string>> = {
+/** The component each robot role's ability upgrades were priced in (besides Logic Cores). */
+const PRICE_COMPONENT: Readonly<Record<Role, string>> = {
   engineer: 'servo',
   scout: 'antenna',
   scientist: 'lens',
   military: 'coolant',
 };
 
-/** Tier II effect per ability (the combat owner implements these; numbers in README). */
+const tierCost = (a: AbilityDef, tier: 1 | 2): Cost =>
+  tier === 1 ? { scrap: 20, items: { logic: 1, [PRICE_COMPONENT[a.role]]: 1 } } : { scrap: 45, items: { logic: 2, [PRICE_COMPONENT[a.role]]: 2 } };
+
+/**
+ * The ability upgrades on sale (`ab_<id>_2`) and what each one does. An upgrade is sold only while the game reads its
+ * id: construct in `constructScrap` (src/systems/gates/logic.ts), ration_synth in `healFor` (src/ui/pause.ts).
+ * The other tiers changed the energy, cooldowns and damage of the retired real-time fights. They are no longer sold,
+ * and `refundWithdrawn` pays back whoever bought one.
+ */
 export const ABILITY_MASTERY: Readonly<Record<string, string>> = {
-  construct: 'Builds cost 1 less scrap and appear twice as fast.',
-  repair: 'Also restores 10 of your own robot\'s integrity.',
-  turret: 'The turret stays up 50% longer and hits 25% harder.',
-  fortify: 'The shield wall lasts 50% longer.',
-  tether: 'The line holds 50% longer and the zip is faster.',
-  recon: 'Recon flies 50% farther and reveals for longer.',
-  dart: 'Dart Strike hits 25% harder and can chain once.',
-  decoy: 'The hologram lasts 50% longer.',
-  weather: 'Weather covers a 50% wider area.',
-  ration_synth: 'Synthesized food heals 25% more.',
-  stasis: 'Stasis lasts 50% longer.',
-  experiment: 'Bio-batteries also give your robot 10 energy.',
-  bloom: 'Bloom heals 25% more and lasts 50% longer.',
-  cannon: 'Cannon shots hit 25% harder and splash.',
-  demolish: 'Demolish also staggers nearby enemies.',
-  shield_bubble: 'The bubble lasts 50% longer.',
-  barrage: 'Barrage drops 25% more shells.',
+  construct: 'Builds cost 1 less scrap.',
+  ration_synth: 'Rations eaten from your pack heal 25% more.',
 };
 
-export function robotAbilities(role: Role | null): AbilityDef[] {
+function abilitiesOf(role: Role | null): AbilityDef[] {
   if (!role) return [];
   return ABILITIES.filter((a) => a.owner === 'robot' && a.role === role);
 }
 
-function abilityTiers(a: AbilityDef): RobotUpgradeDef[] {
-  const comp = ROLE_COMPONENT[a.role];
-  const l1 = Math.max(2, a.unlockLevel);
-  const l2 = Math.min(10, Math.max(5, a.unlockLevel + 3));
-  return [
-    {
-      id: `ab_${a.id}_1`, name: `${a.name} I: Tuned`, kind: 'ability', tier: 1, ability: a.id, level: l1,
-      cost: { scrap: 20, items: { logic: 1, [comp]: 1 } },
-      cooldownMul: 0.8, energyMul: 0.85, powerMul: 1, durationMul: 1,
-      desc: 'Recalibrated routines: 20% faster cooldown and 15% less energy.',
-    },
-    {
-      id: `ab_${a.id}_2`, name: `${a.name} II: Mastered`, kind: 'ability', tier: 2, ability: a.id, level: l2, requires: `ab_${a.id}_1`,
-      cost: { scrap: 45, items: { logic: 2, [comp]: 2 } },
-      cooldownMul: 0.65, energyMul: 0.75, powerMul: 1.25, durationMul: 1.5,
-      desc: ABILITY_MASTERY[a.id] ?? 'A stronger version of the ability.',
-    },
-  ];
+/** The abilities of a robot role that the Robot Bay sells an upgrade for. */
+export function robotAbilities(role: Role | null): AbilityDef[] {
+  return abilitiesOf(role).filter((a) => a.id in ABILITY_MASTERY);
 }
 
-/** Every robot upgrade available to a robot role (chassis, cells, ability tiers). */
+/** The component of each role that still has an ability upgrade on sale. */
+export const ROLE_COMPONENT: Readonly<Partial<Record<Role, string>>> = Object.fromEntries(
+  (Object.keys(PRICE_COMPONENT) as Role[]).filter((r) => robotAbilities(r).length > 0).map((r) => [r, PRICE_COMPONENT[r]]),
+);
+
+function abilityUpgrade(a: AbilityDef): RobotUpgradeDef {
+  return {
+    id: `ab_${a.id}_2`, name: `${a.name} II: Mastered`, kind: 'ability', tier: 2, ability: a.id,
+    level: Math.min(10, Math.max(5, a.unlockLevel + 3)), cost: tierCost(a, 2), desc: ABILITY_MASTERY[a.id]!,
+  };
+}
+
+/** What an ability tier that is no longer sold cost (null: still sold, or not an ability tier). */
+function withdrawnCost(id: string): Cost | null {
+  const m = /^ab_(.+)_([12])$/.exec(id);
+  const a = m && ABILITIES.find((x) => x.owner === 'robot' && x.id === m[1]);
+  if (!a) return null;
+  const tier = Number(m[2]) as 1 | 2;
+  return tier === 2 && a.id in ABILITY_MASTERY ? null : tierCost(a, tier);
+}
+
+/** Take back every installed upgrade that is no longer sold and return its full price. Null when there was none. */
+export function refundWithdrawn(state: GameState): { count: number; paid: Cost } | null {
+  const gone = state.robot.upgrades.filter((id) => withdrawnCost(id));
+  if (!gone.length) return null;
+  const paid: Cost = { scrap: 0, items: {} };
+  for (const id of gone) {
+    const c = withdrawnCost(id)!;
+    paid.scrap += c.scrap;
+    for (const [item, n] of Object.entries(c.items)) paid.items[item] = (paid.items[item] ?? 0) + n;
+  }
+  state.robot.upgrades = state.robot.upgrades.filter((id) => !gone.includes(id));
+  state.ship.scrap += paid.scrap;
+  for (const [item, n] of Object.entries(paid.items)) state.inventory[item] = have(state, item) + n;
+  return { count: gone.length, paid };
+}
+
+/** Every robot upgrade on sale for a robot role (chassis, cells, abilities). */
 export function robotUpgrades(role: Role | null): RobotUpgradeDef[] {
-  return [...CHASSIS, ...CELLS, ...robotAbilities(role).flatMap(abilityTiers)];
+  return [...CHASSIS, ...CELLS, ...robotAbilities(role).map(abilityUpgrade)];
 }
 
-/** Look up any robot upgrade id (all roles). */
+/** Look up any robot upgrade on sale (all roles). */
 export function robotUpgradeDef(id: string): RobotUpgradeDef | undefined {
-  const all: RobotUpgradeDef[] = [...CHASSIS, ...CELLS, ...ABILITIES.filter((a) => a.owner === 'robot').flatMap(abilityTiers)];
+  const all: RobotUpgradeDef[] = [...CHASSIS, ...CELLS, ...ABILITIES.filter((a) => a.id in ABILITY_MASTERY).map(abilityUpgrade)];
   return all.find((u) => u.id === id);
 }
 
@@ -241,15 +258,16 @@ export interface RobotStats {
 
 export function abilityStat(state: GameState, a: AbilityDef): AbilityStat {
   const ups = state.robot.upgrades;
-  const tier: 0 | 1 | 2 = ups.includes(`ab_${a.id}_2`) ? 2 : ups.includes(`ab_${a.id}_1`) ? 1 : 0;
-  const t = tier === 0 ? null : abilityTiers(a)[tier - 1]!;
-  const cooldownMul = t?.cooldownMul ?? 1, energyMul = t?.energyMul ?? 1;
+  const t = robotUpgradeDef(`ab_${a.id}_2`);
+  const tier: 0 | 2 = t && ups.includes(t.id) ? 2 : 0;
+  const on = tier ? t : undefined;
+  const cooldownMul = on?.cooldownMul ?? 1, energyMul = on?.energyMul ?? 1;
   return {
     id: a.id, name: a.name, icon: a.icon, unlockLevel: a.unlockLevel, unlocked: state.robot.level >= a.unlockLevel, tier,
     baseCooldown: a.cooldown, baseEnergy: a.energy,
     cooldown: Math.round(a.cooldown * cooldownMul * 10) / 10, energy: Math.round(a.energy * energyMul),
-    cooldownMul, energyMul, powerMul: t?.powerMul ?? 1, durationMul: t?.durationMul ?? 1,
-    mastery: tier === 2 ? ABILITY_MASTERY[a.id] ?? null : null,
+    cooldownMul, energyMul, powerMul: on?.powerMul ?? 1, durationMul: on?.durationMul ?? 1,
+    mastery: on?.desc ?? null,
   };
 }
 
@@ -259,12 +277,12 @@ export function robotStats(state: GameState): RobotStats {
   const ups = r.upgrades ?? [];
   const tierOf = (list: readonly RobotUpgradeDef[]) => list.filter((u) => ups.includes(u.id)).length;
   const sum = (list: readonly RobotUpgradeDef[], k: 'integrity' | 'energy') => list.filter((u) => ups.includes(u.id)).reduce((n, u) => n + (u[k] ?? 0), 0);
-  const level = Math.max(1, Math.min(10, r.level | 0));
+  const level = Math.max(1, Math.min(MAX_LEVEL, r.level | 0));
   return {
     level,
     xp: r.xp,
-    xpNext: level >= 10 ? null : ROBOT_XP_TABLE[level + 1] ?? null,
-    xpLevel: ROBOT_XP_TABLE[level] ?? 0,
+    xpNext: level >= MAX_LEVEL ? null : xpForLevel(level + 1),
+    xpLevel: xpForLevel(level),
     integrity: r.integrity,
     integrityMax: r.integrityMax,
     energy: r.energy,
@@ -274,6 +292,6 @@ export function robotStats(state: GameState): RobotStats {
     bonusIntegrity: sum(CHASSIS, 'integrity'),
     bonusEnergy: sum(CELLS, 'energy'),
     standby: r.integrity <= 0,
-    abilities: robotAbilities(r.role).map((a) => abilityStat(state, a)),
+    abilities: abilitiesOf(r.role).map((a) => abilityStat(state, a)),
   };
 }

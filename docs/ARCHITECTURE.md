@@ -69,7 +69,7 @@ UI:
 
 Core:
 - Seeded RNG (`RNG` class: next, int, range, pick, shuffle, chance; `hash2(x,z,seed)`), tick clock, event bus.
-- Save: localStorage slots (`autosave`, `slot1..3`) storing `{meta, state}`; settings (volumes, text speed, shake, quality, fullscreen) persisted separately. All storage access wrapped in try/catch.
+- Save: localStorage slots (`autosave`, `slot1..3`, and `kept1..6` for games set aside when another one takes over the autosave) storing `{meta, state}`. A slot reads as empty, ok, newer or damaged. A save from a newer version or a damaged one is never loaded or relabeled (`src/game/saves.ts`); settings (volumes, text speed, shake, quality, fullscreen) persisted separately. All storage access wrapped in try/catch.
 - Debug hook (below). Global error capture.
 - A `README.md` in `src/engine/` documenting the public API with a short example scene, and a demo scene used by the dev boot.
 

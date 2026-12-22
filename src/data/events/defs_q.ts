@@ -81,7 +81,7 @@ export const DEFS_Q: EventDef[] = [
     ]),
   ev('q_ark_shadow', 'The Ark\'s Shadow',
     'A shadow longer than a city slides across the lane. A single great ship, old and bright with magenta. It does not look like anything built by people.',
-    [4], 4, ['quiet', 'once'], [
+    [4], 4, ['quiet', 'once', 'noflag:warden_ark_defeated'], [
       ch('Hide in its shadow.', o('You hold silent while it passes, a mountain of slow metal. When it is gone, the quiet feels a size smaller.', { scrap: 20, health: -3, items: { datashard: 1 } })),
       ch('Run.', o('You burn for the edge. The ark never turns. You feel you were let go.', { fuel: -2, hull: -2 }), fuel(2)),
       ch('Hail it.', o('The ark turns and opens a mouth of light. It was not built to talk. It was built to guard.', { combat: 'warden_ark' })),

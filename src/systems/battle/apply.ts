@@ -3,6 +3,7 @@ import type { EngagementResult, RobotUnit } from '../../contracts/battle';
 import type { GameState } from '../../contracts/state';
 import { species } from './data';
 import { engagementResult } from './engine';
+import { freeRobotId } from './robot_ids';
 import { energyMaxOf, statsOf } from './stats';
 import type { BattleState } from './types';
 import { LEAD_UID, crewFromUnit, unitFromCrew, unitFromLead, writeCrew, writeLead } from './units';
@@ -47,6 +48,8 @@ export function applyEngagement(state: GameState, s: BattleState, opts: { worldI
     for (const [id, n] of Object.entries(s.setup.rewards.items ?? {})) state.inventory[id] = (state.inventory[id] ?? 0) + n;
   }
   for (const u of s.rebooted) {
+    // seeded fights replay exactly, so the same pack fought twice hands out the same id twice
+    u.uid = freeRobotId(state, u.uid);
     if (opts.worldIndex !== undefined) u.rebootedOn = opts.worldIndex;
     state.ship.crew.push(crewFromUnit(u));
     if (state.squad.length < SQUAD_MAX - 1) state.squad.push(u.uid);

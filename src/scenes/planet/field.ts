@@ -8,7 +8,7 @@ import { sfx } from '../../engine';
 import type { SfxId } from '../../contracts/audio';
 import { ABILITIES } from '../../contracts/gameplay';
 import { FIELD_USES, gs, type FieldUse } from '../../game';
-import { statsOf, unitFromCrew, unitFromLead, writeCrew, writeLead } from '../../systems/battle';
+import { statsOf, statusImmune, unitFromCrew, unitFromLead, writeCrew, writeLead } from '../../systems/battle';
 import { PLAYER_SKILLS, ROBOT_SLOTS } from '../../systems/gates';
 import { addStrike, NOTICE_RANGE } from './encounters';
 import { unitLabel, type EncounterUnit } from './units';
@@ -183,8 +183,11 @@ export class FieldAbilities {
         u.st = { ...u.st, strike: addStrike(u.st.strike, f.dmg ?? 0, f.status) };
         fx(u, '#ffb85c', 16);
       }
-      const what = f.status ? `starts ${f.status === 'overheat' ? 'Overheated' : f.status[0]!.toUpperCase() + f.status.slice(1)}` : `starts ${Math.round((f.dmg ?? 0) * 100)}% down`;
-      ui.toast(`First strike: ${hits.length > 1 ? `${hits.length} units` : unitLabel(hits[0]!)} ${what} when you engage`, sl.icon, 3);
+      // a status the robot is immune to does not take (encounters.ts withFirstStrike)
+      const st = f.status && !hits.every((u) => statusImmune(u.plan.setup.enemies[0]!.species, f.status!)) ? f.status : null;
+      const what = st ? `starts ${st === 'overheat' ? 'Overheated' : st[0]!.toUpperCase() + st.slice(1)} when you engage`
+        : f.dmg ? `starts ${Math.round(f.dmg * 100)}% down when you engage` : 'shrugs it off';
+      ui.toast(`First strike: ${hits.length > 1 ? `${hits.length} units` : unitLabel(hits[0]!)} ${what}`, sl.icon, 3);
     }
     return true;
   }

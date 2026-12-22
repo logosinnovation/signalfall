@@ -73,7 +73,7 @@ export function playFx(v: View, fxId: string, type: string, side: 'player' | 'en
 function* moveBeat(v: View, ev: Extract<TurnEvent, { t: 'move' }>, next: TurnEvent[]): BGen {
   const by = visFor(v, ev.by.side);
   const m = move(ev.move);
-  by.energy = Math.max(0, by.energy - m.cost);
+  by.energy = Math.max(0, by.energy - ev.cost);
   const selfMove = ev.by.side === ev.target.side || m.category === 'status' && (ev.fx === 'heal' || ev.fx === 'shield' || ev.fx === 'buff');
   const missed = next.find((e) => e.t === 'miss' || e.t === 'damage' || e.t === 'move');
   const dir = ev.by.side === 'player' ? 1 : -1;
