@@ -17,7 +17,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The lead is building a look test outside the repository: the first Halcyon battle in three finishes, beside today's version. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The lead is building a look test outside the repository: the first Halcyon battle in three finishes, beside today's version. Working numbers are 50 planets and about 200 robots (session 14). The lead is also drafting an atlas of all 50 planets and 200 robots outside the repository, as proposals for the director to keep, change or cut. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -318,5 +318,7 @@ Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bo
 - Build Halcyon and Vesper to final quality first, to set the standard the other 48 must meet.
 
 **Director correction.** 50 planets is not a lot of work. The lead withdraws workload as a reason to cut the count or shrink planets. The risk to manage is planets feeling alike, and size varies only for pacing.
+
+**Atlas draft under way · 2026-12-22.** The director asked the lead to use as many agents as the work needs. A first draft of all 50 planets and 200 robots is being written outside the repository. Every entry is a proposal. It leaves open why more of the silicon life is coming, who sent the transmission, why the report was missed and how the story ends. Nothing from it enters this record or the game until the director chooses it.
 
 **Consequence.** Existing saves refer to the 500-world galaxy and the 434 species. A redeveloped game needs a migration plan or a clearly announced fresh start. Production saves are not touched by this work.
