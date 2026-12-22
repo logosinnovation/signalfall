@@ -13,11 +13,11 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 3. Without robot upkeep, worlds decay over months. The damage depends on how much a world needed its robots, and is worse farther from Earth. Some manufacturing worlds have been rebuilt to suit the hybrids.
 4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
 5. The player is a newly graduated academy cadet, trained for colonization in one of the chosen roles and given a first robot. Humans think the network failed, so the cadet is redirected to reconnect it, believes that is the whole job, and finds the first tower fully working but pointed the wrong way.
-6. Battles are a main part of the game and can reveal what an unknown robot is. The player's own named robot can merge.
-7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player records adds to a framework that helps explain what is happening, and enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
+6. Battles are a main part of the game and can reveal what an unknown robot is. Robots are won through battle, and merged ones can refuse. The player's own named robot can merge.
+7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Next question: does the player make the connections in the framework, or does it fill itself in? Working assumption until the director says otherwise: robots are won through battle, and merged ones can refuse. Open for later: why the rest of their kind is coming. Implementation and prototype not approved.
+**Resume here.** The director is reviewing a concept for the family tree screen, made outside the repository. Open for later: why the rest of their kind is coming. Implementation and prototype not approved.
 
 ### Production reference
 
@@ -249,3 +249,13 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 - Reboot is introduced as a cure, which gives the player a good reason to use it before learning what it can do to a merged robot.
 - Understanding depends on seeing how entries relate, not on a total, so different players can reach it through different robots.
 - Understanding a branch pays off in play, for example by recognizing a relative in battle or knowing whether it can be freed.
+
+### Creative session 12 · 2026-12-22
+
+**Director decisions.**
+
+- Robots are won through battle. Merged ones can refuse.
+- The player makes the connections in the framework. It does not explain itself.
+- Every robot seen or collected adds to a family tree. The screen shows how they are all connected through a striking visual design and takes the place of a plain catalog.
+
+**Next.** A visual concept of that screen for the director to react to. It is not a prototype and changes no game code.
