@@ -14,10 +14,10 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 4. One day the report was missed. The humans on that world read the logs, saw something bigger and sent a transmission.
 5. The player is a newly graduated academy cadet, trained for colonization in one of the chosen roles and given a first robot. Humans think the network failed, so the cadet is redirected to reconnect it, believes that is the whole job, and finds the first tower fully working but pointed the wrong way.
 6. Battles are a main part of the game and can reveal what an unknown robot is. Robots are won through battle, and merged ones can refuse. The player's own named robot can merge.
-7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
+7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Waiting for the director's reaction to the family tree screen concept described in session 12. Open next: whether living animals belong on the tree, and why the rest of their kind is coming. Implementation and prototype not approved.
+**Resume here.** Story and system design are paused to decide the graphics upgrade (session 13). The director has asked for an upgrade. What to keep, what to change and how far to go are open. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype not approved.
 
 ### Production reference
 
@@ -270,3 +270,17 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 **Risks for a real version.** The game draws its interface on a 640x360 virtual screen, which is too small for 240 readable robots. It would need one branch at a time, or small lights that open into robots.
 
 **Open question found while building it.** Three of the eight branches (grazer, stalker and glider) are living animals in the inherited game, with 141 species between them (135 are in the concept). They change along the same lines as the machines and cannot be won. The concept wrongly presents them as robots and shows some as won. If the director wants animals to change too, that is strong evidence against a machine virus, since a machine virus could not affect an animal. If not, those three branches need to become robots or leave the tree. Lead proposal, not approved: keep them, as a discovery the player makes.
+
+### Creative session 13 · 2026-12-22
+
+**Director decisions on the family tree screen.**
+
+- Animals come off the tree. The lead's proposal to keep them was declined.
+- The tree is a zoomed-out view, not a screen packed with readable robots. Robots are viewed in a rotating card file, one at a time.
+- Work pauses here to discuss upgrading the graphics.
+
+**Lead reading, to confirm.** Taking animals off the tree does not by itself remove ordinary wildlife from the worlds. Whether the inherited changed animals stay in the game is open.
+
+**Missed item.** The transfer brief told the lead to ask what the director wants to preserve visually before any overhaul. The lead did not raise it in sessions 03 to 12. Graphics is now a standing part of the brief: the director wants them upgraded.
+
+**Current visual rules, for reference.** Pixel art drawn by code at 16 pixels per world unit, placed in lit 3D scenes. See [the style guide](../STYLE.md). These are inherited rules and are open to change in this discussion.
