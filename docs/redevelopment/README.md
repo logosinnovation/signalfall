@@ -17,7 +17,17 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). A first atlas of all 50 planets and 200 robots is ready for the director to keep, change or cut (private artifact "Signalfall atlas"). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
+### Tone and direction as decided
+
+Director decisions, 2026-12-22. They override any earlier draft, proposal or picture that disagrees.
+
+1. **Tone.** A space exploration and battle game for adults that can hold up for generations, in the company of Skyrim and FTL. Space is vast, cold, frightening and humbling. It can be fun. It is not cute, funny-and-tender, whimsical or childish, in any part: names, planets, robots, characters, map or writing.
+2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots.
+3. **Steampunk.** An advanced civilization with robotics, artificial intelligence and deep-space exploration that runs on nuclear power. The one thing it never solved is moving energy reliably, so everything uses a reactor to make steam, and steam to drive a turbine. Steampunk is the engineering of this world, not decoration.
+4. **Names.** Worlds and robots are named the way scientists and engineers would name them.
+5. **Worlds.** Remarkable and believable for an advanced civilization. No jokes for a premise, and no solution an engineer would laugh at.
+
+**Resume here.** The first atlas and its star map are rejected (see session 15). No planet, robot or name carries over unless the director says so. The lead has asked clarifying questions, and nothing is redrafted until they are answered. Story and system design are otherwise paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The look test is ready for the director: the first Halcyon battle in three finishes, beside today's version (private artifact "Signalfall 3D look test"). The director then asked for steampunk finishes to compare with the first three: four retro, plus a futuristic and new age take. They are being built. The choice of finish follows. He says the art must be perfect, because it is one of the coolest and most integral parts of the game. Working numbers are 50 planets and about 200 robots (session 14). After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -319,7 +329,7 @@ Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bo
 
 **Director correction.** 50 planets is not a lot of work. The lead withdraws workload as a reason to cut the count or shrink planets. The risk to manage is planets feeling alike, and size varies only for pacing.
 
-**Atlas draft ready for review, not approved · 2026-12-22.** The director asked the lead to use as many agents as the work needs. A first draft of all 50 planets and 200 robots exists outside the repository as the private artifact "Signalfall atlas". The director can mark each planet, family and robot Keep, Change or Cut and leave a note, and the lead can read those marks.
+**Atlas draft, rejected 2026-12-22 (session 15).** The director asked the lead to use as many agents as the work needs. A first draft of all 50 planets and 200 robots exists outside the repository as the private artifact "Signalfall atlas". The director can mark each planet, family and robot Keep, Change or Cut and leave a note, and the lead can read those marks.
 
 - 10 planets per region, 3 large and 7 compact. 13 families of 15 robots, one per job, plus four starters and the open place shaped like the player's own robot.
 - 96 robots can be won, 39 must choose the player, 23 must be freed first, 23 refuse and 15 cannot be won.
@@ -353,3 +363,23 @@ Nothing from the atlas enters this record or the game until the director chooses
 - Consequence to raise with the choice: steampunk would also reach the ship, the towers, the interface and the 50 planets, so it is a decision about the world and not only the surface.
 
 **Consequence.** Existing saves refer to the 500-world galaxy and the 434 species. A redeveloped game needs a migration plan or a clearly announced fresh start. Production saves are not touched by this work.
+
+### Creative session 15 · 2026-12-22
+
+**Director decisions.** The first atlas is rejected as childish: the star map, the planets, the names and the tone. Director decisions on tone, silicon life, steampunk, names and worlds are listed at the top of this record. Two ideas are worth keeping, under new names and played straight: a world where the air is lethal and people breathe through a robot, and a colony whose robots sabotage its escape ship because the ship would kill everyone aboard.
+
+**Not to be discussed yet, by the director's choice.** Why more of their kind are coming, who sent the transmission, and how the story ends.
+
+**What went wrong.** The lead let the writers aim for warmth and humor, noticed the problem before the review, and passed the draft on with a caution when it should have been sent back.
+
+**Conflicts to resolve with the director.**
+
+- The Borg erase the individual. Earlier decisions say some robots merged by choice and kept part of themselves, merged robots can refuse the player, and the story can end in a shared civilization.
+- The look test models were made before this direction. The characters have large heads and round eyes, and the silicon life looks grown. The comparison can still help choose lighting and rendering. The designs need to change whichever finish wins.
+- The steampunk finishes were built as styles. The director's definition makes steampunk the way the world works, which may retire some of them. Polishing is paused until the director answers. Everything made so far is kept.
+
+**Lead proposals, not approved.**
+
+- The collective has solved the one thing humanity could not, so joined robots share power through the network. An untouched robot is hot, loud and venting steam. A joined robot runs cold and silent.
+- People live beside reactors that robots kept safe, so months without upkeep means real danger: lost coolant, failed pressure, radiation, abandoned stations.
+- Worlds carry a survey designation and a name given by the people who found them. Names become rarer with distance, and the farthest worlds have only a designation.
