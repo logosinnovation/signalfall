@@ -17,7 +17,7 @@ Director decisions only, updated 2026-12-22. The session entries below hold the 
 7. Everyone first believes a virus is affecting the robots. Understanding comes slowly. Each robot the player sees or collects adds to a family tree, shown on screen as a striking picture of how they are all connected. The tree is seen zoomed out, and a rotating card file shows the robots one at a time. Animals are not on it. The player makes the connections. Enough data on types and how far they have changed brings the truth into view near the farthest worlds. The same differences explain why some robots can be obtained, others cannot, and some defeat the player, who wakes on the ship.
 8. How the player treats them decides between building an advanced civilization together and a large-scale war.
 
-**Resume here.** Story and system design are paused to decide the graphics upgrade (session 13). The director has asked for an upgrade. What to keep, what to change and how far to go are open. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype not approved.
+**Resume here.** Story and system design are paused for the graphics upgrade. The director supplied a full brief, now in [GRAPHICS.md](GRAPHICS.md), and asked about combining it with stylized 3D. The lead is building a look test outside the repository: the first Halcyon battle in three finishes, beside today's version. After that: the second version of the family tree screen, and why the rest of their kind is coming. Implementation and prototype in the game not approved.
 
 ### Production reference
 
@@ -301,3 +301,5 @@ Dependence on robots therefore already rises with distance. 173 worlds have huma
 | 3D robots, pixel people | Robots and battles become 3D. People and interface stay pixel art | The two styles can clash |
 
 Lead proposal: stylized 3D, keeping the current lighting and mood. Five robot bodies and shared changes can be assembled from parts, seen from any side and shown changing. Before committing, test one scene, the first battle on Halcyon, beside the current version and measure it on an ordinary laptop. The inherited record puts the current game at about 25 to 32 frames per second on Medium with integrated graphics, so there is little room to spare.
+
+**Director input · 2026-12-22.** The director supplied a graphics and artistic redevelopment document and asked what stylized 3D would look like with it included. Its content is recorded in [the graphics brief](GRAPHICS.md), with lead notes on what 3D replaces and where it meets the story decisions.
