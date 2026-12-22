@@ -24,7 +24,7 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 1. **Tone.** A space exploration and battle game for adults that can hold up for generations, in the company of Skyrim and FTL. Space is vast, cold, frightening and humbling. It can be fun. It is not cute, funny-and-tender, whimsical or childish, in any part: names, planets, robots, characters, map or writing.
 2. **Silicon life.** Machine assimilation, not organic growth. The reference is the Borg, applied to robots. Whether it is one mind or many is never answered. Not knowing is part of the mystique.
 3. **Steampunk.** An advanced civilization with robotics, artificial intelligence and deep-space exploration that runs on nuclear power. The one thing it never solved is moving energy reliably, so everything uses a reactor to make steam, and steam to drive a turbine. Every robot and every place that needs energy has its own reactor. Steampunk is the engineering of this world, not decoration.
-4. **Names.** Worlds and robots are named the way scientists and engineers would name them. For planets, start from how the known planets were named, and how people and an advanced artificial intelligence would name the ones they discover.
+4. **Names.** Worlds and robots are named the way scientists and engineers would name them. For planets, start from how the known planets were named, and how people and an advanced artificial intelligence would name the ones they discover. Scientific and futuristic, never chosen for a feeling. The inherited region names (Near Reach, Lantern Belt, Driftlands, Far Shoals, The Quiet) are rejected.
 5. **Worlds.** Remarkable and believable for an advanced civilization. No jokes for a premise, and no solution an engineer would laugh at.
 6. **People and machines.** The cadet is an adult with real proportions. Materials are worn and industrial. Robots have sensors or a screen, never cartoon eyes. The cadet comes straight from the academy, so the first uniform and the first robot are clean.
 7. **Shape of play.** Between worlds, hard choices about route, reactor and crew, in the spirit of FTL. On the ground, large places explored in any order, in the spirit of Skyrim.
@@ -374,6 +374,8 @@ Nothing from the atlas enters this record or the game until the director chooses
 
 **Not to be discussed yet, by the director's choice.** Why more of their kind are coming, who sent the transmission, and how the story ends.
 
+**Second correction, same day.** The lead's first naming idea explained names through hope, loss and warnings. The director rejected it as soft and sentimental. Names and text state facts and leave the feeling to the player.
+
 **What went wrong.** The lead let the writers aim for warmth and humor, noticed the problem before the review, and passed the draft on with a caution when it should have been sent back.
 
 **Conflicts to resolve with the director.**
@@ -386,6 +388,7 @@ Nothing from the atlas enters this record or the game until the director chooses
 
 - The collective has solved the one thing humanity could not: moving power without loss. That takes extreme cold, so an untouched robot is hot, loud and venting steam that rises, and a joined robot is silent, with frost on it and cold vapor that falls. How it does this is never explained.
 - The rare permanent loss is a robot the collective takes. The player may meet it again on the other side.
-- Names tell the story of distance. Nearest worlds: myth, chosen in hope from telescopes. Then the scientists and engineers who made the trip possible. Then exact terms chosen by survey intelligence from measurements. Then warnings, as sailors put on charts. The farthest have only a number.
+- Five survey sectors replace the regions, each named for the real star or cluster at that distance: Centauri (4 to 40 light-years), Aldebaran (40 to 120), Hyades (120 to 300), Pleiades (300 to 700) and Orion (700 to 1,500).
+- Planet names follow one scientific convention per sector: classical names as in our own solar system, then scientists and engineers, then terms from planetary science, then terms from orbital mechanics and nuclear engineering, then a survey designation only. Halcyon and Vesper stay.
 - People live beside reactors that robots kept safe, so months without upkeep means real danger: lost coolant, failed pressure, radiation, abandoned stations.
 - Every world also carries a survey designation. Robots carry a maker's model designation. The director has not commented on robot names beyond rejecting the draft ones.
