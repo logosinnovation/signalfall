@@ -51,6 +51,7 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 28. **Planets from space.** The planets on the new star map are the approved visual standard.
 29. **Alien scavengers.** Several races, met only in the longest empty stretches between planets. They want our nuclear power and attack the ship to strip or destroy it. They need little back story.
 30. **Simplicity.** An idea stays only if it adds to the game and not just complexity. Cut so far: hearing old radio signals, and reading or changing the nightly report as a feature. The report stays a story fact.
+31. **The military robot is ahead of our time.** Its weapon aims and follows by itself. Nobody loads it by hand. The player allows or forbids each shot.
 
 **Approved to build, 2026-12-22.** The first playable hour of Halcyon in full 3D, replacing the pixel look and keeping the sound logic underneath (saves, travel, battle rules). It needs a modern browser with WebGPU. The link to Earth cannot be repaired on Halcyon, by the robots or by the player. The order of work:
 
