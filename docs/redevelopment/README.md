@@ -70,7 +70,7 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 3. One Halcyon street at final quality, then stop for his approval.
 4. The full first hour.
 
-The speed test is ready as the private page "Halcyon speed test". Its readings decide the budgets. No real graphics card has run it yet.
+The speed test ran on the director's Apple M1 on 2026-12-23, on battery: 54 pictures a second at 960x540, 36 at 1280x720, 27 at 1600x900. That is too slow. The picture system is being made cheaper, and a second test will prove it.
 
 The new game is built in the private workshop repository until the director decides what becomes public. The production game is not touched.
 
