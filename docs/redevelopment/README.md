@@ -63,10 +63,11 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 40. **Not now:** battle work, and any world after Halcyon.
 41. **The game is built for the director's computer,** an Apple M1, at 60 pictures a second. His first speed test reached 36 at 1280x720.
 42. **The world can be touched.** What looks climbable can be climbed, what is loose moves, and water, ice, steam and machines behave as they would. A first place with a water tower to climb is being built.
+43. **Robots are infected.** The silicon life form gets into a robot and can create and mold metals, atom by atom. That is why the robot changes over time: barely visible near Earth, almost unrecognizable in the farthest sectors. Robots that rebuild each other with spare parts are rejected. Three designs of the look are being drawn.
 
 **Approved to build, 2026-12-22.** The first playable hour of Halcyon in full 3D, replacing the pixel look and keeping the sound logic underneath (saves, travel, battle rules). It needs a modern browser with WebGPU. The link to Earth cannot be repaired on Halcyon, by the robots or by the player. The order of work:
 
-1. Two small finished pieces for the director to judge: watching a taken robot rebuild another machine in the open, and starting a robot's reactor by hand.
+1. Two small finished pieces for the director to judge: watching a taken robot rebuild another machine in the open, and starting a robot's reactor by hand. (The first was rejected as an idea on 2026-12-23, see 43. A place where everything can be climbed and touched takes its place.)
 2. A speed test on the director's own computer before committing to final quality.
 3. One Halcyon street at final quality, then stop for his approval.
 4. The full first hour.
