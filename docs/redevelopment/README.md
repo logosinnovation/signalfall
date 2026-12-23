@@ -52,6 +52,16 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 29. **Alien scavengers.** Several races, met only in the longest empty stretches between planets. They want our nuclear power and attack the ship to strip or destroy it. They need little back story.
 30. **Simplicity.** An idea stays only if it adds to the game and not just complexity. Cut so far: hearing old radio signals, and reading or changing the nightly report as a feature. The report stays a story fact.
 31. **The military robot is ahead of our time.** Its weapon aims and follows by itself. Nobody loads it by hand. The player allows or forbids each shot.
+32. **The game opens at the graduation** (2026-12-23, confirming decision 5 of the story). It is the first thing a player sees and plays.
+33. **The ship is designed again from zero.** The first design, a red hull with long black wings that turned for weight, is rejected. Wanted: an exciting, optimistic ship of the future that people would love to travel in. It need not turn, and people aboard simply have weight.
+34. **Worlds are full of life.** This replaces "rare" in decision 17: walking a planet should show a multitude of plants and animals that fit its evolution. The first three creatures are rejected. How to do it is under discussion, and nothing is built before that.
+35. **Approved:** the look of Halcyon (the snowy road under the great dish) and the cadet's suit.
+36. **Whole colonies can be lost** while the player travels, always with a warning first.
+37. **The reactor key.** A robot may turn it when the engineer refuses, never the captain's key.
+38. **No scars.** Defeats leave no marks on the cadet. The suit wears.
+39. **The first robot lost on Halcyon can be saved** by a player who plays well.
+40. **Not now:** battle work, and any world after Halcyon.
+41. **The game is built for the director's computer,** an Apple M1, at 60 pictures a second. His first speed test reached 36 at 1280x720.
 
 **Approved to build, 2026-12-22.** The first playable hour of Halcyon in full 3D, replacing the pixel look and keeping the sound logic underneath (saves, travel, battle rules). It needs a modern browser with WebGPU. The link to Earth cannot be repaired on Halcyon, by the robots or by the player. The order of work:
 
