@@ -59,6 +59,8 @@ Director decisions, 2026-12-22. They override any earlier draft, proposal or pic
 3. One Halcyon street at final quality, then stop for his approval.
 4. The full first hour.
 
+The speed test is ready as the private page "Halcyon speed test". Its readings decide the budgets. No real graphics card has run it yet.
+
 The new game is built in the private workshop repository until the director decides what becomes public. The production game is not touched.
 
 **Existing game repaired on the work branch, 2026-12-22. Not released.** The lead's review of the inherited code found 19 faults. 14 are fixed, each with a test that failed before. The worst: starting a new game or loading an older slot overwrote the latest progress. It is now kept, up to five games, and the player is asked first. Also fixed: a fight that could never end, upgrades that did nothing, level-ups that skipped moves, crew stations corrupted by ship fights, duplicate robots, a trapped battle menu, beaten robots returning on reload, goods that refilled, wrong route advice, and saves from newer versions being relabeled. Side effect: some early Guardian fights are easier, for example about 65 percent wins for an Engineer in the first sector where it was about 35. Not tested: Firefox, Safari, a phone, a gamepad. To undo: revert the commit. Releasing it needs the director's approval.
